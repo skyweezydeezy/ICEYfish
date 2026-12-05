@@ -435,6 +435,7 @@
   const ABS_AO = [
     [f => f.endTurn, /^if it's your turn, end the turn\.?$/i],          // Day's Undoing
     [f => f.type === 'oppExtraTurn', /^until your next turn, you and planeswalkers you control gain protection from that player\.?$/i],          // Eon Frolicker
+    [f => f.type === 'removal' && f.ownerFree, /^for as long as that card remains exiled, its owner may cast it without paying its mana cost\.?$/i],          // TEACH-422 Release to the Wind
     [f => f.type === 'removal' && f.ownerCast, /^for as long as that card remains exiled, its owner may cast it\.?$/i],          // Aerial Extortionist
     [f => f.type === 'removal' && f.ownerPlay, /^(?:for as long as that card remains exiled, its owner may play it|a spell cast by an opponent this way costs \{2\} more to cast)\.?$/i],          // CT50 Soul Partition
     [f => f.exileLeave, /^if that creature would leave the battlefield, exile it instead of putting it anywhere else\.?$/i],          // From the Catacombs
@@ -495,6 +496,7 @@
     if (/^search your library for up to x plains cards, where x is the number of players who control more lands than you\. reveal those cards, put them into your hand, then shuffle\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'oreskos' }); rep = true; }          // Oreskos Explorer
     if (/^put target creature card from a graveyard onto the battlefield under your control with a corpse counter on it\. you take the initiative\. if that creature would leave the battlefield, exile it instead of putting it anywhere else\.?$/i.test(t)) for (const f of fx) if (f.type === 'reanimate') f.exileLeave = true;          // From the Catacombs
     if (/^exile target nonland permanent\. for as long as that card remains exiled, its owner may play it\. a spell cast by an opponent this way costs \{2\} more to cast\.?$/i.test(t)) for (const f of fx) if (f.type === 'removal') f.ownerPlay = 2;          // CT50 Soul Partition
+    if (/^exile target nonland permanent\. for as long as that card remains exiled, its owner may cast it without paying its mana cost\.?$/i.test(t)) for (const f of fx) if (f.type === 'removal') { f.ownerPlay = 1; f.ownerFree = true; }          // TEACH-422 Release to the Wind: its owner (either player) may cast it free for as long as it stays exiled
     if (/(?:^|, )exile up to one target nonland permanent\. for as long as that card remains exiled, its owner may cast it\.?$/i.test(t)) for (const f of fx) if (f.type === 'removal') f.ownerCast = true;          // Aerial Extortionist
     if (/^scry 1\. put a landmark counter on ~\. then if there are three or more landmark counters on it, remove those counters, transform ~, and create three treasure tokens\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'mapTransform' }); rep = true; }          // R4-01: Treasure Map
     if (/^(?:if you descended this turn, )?put a bore counter on ~\. then if there are three or more bore counters on it, remove those counters and transform it\.?$/i.test(t)) { fx.length = 0; fx.push({ type: 'boreTransform' }); rep = true; }          // Brass's Tunnel-Grinder
@@ -1500,6 +1502,8 @@
         if (/^\{r\}: target shark gains trample until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{R}'), xc: { k: 'sub', sub: 'shark', gate: 'shark' }, fx: [{ type: 'tcKwSub', sub: 'shark', keywords: ['trample'] }], text: raw }); rec.status = 'ok'; continue; }          // Brallin, Skyshark Rider
         if (/^whenever ~ enters or attacks, create a virtuous role token attached to another target creature you control\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [{ type: 'tcRole', name: 'Virtuous Role' }], text: raw }); rec.status = 'ok'; continue; }          // Ellivere of the Wild Court
         if (/^whenever ~ attacks, you draw a card and you lose 1 life\. then if you have eleven or more cards in your hand, you may cast an instant or sorcery spell from your hand without paying its mana cost\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'draw', n: 1 }, { type: 'loseLife', n: 1 }, { type: 'tcFree', min: 11 }], text: raw }); rec.status = 'ok'; continue; }          // Cecily, Haunted Mage
+        if (/^~ is all colors\.?$/i.test(line)) { rec.status = 'ok'; continue; }          // TEACH-422 The Kami War // O-Kagachi: a characteristic-defining ability; the back face's colors (all five) come from the card data and every colour check reads them
+        if (/^whenever ~ attacks, defending player chooses a nonland card in your graveyard\. return that card to your hand\. ~ gets \+x\/\+0 until end of turn, where x is the mana value of that card\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'kamiWar' }], text: raw }); rec.status = 'ok'; continue; }          // TEACH-422 O-Kagachi Made Manifest: the DEFENDING player chooses at resolution (a seated defender gets the sheet; the autopilot defender takes the lowest mana value)
         if (/^whenever ~ enters or attacks, draw a card, then you may discard any number of land cards\. when you discard one or more cards this way, ~ deals twice that much damage to target creature\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb', 'attack'], who: '~', fx: [{ type: 'draw', n: 1 }, { type: 'tcBorbo' }], text: raw }); rec.status = 'ok'; continue; }          // Borborygmos and Fblthp
         if (/^\{1\}\{u\}: put ~ into its owner's library third from the top\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{1}{U}'), autoGate: 'never', fx: [{ type: 'tcTuck3' }], text: raw }); rec.status = 'ok'; continue; }          // Borborygmos and Fblthp (the autopilot has no use for it)
         if (/^whenever you waterbend, earthbend, firebend, or airbend, draw a card\. then if you've done all four this turn, transform ~\.?$/i.test(line)) { a.triggers.push({ kinds: ['bend'], fx: [{ type: 'draw', n: 1 }, { type: 'tcBendAll' }], text: raw }); rec.status = 'ok'; continue; }          // Avatar Aang
@@ -4998,6 +5002,7 @@
       if (/^\{t\}: target artifact creature's controller sacrifices it\. that player may search their library for a noncreature artifact card, put it onto the battlefield, then shuffle\.?$/i.test(line)) { a.arcum = true; rec.status = 'ok'; continue; }          // Arcum Dagsson: a spare artifact creature for the best noncreature artifact (deckAbilities)
       if (/^as an additional cost to cast (?:~|this spell), sacrifice a nonland permanent\.?$/i.test(line)) { a.sacPermCost = true; rec.status = 'ok'; continue; }          // Rite of Oblivion (CT49): paid as it is cast (castCard0)
       if (/^as an additional cost to cast ~, sacrifice a creature/i.test(line)) { a.sacCreatureCost = true; rec.status = 'ok'; continue; }      // Diabolic Intent
+      if (/^as an additional cost to cast ~, return a creature you control to its owner['’]s hand\.?$/i.test(line)) { a.ruseBounce = true; rec.status = 'ok'; continue; }          // TEACH-422 Familiar's Ruse: the bounce is a COST of the counterspell (tryCounter0 builds one way per creature; none = it can't be cast)
       if (/^as an additional cost to cast ~, you may sacrifice one or more creatures\. when you do, copy ~ for each creature sacrificed this way\.?$/i.test(line)) { a.plumbSac = true; rec.status = 'ok'; continue; }      // R10-04 Plumb the Forbidden
       // ---- R11-03 (costs part 4) ----
       if (/^you get x \{e\}\s*, then you may pay any amount of \{e\}\. destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of \{e\} paid this way\.?$/i.test(line)) { a.spellFx.push({ type: 'wrathSkies' }); rec.status = 'ok'; continue; }          // R11-03 Wrath of the Skies: X energy, then pay as much as the sweep is worth
@@ -11208,7 +11213,7 @@
           if (g.ask && !g.dry && vs.length > 1) v = decide(g, { kind: 'sacrifice', options: vs.slice(), def: v, ability: source ? source.card.name : 'Grist', optional: false, source }) || v;
           sacEvent(g, v, ev); leavePerm(g, v, ev); flushLeaves(g, ev);
           doRemoval(g, Object.assign({}, f, { sacCreature: false }), source, ev); break;
-        } else if (g.opp) for (let k = 0, m = f.count === 'X' ? Math.max(1, g.xValue || 1) : 1; k < m; k++) doRemoval(g, f, source, ev); break;          // count 'X': X targets (Heliod's Intervention)
+        } else if (g.opp || f.ownerFree) for (let k = 0, m = f.count === 'X' ? Math.max(1, g.xValue || 1) : 1; k < m; k++) doRemoval(g, f, source, ev); break;          // count 'X': X targets (Heliod's Intervention)
         case 'phaseOwn': {          // R5-07 Guardian of Faith: any number of other target creatures you control phase out (no autopilot gain: a person chooses; the autopilot phases out none)
           const cand = g.battlefield.filter(q => isCreaturePerm(q) && q !== source && !q.phased && !hasKw(g, q, 'shroud'));
           if (!cand.length || !g.ask || g.dry) break;
@@ -11333,6 +11338,14 @@
         case 'revealGain': {          // Sifter Wurm: reveal the top card, gain life equal to its mana value
           const top = g.library[0]; if (!top) break;
           ev.push({ type: 'note', text: `Revealed ${top.card.name}`, source }); if (top.card.a.mv) gainLife(g, top.card.a.mv, ev, source); break; }
+        case 'kamiWar': {          // TEACH-422 O-Kagachi Made Manifest: the defending player chooses a nonland card in MY graveyard (at resolution); it returns to my hand; ~ gets +X/+0 until end of turn, X = its mana value
+          const pool = g.graveyard.filter(i => !i.card.a.isLand), d = g.opp && g.opp !== g ? g.opp : null;
+          if (!pool.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}no nonland card in the graveyard: nothing returns`, source }); break; }
+          const low = pool.slice().sort((x, y) => (x.card.a.mv || 0) - (y.card.a.mv || 0))[0];          // the autopilot defender: the cheapest card (the smallest bonus)
+          let pick = low; if (d && d.ask && !d.dead && !g.dry) { const r = decide(d, { kind: 'target', what: 'kamiWar', options: pool.slice(), def: low, source }); pick = r && pool.includes(r) ? r : low; }
+          g.graveyard.splice(g.graveyard.indexOf(pick), 1); g.hand.push(pick); const x = pick.card.a.mv || 0;
+          if (source && g.battlefield.includes(source) && x) { source.eotP = (source.eotP || 0) + x; ev.push({ type: 'pump', perms: [source], p: x, t: 0, source }); }
+          ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${d ? plName(g, d) + ' chooses' : 'the defender chooses'} ${pick.card.name}: it returns to hand${x ? `, +${x}/+0 until end of turn` : ' (mana value 0, no bonus)'}`, source }); break; }
         case 'tc5TownPump': {          // The Wandering Minstrel: other creatures you control get +X/+X until end of turn, X = Towns you control
           const x = g.battlefield.filter(q => q.asLand && /\bTown\b/.test(q.card.type_line || '')).length, others = g.battlefield.filter(q => q !== source && isCreaturePerm(q) && !q.phased);
           for (const q of others) { q.eotP = (q.eotP || 0) + x; q.eotT = (q.eotT || 0) + x; }
@@ -17319,6 +17332,7 @@
     return sagaChapter1(txt);
   }
   function sagaChapter1(txt) {
+    if (/^return up to one other target nonland permanent to its owner's hand\. then each opponent discards a card\.?$/i.test(txt)) return { fx: [{ type: 'bounce', what: 'nonland', own: true, other: true, upTo: true }, { type: 'oppDiscard', n: 1, each: true }] };          // TEACH-422 The Kami War II: any other nonland permanent (mine too, a person may choose none), then EACH opponent discards a card
     if (/^choose one of the exiled cards at random\. you may cast it without paying its mana cost\.?$/i.test(txt)) return { fx: [{ type: 'exiledFreePlay' }] };          // R8-05 Greatest Show in the Multiverse
     { const sm = txt.match(/^target creature gets -(\d+)\/-(\d+) until end of turn\.?$/i); if (sm) return { fx: [{ type: 'shrinkOne', t: +sm[2], pump: -sm[1], sym: sm[1] === sm[2] }] }; }          // R8-08: Life of Toshiro Umezawa I, II: the -N/-N effect of R7-07 as a chapter (a person aims it; the autopilot takes a creature it kills)
     if (/^until end of turn, you may cast instant and sorcery spells from any graveyard\. if a spell cast this way would be put into a graveyard, exile it instead\.?$/i.test(txt)) return { fx: [{ type: 'permitGrant', spec: { zone: 'graveyard', spell: 'instsorc', exile: true }, anyYard: true }] };          // R5-01: Urabrask // The Great Work III
@@ -19188,6 +19202,8 @@
       }
     }
     if (inst.card.a.sacCreatureCost) { victim = pickSacrifice(g, inst.card.a); if (g.ask && !force) { const vs = g.battlefield.filter(q => isCreaturePerm(q) || (inst.card.a.sacArtifactAlso && q.card.a.isArtifact && !q.asLand)); if (vs.length) victim = decide(g, { kind: 'sacrifice', options: vs, def: victim, cost: true, source: inst }); } if (!victim && !force) return null; }
+    let ruseV = null;          // TEACH-422 Familiar's Ruse cast directly (no spell on the stack to answer, or a forced cast): the creature returned as the additional cost is chosen as it is cast (a person: the sheet, Cancel backs out); no creature = it can't be cast
+    if (inst.card.a.ruseBounce) { const rb = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => (x.token ? 1 : 0) - (y.token ? 1 : 0) || creatureValue(g, x) - creatureValue(g, y)); ruseV = rb[0] || null; if (g.ask && !force && rb.length) ruseV = decide(g, { kind: 'target', what: 'ruseBounce', options: rb, def: ruseV, cost: true, source: inst }); if (!ruseV && !force) return null; }          // Cancel answers null: the cast is backed out before anything is paid
     let plumb = []; if (inst.card.a.plumbSac) inst._plumbN = 0;          // R10-04 Plumb the Forbidden: any number of creatures as an additional cost; a copy for each (the autopilot gives up only cheap tokens)
     if (inst.card.a.plumbSac && !force) {
       const pool = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !sacBarred(g, q) && q !== victim);
@@ -19346,6 +19362,7 @@
       (inst.card.commander ? g.command : g.graveyard).push(inst); if (g.castTurn[inst.card.uid] == null) g.castTurn[inst.card.uid] = g.turn; ev.push({ type: 'cast', inst, toGrave: true }); fireCastTriggers(g, inst, ev); g.spellsCast = (g.spellsCast || 0) + 1; ev.push({ type: 'note', text: `Vexing Bauble: ${inst.card.name} was cast with no mana spent and is countered` }); return ev; }          // review 303: it was cast (counts, cast triggers), the Bauble counters it; an uncounterable spell is left alone (above)
     if (n != null) ev.push({ type: 'pay', n });
     if (victim) { g._sacStats = { p: Math.max(0, powerOf(g, victim)), t: Math.max(0, toughnessOf(g, victim)), mv: victim.token ? 0 : (victim.card.a.mv || 0), leg: /\bLegendary\b/.test(victim.card.type_line || '') }; sacPerm(g, victim, ev); ev.push({ type: 'note', text: `Sacrificed ${victim.card.name} to cast ${inst.card.name}` }); }          // _sacStats: "the sacrificed creature's power" (Momentous Fall)
+    if (ruseV && g.battlefield.includes(ruseV)) { leavePerm(g, ruseV, ev, 'hand'); flushLeaves(g, ev); ev.push({ type: 'note', text: `${ruseV.card.name} is returned to its owner's hand to cast ${inst.card.name}` }); }          // TEACH-422
     if (plumb.length) { inst._plumbN = 0; for (const q of plumb) if (g.battlefield.includes(q)) { sacPerm(g, q, ev); inst._plumbN++; } if (inst._plumbN) ev.push({ type: 'note', text: `Sacrificed ${inst._plumbN} creature${inst._plumbN === 1 ? '' : 's'} to cast ${inst.card.name}: a copy for each` }); }          // R10-04
     if (n != null) r705Pay(g, inst, ev);          // R7-05: the cards exiled from the graveyard for the cost, the card revealed
     if (inst.card.a.sacLandCost) { let l = g.battlefield.filter(q => q.asLand).sort((x, y) => (y.tapped - x.tapped) || landNow(g, x) - landNow(g, y))[0]; if (l && g.ask && !g.dry) l = decide(g, { kind: 'sacrifice', what: 'land', options: g.battlefield.filter(q => q.asLand), def: l, cost: true, source: inst }) || l; if (l) { sacPerm(g, l, ev); flushLeaves(g, ev); ev.push({ type: 'note', text: `Sacrificed ${l.card.name} to cast ${inst.card.name}` }); } }          // a land already tapped for mana goes first; a person chooses it (a free cast pays it too)
@@ -19477,6 +19494,8 @@
       if (a.spellFx.length === 0 && a.triggers.some(t => t.fx.some(f => f.type === 'counters' && f.n === 'X')) && X < 2) return -1;
       s += X;
     }
+    { const rw = a.spellFx.find(f => f.type === 'removal' && f.ownerFree); if (rw && !releasePick(g, rw)) return -1; }          // TEACH-422 Release to the Wind: only with a permanent worth flickering (or an opposing token to exile)
+    if (a.ruseBounce && !g.opp) return -1;          // TEACH-422 Familiar's Ruse: a goldfish has no spell to answer, so the bounce cost would be paid for nothing
     if (g.opp) {                                               // mirror match: interaction needs something to hit, and counterspells wait for the other player's spells
       if (a.counter && !a.spellFx.some(f => f.type === 'removal')) return -1;
       if (a.stackOnly && !g.inWindow) return -1;          // Redirect Lightning: only in answer to a spell
@@ -25989,7 +26008,15 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   const MIN_THREAT = 2.2;                                  // do not spend premium removal on a 1/1 token
   const removalBar = g => { const v = pol(g, 'removalBar'); return v === 'default' ? MIN_THREAT : +v; };        // the Policy lab can lower or raise it
+  function releasePick(g, f) {          // TEACH-422 Release to the Wind (autopilot): flicker my own best enters-trigger permanent (it is recast free), or exile an opposing TOKEN (it ceases to exist: no recast); never hand an opponent a free recast of a real card
+    let best = null, bs = 0;
+    for (const q of g.battlefield) { if (q.asLand || q.phased || q.token || !q.inst || q.card.commander || hasKw(g, q, 'shroud') || (lockRec && lockRec.taken.has(q))) continue; const v = fxValue(g, [].concat(...q.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => t.fx))); if (v > bs + 0.5) { bs = v; best = q; } }
+    const o0 = g.opp, seats = isPod(g) && !g.dry && !g._podOne && !g._oppWas && !g._eachOpp ? podAlive(g) : [o0];
+    try { for (const o of seats) { if (!o) continue; g.opp = o; for (const p of removalTargets(g, f)) { if (!p.token || (lockRec && lockRec.taken.has(p))) continue; const sc = threat(o, g, p) + 3; if (sc > bs && sc > removalBar(g)) { bs = sc; best = p; } } } } finally { g.opp = o0; }
+    return best;
+  }
   function pickRemovalTarget(g, f) {
+    if (f.ownerFree) return releasePick(g, f);
     let best = null, bs = f.what === 'nonbasicLand' || f.what === 'landAny' ? 0 : removalBar(g);          // R8-02: a land is worth what it makes (landWorth), and a mandatory "destroy target nonbasic land" takes the best one at any seat
     const o0 = g.opp, seats = isPod(g) && !g.dry && !g._podOne && !g._oppWas && !g._eachOpp ? podAlive(g) : [o0];          // R7-02: a Pod: the best target across EVERY opponent (as phaseBest does), not only the faced neighbour
     try { for (const o of seats) { if (!o) continue; g.opp = o; for (const p of removalTargets(g, f)) { if (lockRec && lockRec.taken.has(p)) continue; const sc = f.what === 'nonbasicLand' || f.what === 'landAny' ? landWorth(o, p) + 0.01 : threat(o, g, p); if (sc > bs) { bs = sc; best = p; } } } } finally { g.opp = o0; }
@@ -26178,7 +26205,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (f.tuckX) t._tuckDepth = Math.max(0, g.xValue || (g.lastCast && g.lastCast.xPaid) || 0);          // CT51: Unexpectedly Absent: beneath the top X cards
     leavePerm(d, t, ev, f.how === 'exile' ? 'exile' : f.how === 'tuck' ? 'library3' : f.how === 'bottom' ? 'libraryBottom' : 'graveyard');
     if (f.how === 'destroy' && !d.battlefield.includes(t)) jawsPing(g, t, ev);          // Jaws, Relentless Predator
-    if (f.ownerPlay && !t.token && t.inst && !t.card.a.isLand) { const H = [t.owner, d].filter(Boolean).find(x => x.exile.includes(t.inst)); if (H) { grantPlay(H, t.inst, { until: 'remains', from: 'exile' }); t.inst.ownerTax = H !== g ? f.ownerPlay : 0; ev.push({ type: 'note', text: `${t.card.name} stays exiled: its owner may play it${t.inst.ownerTax ? ' (a spell cast by an opponent this way costs {2} more)' : ''}`, source }); } }          // CT50 Soul Partition: the owner may play it from exile for as long as it remains there (it waits in their hand with a permission that does not run out); {2} more when its owner is an opponent of Soul Partition's controller
+    if (f.ownerPlay && !t.token && t.inst && !t.card.a.isLand) { const H = [t.owner, d].filter(Boolean).find(x => x.exile.includes(t.inst)); if (H) { grantPlay(H, t.inst, { until: 'remains', from: 'exile', free: !!f.ownerFree }); t.inst.ownerTax = H !== g && !f.ownerFree ? f.ownerPlay : 0; ev.push({ type: 'note', text: `${t.card.name} stays exiled: its owner may play it${t.inst.ownerTax ? ' (a spell cast by an opponent this way costs {2} more)' : ''}`, source }); } }          // CT50 Soul Partition: the owner may play it from exile for as long as it remains there (it waits in their hand with a permission that does not run out); {2} more when its owner is an opponent of Soul Partition's controller
     if (f.ownerCast && d !== g && !t.token && t.inst && d.exile.includes(t.inst)) { t.inst.ownerCast = true; ev.push({ type: 'note', text: `${t.card.name} stays exiled: its owner may cast it`, source }); }          // Aerial Extortionist
     flushLeaves(d, ev);
     if (f.suspend && !t.token && t.inst && !d.battlefield.includes(t)) { const at = d.exile.indexOf(t.inst); if (at >= 0) { t.inst.suspendN = f.suspend; ev.push({ type: 'note', text: `${t.card.name} is exiled with ${f.suspend} time counters and has suspend`, source }); } }          // Suspend: counts down at its owner's upkeep, then it is cast free (haste)
@@ -26212,8 +26239,8 @@ g.actSeq = (g.actSeq || 0) + 1;
       const sc = threat(d, g, p) + (p.token ? 1.5 : 0) - (p.card.a.castMv <= 1 ? 1 : 0);
       if (sc > bs) { bs = sc; best = p; }
     }
-    if (lockRec) { if (g.ask) best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !hasKw(g, p, 'shroud')) : []), def: best, f, source }); if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } return; }
-    if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !hasKw(g, p, 'shroud')) : []), def: best, f, source }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
+    if (lockRec) { if (g.ask) best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } return; }
+    if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
     if (best) bounceOf(g, best, source, ev);
   }
   // review 325: the creature the autopilot would return (the same score and bar as doBounce), or null: Mystic Confluence's default mode for a seated person is the autopilot's choice
@@ -27973,6 +28000,12 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (person && how === 'pitch') alts = [pitch].concat(d.hand.filter(i => i !== c && i !== pitch && (i.card.colors || []).includes(ca.pitch.color)));
       else if (person && how === 'foil') { alts = []; for (const il of d.hand.filter(i => i !== c && i.card.a.isLand && /\bIsland\b/.test(i.card.type_line || ''))) for (const ot of d.hand.filter(i => i !== c && i !== il)) alts.push([il, ot]); const dk = new Set(pitch); alts.sort((p, q) => (q.every(z => dk.has(z)) ? 1 : 0) - (p.every(z => dk.has(z)) ? 1 : 0)); alts = alts.slice(0, 12); }
       else if (person && how === 'pitch2') { const cs = d.hand.filter(i => i !== c && (i.card.colors || []).includes(ca.pitch2)), dk = new Set(pitch); alts = []; for (let x = 0; x < cs.length; x++) for (let y = x + 1; y < cs.length; y++) alts.push([cs[x], cs[y]]); alts.sort((p, q) => (q.every(z => dk.has(z)) ? 1 : 0) - (p.every(z => dk.has(z)) ? 1 : 0)); alts = alts.slice(0, 12); }
+      if (ca.ruseBounce) {          // TEACH-422 Familiar's Ruse: return a creature you control as a cost: one way for each legal creature (a person picks which; the autopilot bounces the cheapest nontoken, an enters-trigger creature first); no creature = it cannot be cast
+        const rb = d.battlefield.filter(q => isCreaturePerm(q) && !q.phased).sort((x, y) => (x.token ? 1 : 0) - (y.token ? 1 : 0) || (y.card.a.triggers.some(t => t.kinds.includes('etb')) ? 1 : 0) - (x.card.a.triggers.some(t => t.kinds.includes('etb')) ? 1 : 0) || creatureValue(d, x) - creatureValue(d, y));
+        if (!rb.length) continue;
+        const rbs = person ? rb : rb.slice(0, 1); if (!person && rbs[0].token) auto = false;
+        rbs.forEach((rq, ix) => ways.push({ c, how, pitch: null, cost, auto: auto && ix === 0, tax: wtax, bounce: rq }));
+      } else
       alts.forEach((pk, ix) => ways.push({ c, how, pitch: pk, cost, auto: auto && ix === 0, tax: wtax }));
       if (stop < 0 && auto) stop = d.hand.indexOf(c);          // the autopilot passes over a counterspell it would not use (a Pact it cannot pay for next turn)
       if (!person) break;
@@ -27996,6 +28029,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       else if (how === 'pitch2') { pitch.forEach(pc => { d.hand.splice(d.hand.indexOf(pc), 1); d.exile.push(pc); }); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.map(pc => pc.card.name).join(' and ')} instead of paying its mana cost` }); }
       else if (how === 'daze') { const isl = d.battlefield.filter(q => q.asLand && landIs(d, q, 'Island')).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0))[0]; leavePerm(d, isl, ev, 'hand'); ev.push({ type: 'note', text: `${c.card.name}: ${isl.card.name} returns to its owner's hand instead of paying` }); }
       else if (how === 'pitch') { d.hand.splice(d.hand.indexOf(pitch), 1); d.exile.push(pitch); d.life -= ca.pitch.life; checkDeath(d, ev); ev.push({ type: 'note', text: `${c.card.name}: exiled ${pitch.card.name}${ca.pitch.life ? ' and paid ' + ca.pitch.life + ' life' : ''}` }); }
+      if (way.bounce) { if (d.battlefield.includes(way.bounce)) { leavePerm(d, way.bounce, ev, 'hand'); flushLeaves(d, ev); } ev.push({ type: 'note', text: `${c.card.name}: ${way.bounce.card.name} is returned to its owner's hand as an additional cost` }); }          // TEACH-422
       d.hand.splice(d.hand.indexOf(c), 1);
       let etbMissed = false;
       if (k.etbCreature && !g.dry) { const ps = g.pendingSpell; if (ps) ps.exiled = false; const en0 = ETB_NOW; ETB_NOW = c.card; try { enterWithTriggers(d, c, {}, ev); } finally { ETB_NOW = en0; } etbMissed = !!ps && !ps.exiled; }          // the enters trigger exiles the spell (exileSpellPlot); Torpor Orb stops it
