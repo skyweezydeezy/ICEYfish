@@ -77,9 +77,9 @@ const cast = (g, inst, pick) => { let q = null; const ev = D.resolveSync([g], 0,
 (() => {                                                                                                   // an ability with {X} in its cost: you choose X too
   const g = fresh(true); const be = G.enterWithTriggers(g, { iid: g.nextIid++, card: by('Berta, Wise Extrapolator') }, {}, []); be.sick = false; be.tapped = false;
   const i = G.abilityMenu(g, be).findIndex(x => /Fractal/.test(x.label)); let q = null;
-  D.resolveSync([g], 0, gs => G.useAbility(gs[0], gs[0].battlefield.find(p => p.iid === be.iid), i), x => { if (x.kind !== 'x') return 'auto'; q = x; return 1; });
+  D.resolveSync([g], 0, gs => G.useAbility(gs[0], gs[0].battlefield.find(p => p.iid === be.iid), i), x => { if (x.kind !== 'x') return 'auto'; q = x; return 2; });          // X-ZERO: the sheet starts at X = 0 (CR 107.3), so option 2 is X = 2
   const tok = g.battlefield.find(p => p.card.name === 'Fractal');
-  check('Berta: {X}, {T} asks for X (1 to 6 with six lands)', q && q.options.length === 6, q && q.options.length);
+  check('Berta: {X}, {T} asks for X (0 to 6 with six lands)', q && q.options.length === 7 && /0/.test(q.options[0].name || q.options[0]), q && q.options.length);
   check('...X = 2: a Fractal with two counters, two lands tapped', tok && tok.counters === 2 && untapped(g) === 4, tok && tok.counters + ' / ' + untapped(g));
 })();
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -55,7 +55,7 @@ for (const card of CARDS) {
   T(`${card} [Practice]`, () => {
     const g = X.bare(3), p = sc.mk(g), ev = sc.menu(g, p); settle(g); const [ok, d] = sc.ok(g, p, false);
     check(`${card} [Practice]: the person's menu activates it (X = all the mana, effect on resolution)`, !!ev && ok, d);
-    const q = G.abilityMenu(g, p); check(`${card} [Practice]: spent, the ability is no longer offered as payable`, !q.some(m => m.ok && /Monstrosity|Search|becomes/.test(m.label)) , q.map(m => m.ok).join());
+    const q = G.abilityMenu(g, p), zeroOk = card === 'Chimeric Staff'; check(`${card} [Practice]: spent, ${zeroOk ? 'the ability is offered only for X = 0 (CR 107.3: no mana is needed)' : 'the ability is no longer offered as payable'}`, zeroOk ? q.some(m => m.ok && /becomes/.test(m.label)) : !q.some(m => m.ok && /Monstrosity|Search|becomes/.test(m.label)), q.map(m => m.ok).join());          // X-ZERO: {X} = 0 costs nothing
   });
   T(`${card} [Goldfish]`, () => {
     const g = X.bare(3), p = sc.mk(g); sc.auto(g); settle(g); const [ok, d] = sc.ok(g, p, true);
@@ -186,15 +186,15 @@ const duelOf = actor => { const s = X.duel(); const gs = [s.a, s.b]; gs[actor].a
 const pf = (g, n) => g.battlefield.find(q => q.card.name === n);
 const RS = [
   { card: 'Citanul Flute', want: ['x', 'search'], mk: g => SC['Citanul Flute'].mk(g), go: g => SC['Citanul Flute'].menu(g, pf(g, 'Citanul Flute')), ok: g => g.hand.some(i => i.card.name === 'Memnite') && tapped(g) === 2 },
-  { card: 'Chimeric Staff', want: ['x'], mk: g => SC['Chimeric Staff'].mk(g), go: g => SC['Chimeric Staff'].menu(g, pf(g, 'Chimeric Staff')), ok: g => { const p = pf(g, 'Chimeric Staff'); return !!p.animated && p.animated.p === 3; } },
-  { card: 'Domesticated Hydra', want: ['x'], mk: g => SC['Domesticated Hydra'].mk(g), go: g => SC['Domesticated Hydra'].menu(g, pf(g, 'Domesticated Hydra')), ok: g => { const p = pf(g, 'Domesticated Hydra'); return p.monstrous && p.counters === 3; } },
+  { card: 'Chimeric Staff', want: ['x'], mk: g => SC['Chimeric Staff'].mk(g), xPick: 3, go: g => SC['Chimeric Staff'].menu(g, pf(g, 'Chimeric Staff')), ok: g => { const p = pf(g, 'Chimeric Staff'); return !!p.animated && p.animated.p === 3; } },
+  { card: 'Domesticated Hydra', want: ['x'], mk: g => SC['Domesticated Hydra'].mk(g), xPick: 3, go: g => SC['Domesticated Hydra'].menu(g, pf(g, 'Domesticated Hydra')), ok: g => { const p = pf(g, 'Domesticated Hydra'); return p.monstrous && p.counters === 3; } },
   { card: 'Glava, Five-Advents Mage', want: ['x', 'may'], mk: g => { GL.spell.mk(g); return null; }, go: g => castEndless(g), ok: g => { const p = g.battlefield.find(q => q.card.name === 'Endless One'); return !!p && p.counters === 5; } },
 ];
 const RT = [];
 for (const r of RS) for (const actor of [0, 1]) RT.push([`${r.card} [Remote ${r.card}] seat ${actor}`, async () => {
   const seen = {};
   const build = () => { const gs = duelOf(actor); r.mk(gs[actor]); return { gs }; };
-  const res = await remote(build, (gs) => r.go(gs[actor]), (q) => { seen[q.kind] = (q.options || []).map(nameOf); return q.kind === 'x' ? 2 : q.kind === 'may' ? 0 : q.kind === 'search' ? q.options.findIndex(o => nameOf(o) === 'Memnite') : 'auto'; });
+  const res = await remote(build, (gs) => r.go(gs[actor]), (q) => { seen[q.kind] = (q.options || []).map(nameOf); return q.kind === 'x' ? (r.xPick != null ? r.xPick : 2) : q.kind === 'may' ? 0 : q.kind === 'search' ? q.options.findIndex(o => nameOf(o) === 'Memnite') : 'auto'; });
   const card = res.log.filter(x => !STACKQ.test(x)), g0 = res.devs[0].gs, g1 = res.devs[1].gs;
   check(`${r.card} [Remote]: seat ${actor} both devices identical, no desync, no hang`, res.same && !res.desync && !res.hang, (res.desync || (res.hang ? 'HANG' : '')) + ' ' + res.log.join(' '));
   check(`${r.card} [Remote]: seat ${actor} every question went to seat ${actor} only`, card.length > 0 && card.every(x => +x.split(':')[0] === actor), card.join(' '));

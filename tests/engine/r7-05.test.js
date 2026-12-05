@@ -128,7 +128,7 @@ function sumScene(n) { const gs = n === 4 ? pod() : (() => { const t = duel(); r
 for (const mode of ['auto', 'seat', 'pod']) T('Summons of Saruman flashback ' + mode, () => {
   const { gs, g, sm } = sumScene(mode === 'pod' ? 4 : 2), lab = `Summons flashback [${mode}]`; let qs = [];
   if (mode === 'auto') { sm.fbCast = true; G.castCard(g, sm); }
-  else { const s = seated(gs, 0, castFrom('graveyard', sm.iid), q => q.kind === 'x' ? optN(q).indexOf('X = 2') : 'auto'); qs = s.qs; const xq = qs.find(q => q.kind === 'x'); check(lab + ': the X sheet asks how many cards to exile (1 to 4)', !!xq && optN(xq).length === 4 && optN(xq)[0] === 'X = 1', xq ? xq.title + ' ' + optN(xq) : 'no x sheet: ' + qs.map(q => q.kind)); }
+  else { const s = seated(gs, 0, castFrom('graveyard', sm.iid), q => q.kind === 'x' ? optN(q).indexOf('X = 2') : 'auto'); qs = s.qs; const xq = qs.find(q => q.kind === 'x'); check(lab + ': the X sheet asks how many cards to exile (0 to 4: X = 0 is legal, CR 107.3)', !!xq && optN(xq).length === 5 && optN(xq)[0] === 'X = 0', xq ? xq.title + ' ' + optN(xq) : 'no x sheet: ' + qs.map(q => q.kind)); }
   const X0 = army(g).length ? army(g)[0].counters : -1, left = g.graveyard.filter(i => i.card.name !== 'Summons of Saruman').length, ex = g.exile.filter(i => i.card.name !== 'Summons of Saruman');
   check(lab + ': {3}{U}{R} was paid (five lands tapped, one left)', tappedLands(g) === 5, tappedLands(g));
   check(lab + ': the Orc Army has X counters, X cards left the graveyard for exile (plus X milled), and the card itself is exiled', X0 >= 1 && ex.length >= X0 && inEx(g, 'Summons of Saruman') && !inGy(g, 'Summons of Saruman'), `X=${X0} exile=${ex.map(i => i.card.name)} left=${left}`);
