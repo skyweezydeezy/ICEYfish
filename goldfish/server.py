@@ -291,7 +291,7 @@ class Handler(BaseHTTPRequestHandler):
     mirror: Mirror = None
 
     def log_message(self, fmt, *args):
-        if "/img/" not in (args[0] if args else ""):
+        if "/img/" not in (str(args[0]) if args else ""):          # send_error logs ("code %d, ...", 404, ...): args[0] is a number then
             sys.stderr.write("[http] " + (fmt % args) + "\n")
 
     def _json(self, obj, code=200):
