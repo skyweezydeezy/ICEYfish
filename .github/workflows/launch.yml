@@ -1,9 +1,11 @@
 name: Launch check
-# Proves the download-and-run path on a real Windows PC: download the zip, run start.bat, the app answers.
+# Proves the download-and-run path on a real Windows PC: unpack the update zip, run start.bat, the updater installs from the site, the app answers.
+# Windows minutes cost the most, so it runs on pull requests into the default branch and on request (workflow_dispatch), not on every push.
+# It no longer needs a public repository: the zip and manifest are built from the checkout (tools/make-update-bundle.py, the same
+# step pages.yml runs) and served from a local web server that stands in for the site.
 on:
-  push:
-    branches: [main, master, 'claude/**']
   pull_request:
+    branches: [claude/visual-goldfish-calculator-1ztks5, main, master]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,15 +24,18 @@ jobs:
           python-version: '3.x'
       - name: Updater and server tests
         run: python tests/launch/test_launch.py
-      - name: Download the zip, run start.bat, check the app
+      - name: Unpack the update zip, run start.bat, check the app
         shell: pwsh
         env:
-          GOLDFISH_UPDATE_REF: ${{ env.SHA }}
+          GOLDFISH_UPDATE_SITE: http://127.0.0.1:8798
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = Join-Path $env:RUNNER_TEMP 'app'
-          Invoke-WebRequest "https://github.com/${{ github.repository }}/archive/$env:SHA.zip" -OutFile "$env:RUNNER_TEMP\app.zip"
-          Expand-Archive "$env:RUNNER_TEMP\app.zip" $dir
+          $site = Join-Path $env:RUNNER_TEMP 'site'
+          python tools/make-update-bundle.py "$site\update"
+          if ($LASTEXITCODE -ne 0) { throw 'could not build the update bundle' }
+          $web = Start-Process -FilePath python -ArgumentList '-m', 'http.server', '8798', '--bind', '127.0.0.1', '--directory', $site -PassThru -WindowStyle Hidden
+          Expand-Archive "$site\update\app.zip" $dir
           $root = (Get-ChildItem $dir -Directory)[0].FullName
           # make the download out of date, the way an old folder on a PC would be
           Remove-Item "$root\README.md"
@@ -49,8 +54,10 @@ jobs:
             if (-not (Test-Path "$root\README.md")) { throw 'the update did not restore a missing file' }
             if ((Get-Content "$root\goldfish\static\styles.css" -TotalCount 1) -eq 'stale') { throw 'the update did not replace an old file' }
             $have = (Get-Content "$root\.goldfish-install.json" -Raw | ConvertFrom-Json).sha
-            if ($have -ne $env:SHA) { throw "installed version is $have, expected $env:SHA" }
+            $want = (Get-Content "$site\update\manifest.json" -Raw | ConvertFrom-Json).sha
+            if ($have -ne $want) { throw "installed version is $have, expected $want" }
             Write-Host "OK: start.bat updated to $have and the app is running"
           } finally {
             taskkill /T /F /PID $p.Id 2>$null | Out-Null
+            Stop-Process -Id $web.Id -Force -ErrorAction SilentlyContinue
           }
