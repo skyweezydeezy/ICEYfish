@@ -8,7 +8,6 @@
 1 Arcane Signet
 1 Arid Mesa
 1 Ashnod's Altar
-1 Badlands
 1 Battlefield Forge
 1 Black Market Connections
 1 Blood Artist
@@ -55,7 +54,6 @@
 1 Phyrexian Altar
 1 Phyrexian Tower
 1 Pitiless Plunderer
-1 Plateau
 1 Polluted Delta
 1 Prismatic Vista
 1 Ragavan, Nimble Pilferer
@@ -64,7 +62,6 @@
 1 Sacred Foundry
 1 Sanguine Bond
 1 Scalding Tarn
-1 Scrubland
 1 Silent Clearing
 1 Skullclamp
 1 Smothering Tithe
@@ -86,9 +83,9 @@
 1 Windswept Heath
 1 Zealous Conscripts
 1 Zulaport Cutthroat
-1 Mountain
-1 Plains
-1 Swamp
+2 Mountain
+2 Plains
+2 Swamp
 1 Mountain
 1 Mirkwood Bats
 1 Coldsteel Heart

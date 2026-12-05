@@ -61,9 +61,9 @@
 1 Seal of Primordium
 1 Endurance
 // Lands
-1 Underground Sea
-1 Bayou
-1 Tropical Island
+1 Drowned Catacomb
+1 Woodland Cemetery
+1 Hinterland Harbor
 1 Watery Grave
 1 Overgrown Tomb
 1 Breeding Pool
