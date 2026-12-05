@@ -167,6 +167,7 @@
     if (info.lute) k += inst.card.a.isInstantSorcery ? 'L' : 'l';
     if (info.ingaEsika) k += inst.card.a.isCreature ? 'I' : 'i';
     if (info.sorcMana) k += inst.card.a.isInstantSorcery ? 'S' : 's';
+    if (info.r2202Amb) k += restrictOk(g, { k: 'artifact', abil: true }, inst) ? 'R' : 'r';          // R22-02 Ambulatory Reactor
     let u = memo.get(k); if (u === undefined) memo.set(k, u = unitsFor(g, inst));
     return u;
   }
@@ -1342,6 +1343,59 @@
     if (/^\{5\}, \{t\}: choose a color\. add an amount of mana of that color equal to the number of creature types among non-borg creatures you control\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{5}'), tap: true, fx: [{ type: 'r2101Mana', n: 'TYPES' }], text: raw, autoGate: 'never' }); return ok(); }          // Starfleet Academy
     return false;
   }
+  // ---- R22-02 (own block): Star Trek leftovers of R21-01. Returns true when the line is read.
+  // Ambulatory Reactor: artifact creatures you control tap for {C}, only for artifact spells and abilities of artifact sources (statics.r2202Amb: manaUnits).
+  // Hugh, First of Many: artifact spells you cast have replicate {2}{U} (statics.r2202Hugh: replOf, 702.56). Kai Winn, Faithless Leader: as it enters a nonland card name is chosen (perm.r2202Name, set where the Flute names its card);
+  // an opponent who casts a spell with that name (the 'oppCast' trigger, t.r2202Name) or activates an ability of a source with that name (stackRun's r2202Act) loses 3 life ('r2202Lose').
+  // Scotty, Miracle Worker: during your main phase each instant and sorcery in your graveyard has beam me up = its mana cost (statics.r2202Scotty: fbA gives the grant to the flashback paths, the beam branch of castCard00 pays it).
+  function r2202Line(line, raw, rec, a) {
+    const ok = () => { rec.status = 'ok'; return true; };
+    if (/^artifact creatures you control have "\{t\}: add \{c\}\. spend this mana only to cast an artifact spell or activate an ability of an artifact source\."$/i.test(line)) { a.statics.r2202Amb = true; return ok(); }          // Ambulatory Reactor
+    if (/^artifact spells you cast have replicate \{2\}\{u\}\.?(?: \(.*\))?$/i.test(line)) { a.statics.r2202Hugh = true; return ok(); }          // Hugh, First of Many
+    if (/^as ~ enters, choose a nonland card name\.?$/i.test(line)) { a.statics.r2202Kai = true; return ok(); }          // Kai Winn
+    if (/^whenever an opponent casts a spell with the chosen name or activates an ability of a source with the chosen name, that player loses 3 life\.?$/i.test(line)) { a.triggers.push({ kinds: ['oppCast'], r2202Name: true, fx: [{ type: 'r2202Lose', n: 3 }], text: raw }); return ok(); }          // Kai Winn
+    if (/^during your main phase, each card in your graveyard has beam me up\. the beam me up cost is equal to that spell's mana cost\. ~ can't be beamed up to cast a spell this way\.?(?: \(.*\))?$/i.test(line)) { a.statics.r2202Scotty = true; return ok(); }          // Scotty, Miracle Worker
+    return false;
+  }
+  function fxc_r2202Lose(g, fx, f, n, source, ev, subject) {          // Kai Winn: the player who cast the spell / activated the ability (fireOpp sets g.opp to them) loses 3 life
+    const v = g.opp; if (!v || v.dead) return;
+    v.life -= f.n; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}the chosen name was used: that player loses ${f.n} life (${v.life})`, source }); checkDeath(v, ev);
+  }
+  function r2202KaiNames(g, perm) {          // the nonland card names a person may choose: what the opponents have shown, then their decks' cards
+    const seen = new Set(), out = [], add = (n, c) => { if (n && !seen.has(n) && !(c && c.a && c.a.isLand)) { seen.add(n); out.push(n); } };
+    for (const o of otherPlayers(g)) { o.command.forEach(i => add(i.card.name, i.card)); o.battlefield.forEach(q => !q.token && add(q.card.name, q.card)); o.graveyard.forEach(i => add(i.card.name, i.card)); o.exile.forEach(i => add(i.card.name, i.card)); (o.deck ? o.deck.unique : []).forEach(c => !c.isToken && add(c.name, c)); }
+    return out.sort();
+  }
+  function r2202KaiName(g, perm) {          // the autopilot names the card the opponents have cast most (a tie: the higher mana value), else the threat the Needle would name
+    const cnt = {}; for (const o of otherPlayers(g)) for (const k of Object.keys(o._castNames || {})) cnt[k] = (cnt[k] || 0) + o._castNames[k];
+    const best = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x] || x.localeCompare(y))[0]; if (best) return best;
+    const os = otherPlayers(g), seen = os.flatMap(o => o.command.concat(o.battlefield.filter(q => !q.token).map(q => q.card)).filter(Boolean).map(x => x.card || x)).filter(c => !c.a.isLand).sort((x, y) => (y.a.mv || 0) - (x.a.mv || 0) || x.name.localeCompare(y.name))[0];
+    return seen ? seen.name : needleName(g, 'needle');          // nothing cast yet: the costliest nonland card they have shown (command zone, battlefield)
+  }
+  function r2202KaiEnter(g, perm, ev) {          // As Kai Winn enters (before its triggers): choose a nonland card name (a person gets the sheet, 'mode' what 'r2202Kai')
+    let nm = r2202KaiName(g, perm);
+    if (g.ask) { const opts = r2202KaiNames(g, perm), mo = opts.map(n => ({ mode: n, text: n })), pk = mo.length ? decide(g, { kind: 'mode', what: 'r2202Kai', options: mo, def: mo.find(o => o.mode === nm) || mo[0], source: perm }) : null; if (pk && pk.mode) nm = pk.mode; }
+    perm.r2202Name = nm || null; if (nm) { ev.push({ type: 'note', text: `${perm.card.name} names ${nm}: an opponent who casts it or activates an ability of a source with that name loses 3 life`, source: perm }); touch(g); }
+  }
+  function r2202Act(g, ev) {          // an opponent of Kai Winn's controller activated an ability of a source with the chosen name (read from the 'activate' events of the action, once each)
+    if (!ev.length || !tableHas(g, 'statics.r2202Kai')) return;
+    for (const e of ev) {
+      if (!e || (e.type !== 'activate' && e.type !== 'equip') || !e.perm || e._kai || !e.perm.card) continue; e._kai = true;
+      for (const oc of (isPod(g) ? otherPlayers(g) : g.opp ? [g.opp] : [])) for (const q of oc.battlefield.slice()) if (q.r2202Name && q.r2202Name === e.perm.card.name && !q.phased) { const t = q.card.a.triggers.find(x => x.r2202Name); if (t) fireOpp(oc, g, t, q, ev); }
+    }
+  }
+  // Scotty: the beam me up grant for an instant or sorcery in the graveyard during your main phase (sorceryWhy is null on your turn, in a main phase, with an empty stack); a card with its own flashback keeps it
+  function fbA(g, inst) {
+    const a = inst.card.a; if (a.flashback) return a.flashback;
+    if (!a.isInstantSorcery || a.cost.x || !bfInfo(g).r2202Scotty || !g.graveyard.includes(inst)) return null;
+    if (g._casting === inst || inst._scotty && inst.fbCast ? (g.activeTurn === false || g._inCombat) : sorceryWhy(g)) return null;          // the spell being cast is itself on the stack: while it is cast (or once chosen as a beam cast) only the turn and the combat count
+    return inst._scotty || (inst._scotty = { cost: a.cost, life: 0, beam: true, scotty: true });
+  }
+  function r2202ScottyWorth(g, inst) {          // the autopilot beams a spell worth casting again when a creature that is cheap to lose (an enters trigger, or low value; never a token or Scotty) goes back to hand
+    const a = inst.card.a; if (a.counter || !a.spellFx.length || fxValue(g, a.spellFx) < 2) return false;
+    const rets = beamReturnable(g).filter(q => !q.card.a.statics.r2202Scotty), q = beamPick(g, rets);
+    return !!q && !q.token && (q.card.a.triggers.some(t => t.kinds.includes('etb')) || creatureValue(g, q) <= 3);
+  }
   function r2002Line(line, raw, rec, a, gid) {
     const ok = () => { rec.status = 'ok'; return true; }; let m;
     if ((m = line.match(/^exile target card from a graveyard\. (?:you gain (\d+) life|draw a card)\.?$/i))) { a.spellFx.push({ type: 'r2002Yard', gain: m[1] ? +m[1] : 0, draw: m[1] ? 0 : 1 }); return ok(); }          // Test of Courage mode 1, Test of Loyalty mode 1: the card is picked as the spell is cast (CAST_LOCK line R20-02)
@@ -1964,6 +2018,7 @@
       if (r1901Line(line, raw, rec, a)) continue;          // R19-01: Star Trek removal and recursion (own block)
       if (r2001Line(line, raw, rec, a)) continue;          // R20-01: Star Trek tokens + cost (own block)
       if (r2101Line(line, raw, rec, a)) continue;          // R21-01: Star Trek tokens + mana leftovers (own block)
+      if (r2202Line(line, raw, rec, a)) continue;          // R22-02: Star Trek R21-01 leftovers (own block)
       if (r2002Line(line, raw, rec, a, gid)) continue;          // R20-02: Star Trek R19-01 stretch (own block)
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
@@ -7037,6 +7092,8 @@
     if (st.creatureGG) info.creatureGG = true;          // R20-04 Rok-Tahk: every creature taps for {G}{G}
     if (st.legendMana) info.legendMana = true;
     if (st.blueTap) info.blueTap = true;
+    if (st.r2202Amb) info.r2202Amb = true;          // R22-02 Ambulatory Reactor
+    if (st.r2202Hugh) info.r2202Hugh = true; if (st.r2202Scotty) info.r2202Scotty = true;          // R22-02 Hugh, Scotty
     if (st.allForests) info.allForests = true;
     if (st.lossMult) { if (st.lossMine) info.lossMine = (info.lossMine || 1) * st.lossMult; else info.lossMult *= st.lossMult; }          // lossMine: Bloodletter, "during your turn"
     if (st.amulet) info.amulet = true;
@@ -7947,6 +8004,7 @@
     if (!g.dry && (g.gauntletSeen || (g.opp && g.opp.gauntletSeen))) { const cols = (tableHas(g, 'gauntletMana') ? bothSides(g).filter(q => q.card.a.gauntletMana && q.gauntletColor) : []).map(q => q.gauntletColor); if (cols.length) for (const q of g.battlefield) if (q.asLand && !q.tapped && q.produce && /\bBasic\b/.test(q.card.type_line || '')) for (const c of cols) if (q.produce.colors.has(c)) units.push({ src: q, colors: new Set([c]) }); }          // Gauntlet of Power
     if (info.sorcMana && !g.dry && g._payFor && ((g._payFor.card && !g._payFor.abilityOf && g._payFor.card.a.isInstantSorcery) || (g._payFor.abilityOf && g._payFor.abilityOf.card.a.levels))) for (const q of g.battlefield) if (isCreaturePerm(q) && !q.tapped && !q.produce && !(q.sick && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: new Set(['U', 'R']) });          // R8-09: Sorcerer Class level 2
     if (info.ingaEsika && !g.dry && g._payFor && g._payFor.card && !g._payFor.abilityOf && g._payFor.card.a.isCreature) for (const q of g.battlefield) if (isCreaturePerm(q) && !q.tapped && !q.produce && !(q.sick && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: ANY_COLOR });          // Inga and Esika: creature mana
+    if (info.r2202Amb && !g.dry && g._payFor && restrictOk(g, { k: 'artifact', abil: true }, g._payFor)) for (const q of g.battlefield) if (isCreaturePerm(q) && q.card.a.isArtifact && !q.tapped && !q.produce && !(q.sick && !hasKw(g, q, 'haste'))) units.push({ src: q, colors: new Set(['C']) });          // R22-02 Ambulatory Reactor: artifact creatures tap for {C}, only for artifact spells and abilities of artifact sources (106.6)
     if (info.virtueStrength && !g.dry) { const seen = new Set(); for (const u of units.slice()) if (u.src && u.src.asLand && !u.floating && /\bBasic\b/.test(u.src.card.type_line || '') && !seen.has(u.src)) { seen.add(u.src); units.push({ src: u.src, colors: u.colors }, { src: u.src, colors: u.colors }); } }          // Virtue of Strength: three times the mana
     if (info.ultimaC && !g.dry) { const seen = new Set(); for (const u of units.slice()) if (u.src && u.src.asLand && !u.floating && u.colors.size === 1 && u.colors.has('C') && !seen.has(u.src)) { seen.add(u.src); for (let k = 0; k < info.ultimaC; k++) units.push({ src: u.src, colors: u.colors }); } }          // Ultima: tapping a land for {C} adds one more {C}
     if (info.behemoth && g.monarch && !g.dry) { const seen = new Set(); for (const u of units.slice()) if (u.src && u.src.asLand && !u.floating && !seen.has(u.src)) { seen.add(u.src); for (let k = 0; k < info.behemoth; k++) units.push({ src: u.src, colors: ANY_COLOR }); } }          // Regal Behemoth
@@ -9773,7 +9831,7 @@
     if (bfInfo(g).reducers.some(q => q.card.a.statics.reducers.some(r => r.filter === 'tcFive')) && !a.isLand) {          // Aang, Master of Elements: {W}{U}{B}{R}{G} less (CR 601.2f): each colour takes off a pip of that colour, else one generic
       pips = pips.slice(); for (const col of ['W', 'U', 'B', 'R', 'G']) { const k = pips.findIndex(pp => pp.includes(col)); if (k >= 0) pips.splice(k, 1); else generic = Math.max(0, generic - 1); } }
     if (a.strive && inst.strives > 0) { generic += inst.strives * a.strive.generic; for (let k = 0; k < inst.strives; k++) pips = pips.concat(a.strive.pips); }          // T-100: Strive, paid once for each target beyond the first
-    if (a.replicate && inst.reps > 0) { generic += inst.reps * a.replicate.generic; for (let k = 0; k < inst.reps; k++) pips = pips.concat(a.replicate.pips); }          // FAM-4: replicate, paid inst.reps times
+    if (replOf(g, inst) && inst.reps > 0) { generic += inst.reps * replOf(g, inst).generic; for (let k = 0; k < inst.reps; k++) pips = pips.concat(replOf(g, inst).pips); }          // FAM-4: replicate, paid inst.reps times
     if (a.squad && inst.squads > 0) { generic += inst.squads * a.squad.generic; for (let k = 0; k < inst.squads; k++) pips = pips.concat(a.squad.pips); }          // T-036: squad, paid inst.squads times
     if (a.convoke || (info0.exileConvoke && (g.exile.includes(inst) || (inst.permFrom === 'exile' && inst.temp != null && g.hand.includes(inst))) && !(info0.exileConvoke === 'noncreature' && a.isCreature)) || (info0.creatureConvoke && a.isCreature)) {          // convoke: a creature that will not attack pays a mana of its color, or a generic one
       const cv = convokers(g), used = []; pips = pips.slice();
@@ -10093,6 +10151,7 @@
     if (!g.dry && g.opp && !perm.tapped && othersPerms(g).some(({ q }) => { const et = q.card.a.oppEntersTapped; return et && ((et.artifact && a.isArtifact) || (et.creature && isCreaturePerm(perm)) || (et.land && perm.asLand) || (et.nonbasic && perm.asLand && !isBasicLand(perm))); })) perm.tapped = true;          // Kismet, Blind Obedience, Thalia, Archon of Emeria
     if (a.prelate && !g.dry) { perm.prelateN = prelateNumber(g); if (g.ask) { const pn = decide(g, { kind: 'x', what: 'prelate', options: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], def: perm.prelateN, source: perm }); if (pn != null) perm.prelateN = pn; }          // a person chooses the number
       ev.push({ type: 'note', text: `${inst.card.name} names ${perm.prelateN}`, source: perm }); }          // Sanctum Prelate
+    if (a.statics.r2202Kai && !g.dry) r2202KaiEnter(g, perm, ev);          // R22-02 Kai Winn: as it enters, choose a nonland card name
     if (a.statics.taxNamed && !g.dry) { perm.named = fluteName(g, perm); if (g.ask) { const opts = fluteNames(g, perm), mo = opts.map(n => ({ mode: n, text: n })), pk = opts.length ? decide(g, { kind: 'mode', what: 'flute', options: mo, def: mo.find(o => o.mode === perm.named) || mo[0], source: perm }) : null; if (pk && pk.mode) perm.named = pk.mode; } if (perm.named) { g.needleSeen = true; ev.push({ type: 'note', text: `${inst.card.name} names ${perm.named}: spells with that name cost {3} more`, source: perm }); touch(g); } }          // CT50 Disruptor Flute
     else if ((a.abilStax === 'needle' || a.abilStax === 'revoker') && !g.dry) { perm.named = needleName(g, a.abilStax); if (g.ask && a.abilStax !== 'needle' || g.ask && a.abilStax === 'needle') { const nc = bothSides(g).filter(q => !q.token && !q.asLand && (q.card.a.isPlaneswalker || (q.card.a.activated || []).length || q.card.a.equip || (q.produce && !q.asLand)) && q !== perm); const seen = new Set(), opts = nc.filter(q => !seen.has(q.card.name) && seen.add(q.card.name)); if (opts.length) { const pk = decide(g, { kind: 'target', what: 'needle', options: opts, def: opts.find(q => q.card.name === perm.named) || opts[0], optional: true, source: perm }); perm.named = pk ? pk.card.name : null; } }          // a person names a card (the cards on the table with an ability)
       g.needleSeen = true; if (perm.named) ev.push({ type: 'note', text: `${inst.card.name} names ${perm.named}`, source: perm }); }          // Pithing Needle
@@ -10362,7 +10421,7 @@
     g.acts = (g.acts || 0) + 1; let out;
     const sn = TAP_DEPTH === 0 ? tapSnap(g) : null; if (sn) TAP_DEPTH++;
     try { out = fn(); if (sn) { TAP_DEPTH--; tapDiff(sn); } } catch (e) { if (sn) TAP_DEPTH--; throw e; } finally { g.acts--; }
-    if (!g.acts) { const ev = Array.isArray(out) ? out : out && Array.isArray(out.ev) ? out.ev : []; if (!g.dry) painNotes(g, ev); settle(g, ev); }
+    if (!g.acts) { const ev = Array.isArray(out) ? out : out && Array.isArray(out.ev) ? out.ev : []; if (!g.dry) { painNotes(g, ev); r2202Act(g, ev); } settle(g, ev); }          // R22-02: Kai Winn sees the abilities this action activated
     return out;
   }
   // In a pod a person chooses the opponent a triggered ability aims at ("target opponent", or "target player" when what it does is
@@ -20838,6 +20897,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["r2101Mana", fxc_r2101Mana],
     ["r2101Heir", fxc_r2101Heir],
     ["r2101Copy", fxc_r2101Copy],
+    ["r2202Lose", fxc_r2202Lose],
     ["flickerSubj", fxc_flickerSubj],
     ["revealUntilArt", fxc_revealUntilArt],
     ["revealUntilLands", fxc_revealUntilLands],
@@ -22072,6 +22132,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     const a = inst.card.a;
     if (!isCopy && !g.dry) { const sq = turnSeq(g); if (g._casts && g._casts.seq === sq) g._casts.n++; else g._casts = { seq: sq, n: 1 }; }          // DV1: spells cast this turn (Alela: your first spell during an opponent's turn)
     if (!isCopy && !g.dry) yardTrig(g, 'cast', inst, ev);          // FAM-2
+    if (!isCopy && !g.dry && !a.isLand) { const cn = g._castNames || (g._castNames = {}); cn[inst.card.name] = (cn[inst.card.name] || 0) + 1; }          // R22-02: how often each card was cast (Kai Winn's autopilot names the most-cast card)
     if (!isCopy && !g.dry && a.isCreature && (tableHas(g, 'f3FirstCast') || tableHas(g, 'f3CastCtr'))) fam3Cast(g, inst);          // FAM-3 r3: Torgal, Communal Brewing
     if (!isCopy && !g.dry && a.isInstantSorcery) g.istCast = (g.istCast || 0) + 1;          // GAPS8: Urabrask // The Great Work: a spell CAST counts (countered or free too); a copy is not a cast
     if (!isCopy && !g.dry) { const ck = g.castKinds && g.castKinds.seq === turnSeq(g) ? g.castKinds : (g.castKinds = { seq: turnSeq(g), i: 0, s: 0, o: 0 }), tl = inst.card.type_line || '', isI = /\bInstant\b/.test(tl), isS = /\bSorcery\b/.test(tl), isO = /\bOtter\b/.test(tl) && !/^Alania\b/.test(inst.card.name); inst._first = { i: isI && !ck.i, s: isS && !ck.s, o: isO && !ck.o }; if (isI) ck.i++; if (isS) ck.s++; if (isO) ck.o++; }          // the first instant, sorcery and Otter spell this turn (Alania)
@@ -22173,6 +22234,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
         if (t.firstNc && (a.isCreature || g.ncN !== 1)) continue;          // Esper Sentinel: the first noncreature spell each turn
         if (t.nonCreature && a.isCreature) continue;          // Kambal, Mystic Remora: noncreature spells only
         if (t.mvLessPower && !((a.mv || 0) < Math.max(0, powerOf(oc, q)))) continue;          // Pollywog Prodigy
+        if (t.r2202Name && (!q.r2202Name || q.r2202Name !== inst.card.name)) continue;          // R22-02 Kai Winn: only the chosen name
         if (t.castNth && castsThisTurn(g) !== t.castNth) continue;          // Monologue Tax, Trouble in Pairs: the second spell each turn
         if (t.yourTurn && !oc.activeTurn) continue;          // Voice of Resurgence: during its controller's turn
         const un = t.unless === 'POWER' ? Math.max(0, powerOf(oc, q)) : t.unless;
@@ -22204,8 +22266,8 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
       if (tableHas(g, 'statics.sixthDoc') && isHistoric(inst.card)) for (const q of g.battlefield) if (q.card.a.statics.sixthDoc && q.sixthTurn !== turnSeq(g) && !q.phased) { q.sixthTurn = turnSeq(g); copies++; inst._copiesNL = (inst._copiesNL || 0) + 1; ev.push({ type: 'note', text: `${q.card.name} (Time Lord's Prerogative): ${inst.card.name} is historic, a copy is made`, source: q }); }          // The Sixth Doctor: once each turn
       if (a.cost.x && a.isInstantSorcery && bfInfo(g).xCopy && a.spellFx.length) { copies += bfInfo(g).xCopy; ev.push({ type: 'note', text: `Unbound Flourishing: ${inst.card.name} is copied` }); }
       if (a.castCopy) olRun(g, { card: inst.card }, ((a.coverage || []).find(r => /^when you cast (?:~|this spell), copy it/i.test(r.text)) || {}).text, ev, () => { copies += a.castCopy; ev.push({ type: 'note', text: `${inst.card.name}: when you cast it, a copy of it`, source: null }); });          // FAM-4: Brass Knuckles
-      if (a.replicate && inst.reps > 0 && a.replicate.alt) { const alt = a.replicate.alt; if (alt.energy) payEnergy(g, alt.energy * inst.reps); else for (const q of g.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && matchesFilter(x.card, alt.tap)).slice(0, inst.reps)) { q.tapped = true; touch(g); } }          // R4-08: pay the non-mana replicate cost (energy, tapped Horrors)
-      if (a.replicate && inst.reps > 0) { copies += inst.reps; ev.push({ type: 'note', text: `Replicate: ${inst.reps} cop${inst.reps === 1 ? 'y' : 'ies'} of ${inst.card.name}`, source: null }); inst.reps = 0; }          // FAM-4
+      if (replOf(g, inst) && inst.reps > 0 && replOf(g, inst).alt) { const alt = replOf(g, inst).alt; if (alt.energy) payEnergy(g, alt.energy * inst.reps); else for (const q of g.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && matchesFilter(x.card, alt.tap)).slice(0, inst.reps)) { q.tapped = true; touch(g); } }          // R4-08: pay the non-mana replicate cost (energy, tapped Horrors)
+      if (replOf(g, inst) && inst.reps > 0) { copies += inst.reps; ev.push({ type: 'note', text: `Replicate: ${inst.reps} cop${inst.reps === 1 ? 'y' : 'ies'} of ${inst.card.name}`, source: null }); inst.reps = 0; }          // FAM-4
       if (inst._plumbN > 0) { copies += inst._plumbN; ev.push({ type: 'note', text: `${inst.card.name}: ${inst._plumbN} cop${inst._plumbN === 1 ? 'y' : 'ies'} (one for each creature sacrificed)`, source: null }); inst._plumbN = 0; }          // R10-04 Plumb the Forbidden
       { const r4 = r4CastCopies(g, inst, ev); copies += r4.n; if (r4.nl) inst._copiesNL = (inst._copiesNL || 0) + r4.nl; }          // R4-06
       if (copies) inst._copies = (inst._copies || 0) + copies;
@@ -23495,7 +23557,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
   const beamWorth = g => { const q = beamPick(g, beamReturnable(g)); return !!q && !q.token && (q.card.a.triggers.some(t => t.kinds.includes('etb')) || creatureValue(g, q) <= 3) && g.library.some(i => i.card.a.isLand && /\b(?:Basic|Planet)\b/.test(i.card.type_line || '')); };          // ... and only when the land it fetches is worth the trip
   function castCard00(g, inst, force) {
     if (g.w6Emblem && g.ask && !force && g.graveyard.includes(inst) && inst.card.a.isInstantSorcery && !inst.card.a.flashback && !inst.retracing && retraceOk(g, inst)) inst.retracing = true;          // TEACH-IMPORT Wrenn and Six -7: a person casts an instant or sorcery from the graveyard by discarding a land
-    if (g.graveyard.includes(inst) && inst.card.a.flashback && !inst.fbCast && !force && !permitMatch(g, inst, 'spell', 'graveyard') && !apMarked(g, inst) && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && g.ask) inst.fbCast = true;          // DV1: a person cast it from the graveyard: that is its flashback
+    if (g.graveyard.includes(inst) && fbA(g, inst) && !inst.fbCast && !force && !permitMatch(g, inst, 'spell', 'graveyard') && !apMarked(g, inst) && !inst.card.a.flashSac && !fbA(g, inst).harmonize && g.ask) inst.fbCast = true;          // DV1: a person cast it from the graveyard: that is its flashback
     const fuseHand = g.hand.includes(inst) && inst.temp == null && !g.exile.includes(inst) && !g.graveyard.includes(inst) && !g.command.includes(inst);          // review 325: fuse works only when the card is cast from your HAND (CR 702.102c)
     if (!g.dry) g._artPaid = false;          // ENG-RESP1: 'mana from an artifact was spent' is about THIS cast: a cast paid with life or for free (Snuff Out) paid nothing, and used to keep the flag of the last spell's payment
     if (turnStopped(g) && !g.dry) return null;          // Time Stop ended the turn; Mindslaver's turn
@@ -23564,9 +23626,9 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     }
     if (g.ask && !g.dry && !force && inst.card.a.squad && !inst.freeCast) { const was = inst.squads || 0; let top = 0; for (let k = 1; k <= 4; k++) { inst.squads = k; if (canPay(effectiveCost(g, inst), allUnits(g))) top = k; else break; }          // T-036: squad, a person chooses how many times (the autopilot's number is the default)
       inst.squads = Math.min(was, top); if (top > 0) { const opts = []; for (let k = 0; k <= top; k++) opts.push(k); const pk = decide(g, { kind: 'x', what: 'squad', options: opts, def: inst.squads, source: inst }); if (typeof pk === 'number') inst.squads = pk; } }
-    if (g.ask && !g.dry && !force && inst.card.a.replicate && !inst.freeCast) { const was = inst.reps != null ? inst.reps : replicaChoice(g, inst, allUnits(g)); let top = 0; for (let k = 1; k <= 3 && k <= r408ReplicaMax(g, inst.card.a); k++) { inst.reps = k; if (canPay(effectiveCost(g, inst), allUnits(g))) top = k; else break; }          // FAM-4: replicate, a person chooses how many times (the autopilot's number is the default)
+    if (g.ask && !g.dry && !force && replOf(g, inst) && !inst.freeCast) { const was = inst.reps != null ? inst.reps : replicaChoice(g, inst, allUnits(g)); let top = 0; for (let k = 1; k <= 3 && k <= r408ReplicaMax(g, replOf(g, inst)); k++) { inst.reps = k; if (canPay(effectiveCost(g, inst), allUnits(g))) top = k; else break; }          // FAM-4: replicate, a person chooses how many times (the autopilot's number is the default)
       inst.reps = Math.min(was, top); if (top > 0) { const opts = []; for (let k = 0; k <= top; k++) opts.push(k); const pk = decide(g, { kind: 'x', what: 'replicate', options: opts, def: inst.reps, source: inst }); if (typeof pk === 'number') inst.reps = pk; } }
-    if (!g.ask && inst.card.a.replicate && inst.reps == null && !force && !inst.freeCast) replicaChoice(g, inst, allUnits(g));          // FAM-4: a cast that did not come through the main-phase picker (a response, a test) still pays replicate
+    if (!g.ask && replOf(g, inst) && inst.reps == null && !force && !inst.freeCast) replicaChoice(g, inst, allUnits(g));          // FAM-4: a cast that did not come through the main-phase picker (a response, a test) still pays replicate
     if (inst.card.a.strive) { if (!inst.striveTargets || force || inst.freeCast) striveChoice(g, inst, allUnits(g), force); striveAsk(g, inst); }          // T-100: Strive, the targets are chosen (and paid for) as the spell is cast
     inst._blackOnly = null;
     inst._atkOnly = null;
@@ -23620,10 +23682,10 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
       n = pay(g, inst.card.a.escape.cost);
       if (n != null) { const others = g.graveyard.filter(i => i !== inst).sort((x, y) => escapeKeep(g, x) - escapeKeep(g, y)).slice(0, inst.card.a.escape.n); others.forEach(i => { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); }); ev.push({ type: 'note', text: `Escape: exiled ${others.map(i => i.card.name).join(', ')}` }); inst.escapedNow = true; }
     } else if (inst.warpYardNow && g.graveyard.includes(inst)) { n = pay(g, inst.card.a.warp); if (n != null) { inst.alt = 'warp'; inst.warpYardNow = false; ev.push({ type: 'note', text: `${inst.card.name}: cast from the graveyard for its warp cost` }); }          // Timeline Culler
-    } else if (inst.fbCast && g.graveyard.includes(inst) && inst.card.a.flashback.beam) {          // TEACH-381 Final Frontier, Beam me up {1}{G}: cast from the graveyard if you also return a creature you control to its owner's hand (chosen first: a person may cancel), then exile the spell
-      const rets = beamReturnable(g), bfc = inst.card.a.flashback.cost;
+    } else if (inst.fbCast && g.graveyard.includes(inst) && (fbA(g, inst) || {}).beam) {          // TEACH-381 Final Frontier, Beam me up {1}{G}: cast from the graveyard if you also return a creature you control to its owner's hand (chosen first: a person may cancel), then exile the spell
+      const rets = beamReturnable(g), bfc = fbA(g, inst).cost, rets0 = fbA(g, inst).scotty ? rets.filter(q => !q.card.a.statics.r2202Scotty) : rets;          // R22-02: the autopilot does not give Scotty back
       if (!rets.length || (!canPay(bfc, allUnits(g)) && !force)) return null;
-      let rq = beamPick(g, rets);
+      let rq = beamPick(g, rets0.length ? rets0 : rets);
       if (g.ask && !g.dry && !force) { rq = decide(g, { kind: 'target', what: 'beamBack', options: rets.slice(), def: rq, source: inst }); if (!rq || !rets.includes(rq)) return null; }
       n = pay(g, bfc);
       if (n != null) { leavePerm(g, rq, ev, 'hand'); flushLeaves(g, ev); inst.exileInstead = true; inst.castYardNow = true; inst.fbCast = false; ev.push({ type: 'note', text: `Beam me up: ${inst.card.name} from the graveyard, returning ${rq.card.name} to its owner's hand` }); }
@@ -24144,7 +24206,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     if (!units.length && !(g.library[0] && bolasOn(g)) && !(tableHas(g, 'kci') && g.battlefield.some(q => q.card.a.kci)) && !(tableHas(g, 'ramosMana') && g.battlefield.some(q => q.card.a.ramosMana && (q.counters || 0) >= 5)) && !(bfInfo(g).aluren || (g.opp && bfInfo(g.opp).aluren)) && !g.hand.some(c => c.freeCast && c.temp != null && bridgeBack(c.card))) return null;          // BB-6: the Bridge cast free from exile needs no mana
 g.actSeq = (g.actSeq || 0) + 1;
     if (bfInfo(g).gyCastLand || (g.permitGrants && g.permitGrants.length) || g.graveyard.some(i => i.card.a.yardCastIfZombie || i.card.a.selfPermit)) permitMark(g);          // R7-04: Exploration Broodship / Gravecrawler are checked at every cast (a direct castOne too)
-    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || apMarked(g, i) || (i.card.a.flashback && g.life > i.card.a.flashback.life + 5) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
+    const cands = g.hand.filter(c => !c.card.a.isLand).concat(g.command).concat(g.graveyard.filter(i => (i.card.a.mayhem && i.mayhemTurn === g.turn) || warpYardOk(g, i) || i.chainerCast === g.turn || (i.card.a.flashSac && fodderList(g, true).length >= i.card.a.flashSac) || (i.card.a.escape && g.graveyard.length > i.card.a.escape.n) || (g.wrennEmblem && i.card.a.isPermanent && !i.card.a.isLand && !i.card.commander) || retraceOk(g, i) || apMarked(g, i) || (fbA(g, i) && g.life > fbA(g, i).life + 5) || (!i.card.a.isLand && !i.card.commander && g.graveyard.length >= 4 && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (i.card.a.isEnchantment && g.graveyard.length > 3)))))))          // Gravecrawler, Zul Ashur: cast from the graveyard
       .concat(g.exile.filter(i => i.ownerCast && !i.card.a.isLand)).concat(g.exile.filter(i => i.heldBy != null && i.anyMana && !i.card.a.isLand)).concat(heldCastable(g).filter(i => i.exCtr || !i.anyMana)).concat(g.exile.filter(i => i.warpCast || i.airbent || i.card.a.castExile || (i.foretoldTurn != null && i.foretoldTurn < g.turn)))          // warped cards wait in exile; Hostage Taker: cast the exiled card
       .concat(topCastable(g) ? [g.library[0]] : []).filter(c => { const fc = faceChoice(g, c.card); return fc !== 'back' && !(fc === 'auto' && c.card.commander && bridgeBack(c.card) && (canCastBack(g, c) || g.hand.includes(c))); });          // BB-6: the Bridge itself whenever it can be paid; Esika back in hand waits for the Bridge          // Honour back-face plans in the sacrifice-for-mana fallback paths too.
     let best = null, bestScore = -1, altarK = 0;
@@ -24157,7 +24219,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (!lockWorth(g, c)) continue;
       if (c.card.a.multikick) c.kicks = Math.max(1, Math.min(3, Math.floor(units.length / c.card.a.multikick)));
       if (c.card.a.squad) c.squads = squadChoice(g, c, units);          // T-036
-      if (c.card.a.replicate) c.reps = replicaChoice(g, c, units);          // FAM-4
+      if (replOf(g, c)) c.reps = replicaChoice(g, c, units);          // FAM-4
       if (c.card.a.strive) { striveChoice(g, c, units, false); if (!c.striveTargets.length) continue; }          // T-100: Twinflame with nothing worth copying is not cast
       if (c.card.a.cost.x) c.extraX = Math.max(0, Math.min(20, Math.floor((units.length - (c.card.a.cost.generic + c.card.a.cost.pips.length) - (g.opp ? holdSize(g) : 0) + xDiscountNow(g)) / (c.card.a.cost.x || 1))));      // X spells: put all spare mana into X (Zimone's discount pays for X too)
       if (c.card.a.cost.x && 1 + (c.extraX || 0) < (+pol(g, 'xMin') || 1)) continue;          // the Policy lab: wait until X is big enough
@@ -24165,10 +24227,10 @@ g.actSeq = (g.actSeq || 0) + 1;
       c.escaping = !!(c.card.a.escape && g.graveyard.includes(c) && !c.card.a.yardCastIfZombie);
       c.breaching = !!(g.graveyard.includes(c) && (tableHas(g, 'breach') && g.battlefield.some(q => q.card.a.breach && (q.card.a.breach !== 'ench' || (c.card.a.isEnchantment && g.graveyard.length > 3)))) && !c.retracing && !c.escaping && !(c.card.a.yardCastIfZombie || permitMatch(g, c, 'spell', 'graveyard') || apMarked(g, c) || (g.wrennEmblem && c.card.a.isPermanent)));
       c.warpYardNow = !!(g.graveyard.includes(c) && warpYardOk(g, c) && !c.retracing && !c.escaping && !c.breaching && !apMarked(g, c));          // Timeline Culler: cast from the graveyard for its warp cost
-      c.fbCast = !!(c.card.a.flashback && g.graveyard.includes(c) && !apMarked(g, c) && !c.breaching && !c.warpYardNow);
-      if (c.fbCast && !canPay(c.card.a.flashback.cost, units)) continue;
-      if (c.fbCast && c.card.a.flashback.beam && !beamWorth(g)) continue;          // TEACH-381 Final Frontier
-      if (c.fbCast && c.card.a.flashback.exileX && g.graveyard.filter(i => i !== c).length < 1) continue;          // R7-05: nothing to exile for X
+      c.fbCast = !!(fbA(g, c) && g.graveyard.includes(c) && !apMarked(g, c) && !c.breaching && !c.warpYardNow);
+      if (c.fbCast && !canPay(fbA(g, c).cost, units)) continue;
+      if (c.fbCast && fbA(g, c).beam && !(fbA(g, c).scotty ? r2202ScottyWorth(g, c) : beamWorth(g))) continue;          // TEACH-381 Final Frontier; R22-02 Scotty
+      if (c.fbCast && fbA(g, c).exileX && g.graveyard.filter(i => i !== c).length < 1) continue;          // R7-05: nothing to exile for X
       c.flashing = !!(c.card.a.flashSac && g.graveyard.includes(c));                                  // Dread Return's flashback: sacrifice three creatures instead of paying mana
       if (c.escaping && !canPay(c.card.a.escape.cost, units)) continue;
       if (!c.flashing && !c.viaCitadel && !c.escaping && !c.fbCast && !c.warpYardNow && (c.card.a.noManaCost || !canPay(effectiveCost(g, c), units)) && !snuffAlt(g, c) && !pitchAlt(g, c, true) && !altCost(g, c, units)) continue;
@@ -25009,6 +25071,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     // T-127 stage 4 (CR 602.2): the effect half of a hand-coded ability closure; with the priority rule on it goes on the stack after the cost was paid, otherwise it runs at once
     const resolveAs = (ev, text, fn) => { if (g.opts.priority && !g.dry && actingHost(g)) { cur.stacked = true; queueRun(g, p, text, fn, 'activated'); } else fn(ev); };
     const payWhy = c => canPay(c, allUnits(g)) ? null : 'not enough mana';
+    const abilWhy = c => { const pv = g._payFor; g._payFor = { abilityOf: p }; try { return canPay(c, allUnits(g)) ? null : 'not enough mana'; } finally { g._payFor = pv; } }, abilPay = c => { const pv = g._payFor; g._payFor = { abilityOf: p }; try { return pay(g, c); } finally { g._payFor = pv; } };          // R22-02: equip is an ability of its source: the mana an artifact source's ability may be paid with (Ambulatory Reactor's) counts in the menu and in the payment
     if (!onBf && g.command.includes(p)) {                                                                // the command zone: Derevi, Empyrial Tactician
       const cm = (a.coverage || []).map(v => (v.text || '').match(/^((?:\{[^}]+\})+): put ~ onto the battlefield from the command zone/i)).find(Boolean);
       if (cm) { const c = parseCost(cm[1]); add(`Put ${p.card.name} onto the battlefield from the command zone`, c, canPay(c, allUnits(g)) ? null : 'not enough mana', ev => {
@@ -25349,9 +25412,9 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (a.equip) {                                                                                        // equip: sorcery speed, you choose the creature (Skullclamp)
       const c = actCost(g, p, eqBase(g, p)), cs = g.battlefield.filter(q => isCreaturePerm(q) && q !== p && q.iid !== p.attachedTo);
       const eqLife = a.equip.life || 0;          // R10-04 My Precious: the equip cost includes life
-      add('Equip a creature', c, blocked || sorceryWhy(g) || (cs.length ? null : 'no creature to equip') || (eqLife && g.life <= eqLife ? `you have only ${g.life} life` : null) || payWhy(c), ev => {
+      add('Equip a creature', c, blocked || sorceryWhy(g) || (cs.length ? null : 'no creature to equip') || (eqLife && g.life <= eqLife ? `you have only ${g.life} life` : null) || abilWhy(c), ev => {
         const t = ownCreature(g, bestCreature(g, p) || cs[0], 'equip', p, p); if (!t) return;
-        pay(g, c); if (eqLife && !g.dry) { payLife(g, eqLife, ev); ev.push({ type: 'note', text: `${p.card.name}: paid ${eqLife} life to equip (life ${g.life})`, source: p }); checkDeath(g, ev); }          // T-144 (CR 702.6): the cost now, the attach on resolution if both are still there and the target is still a creature
+        abilPay(c); if (eqLife && !g.dry) { payLife(g, eqLife, ev); ev.push({ type: 'note', text: `${p.card.name}: paid ${eqLife} life to equip (life ${g.life})`, source: p }); checkDeath(g, ev); }          // T-144 (CR 702.6): the cost now, the attach on resolution if both are still there and the target is still a creature
         if (!g.dry) targeted(g, p, t, ev, { late: true });          // T-TGT: the equip ability targets the creature as it is activated
         resolveAs(ev, `Attach ${p.card.name} to ${t.card.name}.`, e => { if (!g.battlefield.includes(p) || !g.battlefield.includes(t) || !isCreaturePerm(t)) return; if (p.attachedTo !== t.iid) { p.attachedTo = t.iid; p.ts = nextTs(g); } touch(g); e.push({ type: 'equip', perm: p, target: t }); });          // CR 301.5c: equipping the creature it is already attached to changes nothing (no new timestamp)
       }); out[out.length - 1].slow = true;
@@ -25903,7 +25966,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // a card in your graveyard that something lets you cast this turn (Zul Ashur): the card menu offers "Cast"
   function yardCastable(g, inst) { return (yardCastable0(g, inst) || aftermathOk(g, inst) || (!!g.w6Emblem && !!inst && g.graveyard.includes(inst) && inst.card.a.isInstantSorcery && retraceOk(g, inst) && canPay(effectiveCost(g, inst), allUnits(g))) ||          /* TEACH-IMPORT: Wrenn and Six's emblem (retrace) */ (!!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && !!permitMatch(g, inst, 'spell'))) && (instantSpeedFor(g, inst.card) || !sorceryWhy(g)); }          // R19-04 (CR 117.1a, 307.1): a graveyard cast (flashback, a permission) keeps the spell's own timing: a non-instant without flash is offered only in your main phase with an empty stack          // R5-01: a permission lets you cast it
-  function yardCastable0(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (apMarked(g, inst) || !!(inst.card.a.flashback && !inst.card.a.flashSac && !inst.card.a.flashback.harmonize && inst.card.a.isInstantSorcery && canPay(inst.card.a.flashback.cost, allUnits(g)) && (!inst.card.a.flashback.beam || beamReturnable(g).length > 0))); }          // DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
+  function yardCastable0(g, inst) { return !!inst && g.graveyard.includes(inst) && !inst.card.a.isLand && (apMarked(g, inst) || !!(fbA(g, inst) && !inst.card.a.flashSac && !fbA(g, inst).harmonize && inst.card.a.isInstantSorcery && canPay(fbA(g, inst).cost, allUnits(g)) && (!fbA(g, inst).beam || beamReturnable(g).length > 0))); }          // R22-02: fbA also gives Scotty's grant; DV1: a person may flash back an instant or sorcery for its flashback cost (the menu offered it only after Zul Ashur / Past in Flames)
   function abilityMenu(g, p) { return abilityList(g, p).map(({ label, cost, ok, why }) => ({ label, cost, ok, why })); }
   // a person's choice from abilityMenu: the events, or null when it cannot be used now. The stack and state-based actions follow (acting).
   function useAbility(g, p, i) {
@@ -31983,7 +32046,9 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   // ---- R4-08: Auras that go on an OPPONENT's creature (Fall from Favor, Fealty to the Realm) and a strict "can't attack that player" (Call for Aid) ----
   const r408Pid = g => g.pid == null ? 0 : g.pid;
-  function r408ReplicaMax(g, a) { const alt = a.replicate && a.replicate.alt; return !alt ? 3 : alt.energy ? Math.floor((g.energy || 0) / alt.energy) : g.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && matchesFilter(x.card, alt.tap)).length; }          // R4-08: how many times the replicate cost can be paid
+  function r408ReplicaMax(g, rp) { const alt = rp && rp.alt; return !alt ? 3 : alt.energy ? Math.floor((g.energy || 0) / alt.energy) : g.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && matchesFilter(x.card, alt.tap)).length; }          // R4-08: how many times the replicate cost can be paid
+  const R22_HUGH_REP = { generic: 2, pips: [['U']] };          // R22-02 Hugh, First of Many: replicate {2}{U}
+  function replOf(g, inst) { const a = inst.card.a; return a.replicate || (inst.abilityOf ? null : bfInfo(g).r2202Hugh && a.isArtifact ? R22_HUGH_REP : null); }          // R22-02: a card's own replicate, else the replicate Hugh gives artifact spells you cast
   const r408NoAttack = g => (g.noAtkPl && g.noAtkPl.seq === turnSeq(g) && g.noAtkPl.pids) || null;          // the seats this player can't attack this turn
   function r408HostileOn(g, perm, ev) {
     const kind = perm.card.a.hostileAura, pool = [];
@@ -33301,8 +33366,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const ts = Array.isArray(pk) ? pk.slice(0, top) : def; inst.striveTargets = ts; inst.strives = Math.max(0, ts.length - 1);
   }
   function replicaChoice(g, inst, units) {          // FAM-4: the autopilot pays replicate while it can, for a spell that is worth copying (a creature, or an effect worth 2+; never a counterspell)
-    const a = inst.card.a; inst.reps = 0; if (!a.replicate || a.counter || !(a.isCreature || (a.spellFx.length && fxValue(g, a.spellFx) >= 2) || (a.replicate.alt && a.spellFx.some(f => f.type === 'burnCreature') && g.opp && !!burnTarget(g, 3, true))) || !canPay(effectiveCost(g, inst), units)) return 0;
-    let n = 0; for (let k = 1; k <= 3 && k <= r408ReplicaMax(g, a); k++) { inst.reps = k; if (canPay(effectiveCost(g, inst), units)) n = k; else break; }
+    const a = inst.card.a; inst.reps = 0; if (!replOf(g, inst) || a.counter || !(a.isCreature || (a.spellFx.length && fxValue(g, a.spellFx) >= 2) || (replOf(g, inst).alt && a.spellFx.some(f => f.type === 'burnCreature') && g.opp && !!burnTarget(g, 3, true))) || !canPay(effectiveCost(g, inst), units)) return 0;
+    let n = 0; for (let k = 1; k <= 3 && k <= r408ReplicaMax(g, replOf(g, inst)); k++) { inst.reps = k; if (canPay(effectiveCost(g, inst), units)) n = k; else break; }
     inst.reps = n; return n;
   }
   function squadChoice(g, inst, units) {
