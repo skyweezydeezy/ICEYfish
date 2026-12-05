@@ -531,7 +531,7 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     S.tokens = r.tokens || [];
     S.deck = G.buildDeck(cards, S.tokens, currentPolicy().tribe);
     S.byUid = S.deck.unique;
-    S.game = null; S.sim = null; S.bookCombos = []; S.oddsSel.clear();
+    S.game = null; S.sim = null; S.bookCombos = []; S.oddsSel.clear(); { const sc = document.getElementById('shareCard'); if (sc) sc.hidden = true; }
     try { nbReset(); } catch (e) { /* the box is not built yet */ }          // another deck: the next-bracket box (a result for the old deck, a run in progress) goes
     const msgs = $('#deckMsgs'); msgs.innerHTML = '';
     const add = (cls, html) => msgs.appendChild(h('div', 'msg ' + cls, html));
@@ -3943,9 +3943,63 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     tidy($('#suggestList'));
   }
 
+  // ---------- Share report card: one 1200x630 picture of the last Simulate run (median kill, bracket by speed, keeps), made to be posted ----------
+  // Drawn in this browser on a canvas; nothing is sent. The commander's art comes from Scryfall (it allows this) and is left out if it does not load.
+  function reportCardData() {
+    const r = S.sim; if (!S.deck || !r || !r.kill) return null;
+    const T = r.turns, kt = medianTurn(r.kill), byTurn = []; let c = 0;
+    for (let t = 0; t < T; t++) { c += r.kill[t]; byTurn.push(c); }
+    const b = Tune.bracketOf(byTurn), cm = S.deck.commanders;
+    return { title: cm.length ? cm.map(i => i.card.name).join(' + ') : 'My deck', kill: kt ? 'Turn ' + kt : 'After ' + T,
+      bracket: b ? 'B' + b + ' ' + BRACKET_NAME[b] : 'B1-2', keep7: pct(r.mulligans[0]), by: Math.min(6, T), byPct: pct(cumBy(r.kill, Math.min(6, T))),
+      games: S.simOpts && S.simOpts.n ? S.simOpts.n : null, art: cm[0] ? (cm[0].card.images && cm[0].card.images[0]) || (cm[0].card.remote_images && cm[0].card.remote_images[0]) || '' : '' };
+  }
+  const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; setTimeout(() => res(null), 4000); });
+  async function drawReportCard(d) {
+    const W = 1200, H = 630, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), F = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+    const bg = g.createRadialGradient(W * .8, H * .2, 0, W * .8, H * .2, W); bg.addColorStop(0, '#16405c'); bg.addColorStop(.6, '#0a1822'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const art = await loadImg(d.art);
+    if (art) {                                                     // the card picture on the right, its top two thirds (the art), faded into the background
+      const cw = 420, ch = Math.round(cw * art.height / art.width), x = W - cw - 60, y = 60;
+      g.save(); g.beginPath(); g.roundRect ? g.roundRect(x, y, cw, H - 120, 22) : g.rect(x, y, cw, H - 120); g.clip(); g.drawImage(art, x, y, cw, ch); g.restore();
+    }
+    const logo = await loadImg('logo.svg'); if (logo) g.drawImage(logo, 60, 50, 64, 64);
+    g.fillStyle = '#e9f9ff'; g.font = `800 40px ${F}`; g.fillText('ICEY', 136, 96); const iw = g.measureText('ICEY').width; g.fillStyle = '#7fd0ff'; g.fillText('fish', 136 + iw, 96);
+    const maxW = art ? 620 : W - 120; let size = 46; g.font = `700 ${size}px ${F}`;
+    while (g.measureText(d.title).width > maxW && size > 26) { size -= 2; g.font = `700 ${size}px ${F}`; }
+    g.fillStyle = '#ffffff'; g.fillText(d.title, 60, 180, maxW);
+    const stats = [['Median kill', d.kill], ['Bracket by speed', d.bracket], ['Kept 7', d.keep7], ['Won by turn ' + d.by, d.byPct]];
+    stats.forEach(([l, v], i) => {
+      const x = 60 + (i % 2) * 320, y = 250 + Math.floor(i / 2) * 150;
+      g.fillStyle = '#b5d8ec'; g.font = `500 24px ${F}`; g.fillText(l, x, y);
+      g.fillStyle = '#ffffff'; let s2 = 52; g.font = `800 ${s2}px ${F}`; while (g.measureText(v).width > 290 && s2 > 28) { s2 -= 2; g.font = `800 ${s2}px ${F}`; } g.fillText(v, x, y + 58);
+    });
+    g.fillStyle = '#7fd0ff'; g.font = `600 24px ${F}`;
+    g.fillText((d.games ? d.games.toLocaleString() + ' simulated games' : 'Simulated games') + ' \u00b7 test yours at iceyfish.com', 60, H - 50, art ? 640 : W - 120);
+    return cv;
+  }
+  async function shareReportCard() {
+    const d = reportCardData(); if (!d) { toast('Run a simulation first'); return; }
+    const cv = await drawReportCard(d);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    if (!blob) { toast('Could not make the picture in this browser'); return; }
+    const name = 'iceyfish-' + d.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+    const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+    const text = `${d.title}: median kill ${d.kill.toLowerCase()}, ${d.bracket} by speed. Tested on ICEYfish`;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'ICEYfish report card', text: text + ' https://iceyfish.com' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Report card saved: ' + name);
+  }
+  $('#shareCard').addEventListener('click', shareReportCard);
+  window.ICEY_reportCard = () => { const d = reportCardData(); return d ? drawReportCard(d) : null; };          // tests read the picture through this
+
   function renderSim() {
     const r = S.sim, o = S.simOpts, T = r.turns;
     const keep7 = r.mulligans[0];
+    $('#shareCard').hidden = false;
     const avgM = r.mulligans.reduce((s, v, i) => s + v * i, 0);
     const kt = medianTurn(r.kill), ct = medianTurn(r.cmdr);
     $('#simTiles').innerHTML =

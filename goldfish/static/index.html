@@ -17,6 +17,17 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>ICEYfish</title>
 <meta name="description" content="Free Magic: The Gathering Commander deck tool: build and read your deck, test opening hands, practice, simulate thousands of games, and play the autopilot or a friend. Rules-accurate card play, no sign-up.">
+<!-- link previews on Discord, Reddit, X and iMessage; a #deck= link previews as the site, since the deck travels in the part after # that sites never read -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ICEYfish">
+<meta property="og:title" content="ICEYfish: build it, play it, prove it">
+<meta property="og:description" content="Commander deck tester: kill turn, mulligans, bracket by speed, duels and 4-player pods.">
+<meta property="og:url" content="https://iceyfish.com/">
+<meta property="og:image" content="https://iceyfish.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ICEYfish logo: Build it. Play it. Prove it. Then buy it.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="versus.css">
 <link rel="stylesheet" href="combo-spotlight.css">
@@ -213,6 +224,7 @@
   <section id="tab-sim" class="panel" role="tabpanel">
     <div class="row wrap">
       <button id="runSim" class="primary">Run simulation</button>
+      <button id="shareCard" class="ghost" type="button" hidden title="Save or share a picture of this deck's results, made to post on Reddit or Discord">Share report card</button>
       <div id="simProgress" class="progress"><div></div></div>
       <span id="simInfo" class="hint"></span>
     </div>
