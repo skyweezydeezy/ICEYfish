@@ -4365,7 +4365,7 @@
         if ((mm = line.match(/^((?:\{[^}]+\})+): until end of turn, ~ becomes a (\d+)\/(\d+) blue and red elemental creature with "\{0\}: switch ~'s power and toughness until end of turn\." it's still a land\.?$/i))) { a.animate = { cost: parseCost(mm[1]), p: +mm[2], t: +mm[3], kw: [], sub: ['Elemental'], colors: ['U', 'R'] }; a.switch0 = true; rec.status = 'ok'; continue; }          // Wandering Fumarole: a 1/4 blue and red Elemental; its {0} switch is a menu entry (abilityList)
         if (/^descend 8 — when you cast ~, if there are eight or more permanent cards in your graveyard, copy ~ twice\. you may choose new targets for the copies\.?$/i.test(line)) { a.pre1cDescend8 = true; rec.status = 'ok'; continue; }          // Bygone Marvels (copyHook: the copies are made as it is cast)
         if (/^~ deals x damage divided as you choose among any number of target creatures\. whenever a creature dealt damage this way dies this turn, populate\.?(?: \(create a token that's a copy of a creature token you control\.\))?$/i.test(line)) { a.spellFx.push({ type: 'divideDamage', n: 'X', popDies: true }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Ghired's Belligerence (the targets and shares are chosen as it is cast; populate when one of them dies this turn)
-        if (/^(?:imprint — )?when ~ enters, you may exile a creature card from your hand\.?$/i.test(line)) { a.imprint = 'foundry'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'foundry' }], text: raw }); rec.status = 'ok'; continue; }          // Soul Foundry
+        if ((mm = line.match(/^(?:imprint — )?when ~ enters, you may exile an? (creature|artifact) card from your hand\.?$/i))) { a.imprint = 'foundry'; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'imprint', kind: 'foundry', what: mm[1].toLowerCase() }], text: raw }); rec.status = 'ok'; continue; }          // Soul Foundry (creature), Prototype Portal (artifact)
         if (/^\{x\}, \{t\}: create a token that's a copy of the exiled card\. x is the mana value of that card\.?$/i.test(line)) { a.foundry = true; rec.status = 'ok'; continue; }          // Soul Foundry ({X} = the mana value of the imprinted card; the menu entry is in abilityList, the autopilot's use is pre1cFoundryAuto)
         if (/^(?:adamant — )?if at least three colorless mana was spent to cast ~, return a permanent card with an odd mana value from your graveyard to the battlefield\.?$/i.test(line)) { a.spellFx.push({ type: 'pre1cAdamant' }); rec.status = 'ok'; continue; }          // Desecrate Reality (inst._paidCn = the colorless mana spent, counted in pay1)
         // Soul of Zendikar / Soul of New Phyrexia: the graveyard line ("..., Exile ~ from your graveyard: ...") is used by the autopilot (pre1cYardAuto after combat; pre1cSoulProtect against a wipe), the battlefield line by protectAll
@@ -15627,7 +15627,7 @@
           if (!pick) break;
           panopticCast(g, source, pick, ev); break;
         }
-        case 'imprint': if (f.kind === 'foundry') { pre1cFoundryImprint(g, source, ev); break; } if (f.kind === 'dermo') {          // NL-UW: Dermotaxi: exile a creature card from a graveyard (any player's): the autopilot takes the best creature, an opponent's first (it denies their reanimation); a person chooses
+        case 'imprint': if (f.kind === 'foundry') { pre1cFoundryImprint(g, source, ev, f.what); break; } if (f.kind === 'dermo') {          // NL-UW: Dermotaxi: exile a creature card from a graveyard (any player's): the autopilot takes the best creature, an opponent's first (it denies their reanimation); a person chooses
           if (!source || g.dry) break; const pool = [g].concat(otherPlayers(g)).flatMap(o => o.graveyard.filter(i => i.card.a.isCreature).map(i => ({ o, i })));
           if (!pool.length) { ev.push({ type: 'note', text: `${source.card.name}: no creature card in a graveyard to imprint`, source }); break; }
           const rank = x => reanimateValue(g, x.i) + (x.o !== g ? 1 : 0); pool.sort((x, y) => rank(y) - rank(x));
@@ -20729,11 +20729,11 @@ g.actSeq = (g.actSeq || 0) + 1;
     const r = castCard(d, sp); if (r) ev.push({ type: 'note', text: `On the other player's turn (attackers declared): cast ${sp.card.name}`, source: null }, ...r);
   }
   // Soul Foundry: imprint a creature card from your hand as it enters (a person is asked, may decline); {X}, {T}: a token copy of it, X = its mana value
-  function pre1cFoundryImprint(g, p, ev) {
-    if (!p || g.dry) return; const pool = g.hand.filter(i => i.card.a.isCreature && !i.card.a.isLand && !i.card.commander); if (!pool.length) return;
+  function pre1cFoundryImprint(g, p, ev, what) {
+    if (!p || g.dry) return; const pool = g.hand.filter(i => (what === 'artifact' ? i.card.a.isArtifact : i.card.a.isCreature) && !i.card.a.isLand && !i.card.commander); if (!pool.length) return;
     const v = i => (i.card.a.power || 0) + (i.card.a.mv || 0) + (i.card.a.triggers.some(t => t.kinds.includes('etb')) ? 4 : 0);
     const best = pool.slice().sort((x, y) => v(y) - v(x))[0], auto = v(best) >= 6 ? best : null;
-    const pick = g.ask ? askImprint(g, p, pool, auto, 'a creature card from your hand') : auto; if (!pick || !g.hand.includes(pick)) return;
+    const pick = g.ask ? askImprint(g, p, pool, auto, what === 'artifact' ? 'an artifact card from your hand' : 'a creature card from your hand') : auto; if (!pick || !g.hand.includes(pick)) return;
     g.hand.splice(g.hand.indexOf(pick), 1); g.exile.push(pick); p.imprinted = pick; touch(g);
     ev.push({ type: 'note', text: `Imprint: ${p.card.name} exiles ${pick.card.name} from your hand ({${pick.card.a.mv || 0}} to copy it)`, source: p });
   }
@@ -28414,7 +28414,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   function autoRespondAttack(g, d, attackers, ev) {
     attackers = answerAttack(g, d, attackers, ev); if (!attackers.length) return attackers;
     protectLethal(g, d, attackers, ev); PRE1C_WIN = { atk: g, list: attackers, def: d };          // PRE-W1C: the declare attackers step is open (Misleading Signpost)
-    try { pre1cSignpostAuto(g, d, attackers, ev); settle(g, ev); instantWindow(d, ev, 'combat', g); settle(g, ev); } finally { PRE1C_WIN = null; } bystanderWindows(g, d, ev);          // R9-03: a bystander seat's Emperor
+    const sp0 = d.battlefield.filter(q => q.card.a.pre1cSignpost).length, sp1 = () => d.battlefield.filter(q => q.card.a.pre1cSignpost).length;          // only a Signpost that entered here makes its trigger resolve inside the window
+    try { pre1cSignpostAuto(g, d, attackers, ev); if (sp1() > sp0) settle(g, ev); const sp2 = sp1(); instantWindow(d, ev, 'combat', g); if (sp1() > sp2) settle(g, ev); } finally { PRE1C_WIN = null; } bystanderWindows(g, d, ev);          // R9-03: a bystander seat's Emperor
     const moved = POD1C && POD1C.g === g ? POD1C.moved : null; if (POD1C) POD1C.moved = null;
     return attackers.filter(p => g.battlefield.includes(p) && !(moved && moved.has(p)));
   }
