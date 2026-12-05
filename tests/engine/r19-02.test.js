@@ -418,6 +418,7 @@ async function remote(build, run, answer, pids) {
 {
   const C = 'Stormshriek Feral // Flush Out'; X.by(C);
   T('Stormshriek Feral [Practice] the creature half is cast and enters; r1902Rummage is not attached to it (the Flush Out half is not built yet)', () => { const g = X.bare(3); lands(g, 6, 'Island'); lands(g, 2, 'Mountain'); cast0(g, C); check('Stormshriek Feral [Practice]: cast with no opponent, the Dragon is on the battlefield and no card was discarded or drawn', !!on(g, C) && g.hand.length === 0 && g.graveyard.length === 0 && !JSON.stringify(X.by(C).a.spellFx).includes('r1902Rummage')); });
+  for (const m of ['Duel auto', 'Duel seated', 'Pod', 'Remote']) na(`Stormshriek Feral [${m}]`, 'unchanged by R19-02: the engine builds no Flush Out half for this card (a.advHalf is null), so the rummage line is not attached and the card asks nothing new; the Flush Out half itself stays in REMAINING WORK');
   T('Stormshriek Feral [goldfish]', () => { const d2 = G.buildDeck([C, 'Island', 'Mountain', 'Llanowar Elves'].map(n => Object.assign(X.find(n), { qty: n === C ? 6 : 12 })), []); let err = null, done = 0; try { for (let sd = 1; sd <= 3; sd++) { G.simulate(d2, Object.assign({}, O, { turns: 10 }), 800 + sd); done++; } } catch (e) { err = e; } check('Stormshriek Feral [goldfish]: 3 seeded goldfish games with six copies finish, no throw or hang', !err && done === 3, err ? String(err.stack || err).slice(0, 200) : done); });
 }
 // ==== cards: insert above ====
