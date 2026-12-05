@@ -161,7 +161,9 @@ async function remote(build, run, answer, pids) {
   await Promise.race([Promise.all([one(0), one(1)]), timer]); clearTimeout(tm);
   return Object.assign(out, { log, devs, same: !out.hang && D.dump(devs[0].gs) === D.dump(devs[1].gs) });
 }
-const pickOpt = (q, re) => { if (process.env.DBGOPT) console.log(JSON.stringify(q.options.map(o => Object.keys(o || {})))); const o = q.options.find(x => re.test(JSON.stringify(x && (x.name || x.label || (x.card && x.card.name) || x)))); return o === undefined ? 'auto' : o; };
+// R17-04: a pick is an option INDEX (decide.js take): pickOpt returns the option object, which the engine ignores (the default is used)
+const pickIdx = (q, re) => { const i = q.options.findIndex(x => re.test(JSON.stringify(x && (x.name || x.label || (x.card && x.card.name) || x)))); return i < 0 ? 'auto' : i; };
+const pickOpt = pickIdx;
 (async () => {
   const pwIn = gs => gs[1].battlefield.find(q => q.card.name === PW);
   const cases = [];
@@ -185,6 +187,14 @@ const pickOpt = (q, re) => { if (process.env.DBGOPT) console.log(JSON.stringify(
       check(`${card} Remote: both devices identical, ${card === SPARK ? 'the planeswalker dead' : 'the planeswalker untouched (Memnite taken)'} on both, log '0:target'`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : '')); mark(card, 'remote', ok ? 'ok' : 'FAIL');
     } catch (e) { check(card + ' remote (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   }
+  // R17-04: seat 1 casts Cunning Sparkmage's ping at seat 0's board (a foe can use it): seat 1 picks the other legal option (Memnite)
+  try {
+    const build = () => { const a = G.newGame(deck, O, 61), b = G.newGame(deck, O, 62); clear(a); clear(b); G.linkMatch(a, b); lands(b, 5); lands(a, 1); b.activeTurn = true; a.activeTurn = false; pwOf(a, 1); put(a, 'Memnite'); spark(b, false); return { gs: [a, b] }; };
+    const r = await remote(build, gs => { const p = gs[1].battlefield.find(q => q.card.name === SPARK); ping(gs[1], p); }, q => (q.kind === 'target' ? pickIdx(q, /Memnite/) : 'auto'));
+    const both = r.devs.every(d => !!d.gs[0].battlefield.find(q => q.card.name === PW) && d.gs[0].battlefield.find(q => q.card.name === PW).loyalty === 1 && !d.gs[0].battlefield.some(q => q.card.name === 'Memnite'));
+    const ok = r.same && !r.desync && !r.hang && both && r.log.includes('1:target');
+    check(`${SPARK} Remote s1: seat 1 pings from the target sheet (planeswalker or Memnite) and takes Memnite; both devices identical, planeswalker untouched, log '1:target'`, ok, r.log.join(' ') + ' ' + (r.desync || '') + (r.hang ? ' HANG' : ''));
+  } catch (e) { check(SPARK + ' Remote s1 (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); }
   mark(COLLAR, 'remote', 'ok (Cunning Sparkmage Remote: the ping through the same device flow)');
   for (const c of SUBJECTS) { const row = matrix[c] || {}, cells = Object.values(row); check(`matrix: ${c} has no FAIL and a Remote cell`, !cells.some(v => /FAIL/.test(v)) && !!row.remote, JSON.stringify(row)); }
   console.log(`\n${pass} passed, ${fail} failed`);

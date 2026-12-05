@@ -10,7 +10,8 @@
 //   WEAKP  every ok Practice check of the card is 'no crash' only: its label says it did not throw / crash / error / hang / finishes ("no throw", "does not crash", "runs", "no engine error"...) and neither the label nor
 //          the detail names anything that was observed (a zone, life, counters, mana, a count, 'result', a log line, a number in the detail). A label that says 'and the result' or names what was left behind passes.
 //          Goldfish cells are 'no crash' by nature and are not judged.
-// --strict: SEAT1 / WEAKP also fail the run.
+//   VACRESP (R17-04, file level) an answer callback that changes game state when a question is asked (see below).
+// --strict: SEAT1 / WEAKP / VACRESP also fail the run.
 const fs = require('fs'), cp = require('child_process');
 const MODES = ['Practice', 'Goldfish', 'Duel auto', 'Duel seated', 'Pod', 'Remote'];
 const args = process.argv.slice(2), strict = args.includes('--strict'), soft = args.includes('--soft'), stat = args.includes('--static'), rest = args.filter(a => !a.startsWith('--'));
@@ -49,7 +50,14 @@ const SEATS = e => { const t = e.label + ' ' + e.detail, r = new Set(); if (/\bs
 const NOCRASH = /\b(?:no|not|never|without|doesn'?t|does not|didn'?t)\s+(?:throw|thrown|crash|crashes|error|errors|exception|hang|hangs|engine error)|\bfinish(?:es)?\b|\bruns? (?:clean|ok|through)|\bsurvives?\b|\bplays? (?:through|without)\b|\bwithout (?:an? )?(?:error|throw)/i;
 const OBSERVED = /\bresult\b|\b(?:graveyard|gy|battlefield|hand|library|exile|stack|command|zone|life|counters?|tokens?|mana|damage|power|toughness|tapped|untapped|log|event|state|count|creatures?|lands?|permanents?)\b|\b(?:gets?|gains?|loses?|puts?|deals?|draws?|creates?|returns?|enters?|dies|destroys?|exiles?|sacrifices?|becomes?|leaves?|leaves behind|pays?)\b/i;
 const weakP = e => NOCRASH.test(e.label) && !OBSERVED.test(e.label.replace(NOCRASH, ' ').replace(/^.*?\bPractice\]?:?/i, '')) && !/\d/.test(e.detail) && !e.detail;
-let gaps = 0, nolog = 0, warns = 0;
+// R17-04 VACRESP: an answer callback that CHANGES the game when it is asked ("in response, remove the target"): D.resolveSync / D.resolveSeats ask on a copy and replay the cast on the live game afterwards, so the
+// change lands on the live game BEFORE the cast starts and proves nothing about a response. A real response goes through the engine's own 'resolve' sheet (cast a card from hand). Heuristic, one source line:
+// a question-kind test (q.kind === 'resolve' / 'player' / 'target' / 'counter' / 'may' / 'x'; also d.kind) followed on the same line by an assignment to a state field of a game or permanent.
+// A hook on the live game's own ask (r16-05's goH: a zero-argument `() => {...}` run when g.choices.probe === false) is the right way and is not flagged: a `() =>` between the test and the assignment ends the match.
+const VAC = /\b[qd]\.kind\s*===?\s*'(?:resolve|player|target|counter|may|x|mode|imprint|search)'(?:(?!\(\)\s*=>)[^\n]){0,240}?\.(?:battlefield|hand|graveyard|exile|library|floating|life|protAll|tapped|phased|counters|loyalty|damage)\s*=(?!=)/;
+const vacuous = src.split(/\r?\n/).map((l, i) => VAC.test(l) && !/R17-04: .*(old|vacuous)/i.test(l) ? i + 1 : 0).filter(Boolean);
+let gaps = 0, nolog = 0, warns = vacuous.length;
+if (vacuous.length) console.log('VACRESP: line' + (vacuous.length > 1 ? 's ' : ' ') + vacuous.join(', ') + ' change the game state inside an answer callback: the callback runs on the live game before the cast is replayed, so it is not a response (drive the real \'resolve\' sheet and assert the result)');
 for (const c of cards) {
   const have = new Set(), bad = [];
   const nm = [c].concat(c.includes(',') && c.split(',')[0].trim().length >= 5 ? [c.split(',')[0].trim()] : []);          // r13-01: 'Skysovereign, Consul Flagship' also reads a label that says 'Skysovereign' (a card's short name); the dedupe above keeps one row per card
@@ -66,5 +74,5 @@ for (const c of cards) {
   warns += warn.length;
   console.log(c.padEnd(32) + MODES.map(m => (have.has(m) ? 'ok' : '--').padEnd(4)).join(' ') + (miss.length ? '  GAP: ' + miss.join(', ') : '') + (bad.length ? '  NOLOG: Remote cell asks a question but its log has no <seat>:<kind>' : '') + warn.map(w => '  ' + w).join(''));
 }
-console.log(MODES.join(' | ')); console.log(cards.length + ' cards, ' + gaps + ' gaps, ' + nolog + ' remote cells without a seat:kind entry, ' + warns + ' warnings (SEAT1 / WEAKP' + (strict ? ', --strict: they fail the run' : '; --strict makes them fail') + ')');
+console.log(MODES.join(' | ')); console.log(cards.length + ' cards, ' + gaps + ' gaps, ' + nolog + ' remote cells without a seat:kind entry, ' + warns + ' warnings (SEAT1 / WEAKP / VACRESP' + (strict ? ', --strict: they fail the run' : '; --strict makes them fail') + ')');
 if ((gaps || nolog || (strict && warns)) && !soft) process.exit(1);
