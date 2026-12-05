@@ -28,7 +28,7 @@ from pathlib import Path
 REPO = os.environ.get("GOLDFISH_UPDATE_REPO", "https://github.com/skyweezydeezy/ICEYfish").rstrip("/")
 # The site publishes the update itself, so a private repository does not stop updates. GOLDFISH_UPDATE_SITE overrides it;
 # setting GOLDFISH_UPDATE_REPO alone (a mirror, a test server) turns the site off, so that source is used as it always was.
-SITE = os.environ.get("GOLDFISH_UPDATE_SITE", "" if os.environ.get("GOLDFISH_UPDATE_REPO") else "https://skyweezydeezy.github.io/ICEYfish").rstrip("/")
+SITE = os.environ.get("GOLDFISH_UPDATE_SITE", "" if os.environ.get("GOLDFISH_UPDATE_REPO") else "https://iceyfish.com").rstrip("/")
 REF = os.environ.get("GOLDFISH_UPDATE_REF", "HEAD")   # HEAD = the repo's default branch; or a branch name, tag or full commit id
 HERE = Path(__file__).resolve().parent
 MANIFEST = ".goldfish-install.json"

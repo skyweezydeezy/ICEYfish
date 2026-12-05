@@ -173,7 +173,7 @@ class UpdateTests(unittest.TestCase):
     def test_repo_override_alone_turns_the_site_off(self):
         code = "import importlib.util as u;s=u.spec_from_file_location('x',r'%s');m=u.module_from_spec(s);s.loader.exec_module(m);print(repr(m.SITE))" % (REPO_ROOT / "goldfish" / "update.py")
         for env, want in (({"GOLDFISH_UPDATE_REPO": "http://x/y"}, "''"), ({"GOLDFISH_UPDATE_REPO": "http://x/y", "GOLDFISH_UPDATE_SITE": "http://s/"}, "'http://s'"),
-                          ({}, "'https://skyweezydeezy.github.io/ICEYfish'")):
+                          ({}, "'https://iceyfish.com'")):
             e = {k: v for k, v in os.environ.items() if not k.startswith("GOLDFISH_UPDATE")}
             e.update(env)
             r = subprocess.run([sys.executable, "-c", code], env=e, capture_output=True, text=True, timeout=30)
