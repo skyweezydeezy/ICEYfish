@@ -1264,6 +1264,7 @@
     line = line.replace(/ \([^)]*\)$/, '');
     if (/^\{g\}: (?:~|this creature) gains your choice of reach, trample, or haste until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{G}'), autoGate: 'never', blockKw: 'reach', fx: [{ type: 'r2106Kw', keywords: ['reach', 'trample', 'haste'] }], text: raw }); return ok(); }          // Shifting Ceratops: the choice is made as it resolves (not a target)
     if (/^\{g\}: target creature with a \+1\/\+1 counter on it gains reach until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{G}'), autoGate: 'never', blockKw: 'reach', fx: [{ type: 'r2106Reach' }], text: raw }); return ok(); }          // Aquastrand Spider: the target is chosen as the ability goes on the stack
+    if (/^\{3\}: until end of turn, (?:~|this land) becomes an x\/x green plant creature with reach, where x is the greatest mana value among your commanders\. it's still a land\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{3}'), autoGate: 'never', blockKw: 'reach', fx: [{ type: 'r2208Plant' }], text: raw }); return ok(); }          // R22-08 Cactus Preserve: X = the greatest mana value among your commanders (cmdrMvMax), the block pass below animates it for a flier
     return false;
   }
   // The defender's block-time pass (R21-06): called by resolveCombatVs for the attacked player d after g's attackers are declared (the declare-attackers step, where a
@@ -1279,7 +1280,7 @@
     return best;
   }
   function r2106BlockAbs(g, d, attackers, ev) {
-    if (g.dry || d.dead || d.controlledBy || d.forcedBlocks || !attackers.length || !d.battlefield.some(p => (p.card.a.activated || []).some(ab => ab.blockKw))) return;
+    if (g.dry || d.dead || d.controlledBy || d.forcedBlocks || !attackers.length || !d.battlefield.some(p => (p.card.a.activated || []).some(ab => ab.blockKw) || (p.asLand && !p.animated && p.card.a.animate))) return;
     const fliers = attackers.filter(a => hasKw(g, a, 'flying') && g.battlefield.includes(a)); if (!fliers.length) return;
     d._r2106 = { g, atk: attackers };
     try {
@@ -1301,7 +1302,40 @@
           if (e2) ev.push(...e2);
         }
       }
+      r2208Lands(g, d, fliers, ev);          // R22-08: the manlands
     } finally { d._r2106 = null; }
+  }
+  // ---- R22-08 (own block): block-time part 2, the manlands. A land that becomes a creature with reach or flying ({1}{G}{W} Stirring Wildwood, {3} Cactus Preserve (X/X, X = the greatest mana value
+  // among your commanders), {1}{U} Faerie Conclave, {1} Blinkmoth Nexus / Inkmoth Nexus, {1}{W}{U} Restless Anchorage, {3}{W}{U} Celestial Colonnade) is animated in the declare-attackers step when a flier attacks
+  // that it could then block well (it must survive: a land that dies is lost), no other untapped creature already blocks that flier well, the animation mana comes from
+  // OTHER permanents (a tapped creature can't block, 509.1a) and is not needed for a held instant. A seated defender is asked first ('protect', default = the autopilot's play).
+  function r2208Desc(d, p) {          // what p would become, or null when it is not a land that blocks a flier once animated
+    if (!p.asLand || p.phased || p.animated || p.tapped || !d.battlefield.includes(p)) return null;
+    const a = p.card.a, an = a.animate; let ds = null;
+    if (an && !a.selfAnimate && !(an.kw || []).includes('unblockable')) ds = { cost: an.cost, an };
+    else { const ab = (a.activated || []).find(x => x.fx && x.fx[0] && x.fx[0].type === 'r2208Plant'), X = cmdrMvMax(d); if (ab && X >= 1) ds = { cost: ab.cost, an: { p: X, t: X, kw: ['reach'], sub: ['Plant'], colors: ['G'] } }; }          // X = 0 would die at once: the autopilot never does it
+    return ds && (ds.an.kw || []).some(k => k === 'reach' || k === 'flying') ? ds : null;
+  }
+  function r2208Become(d, p, an, ev) { animateSelf(d, p, an); if (!p.card.a.animate) p.animated.eotX = true; p.sick = p.enteredTurn >= d.turn; ev.push({ type: 'note', text: `${p.card.name} becomes a ${an.p}/${an.t} creature until end of turn${(an.kw || []).length ? ' with ' + an.kw.join(', ') : ''}`, source: p }); }
+  function r2208PlantFx(g, f, source, ev, subject) { if (!source || !g.battlefield.includes(source) || source.animated) return; const X = cmdrMvMax(g); r2208Become(g, source, { p: X, t: X, kw: ['reach'], sub: ['Plant'], colors: ['G'] }, ev); }          // Cactus Preserve: the X/X Plant (a 0/0 dies: the land is lost, 704.5f)
+  function fxc_r2208Plant(g, fx, f, n, source, ev, subject) { // case 'r2208Plant'
+          r2208PlantFx(g, f, source, ev, subject); return;
+  }
+  function r2208Good(g, d, a, b) { if (!canBlock(g, a, d, b)) return false; const r = duel(g, a, d, b); return !r.bDies; }          // a land is worth keeping: it must survive the block (a trade loses the land)
+  function r2208Lands(g, d, fliers, ev) {
+    for (const p of d.battlefield.slice()) {
+      const ds = r2208Desc(d, p); if (!ds) continue;
+      const old = p.animated; p.animated = { ts: nextTs(d), p: ds.an.p, t: ds.an.t, kw: (ds.an.kw || []).slice() }; touch(d);          // a trial: is it a creature that blocks well?
+      let need; try { need = fliers.filter(a => r2208Good(g, d, a, p)); } finally { p.animated = old || null; touch(d); }
+      if (!need.length || need.every(a => d.battlefield.some(b => b !== p && isCreaturePerm(b) && !b.tapped && !b.phased && r2106Good(g, d, a, b)))) continue;
+      const c = actCost(d, p, ds.cost); p.tapped = true;          // the land's own mana can't pay (a tapped creature can't block)
+      const units = allUnits(d), spend = c.generic + c.pips.length; let ok = canPay(c, units);
+      if (ok && d.hand.some(h => !h.card.a.isLand && (/\bInstant\b/.test(h.card.type_line || '') || h.card.a.flash) && (ec => canPay(ec, units) && units.length - spend < ec.generic + ec.pips.length)(effectiveCost(d, h)))) ok = false;          // kept for a held-up instant
+      p.tapped = false; if (!ok) continue;
+      if (d.ask && !askUse(d, `${p.card.name}: becomes a ${ds.an.p}/${ds.an.t} creature with ${(ds.an.kw || []).join(', ')}`, `${need[0].card.name} is attacking you; ${p.card.name} could block it`, p, need[0])) continue;
+      p.tapped = true; const prev = d._payFor; d._payFor = { abilityOf: p }; let paid; try { paid = pay(d, c) != null; } finally { d._payFor = prev; p.tapped = false; } if (!paid) continue;
+      ev.push({ type: 'activate', perm: p, text: `${costText(c)}: ${p.card.name} becomes a ${ds.an.p}/${ds.an.t} creature until end of turn.` }); r2208Become(d, p, ds.an, ev);
+    }
   }
   // ---- R19-02 (own block): Star Trek R17-03 leftovers. Returns true when the line is read.
   // Uhura, Xenolinguist: any non-Human creature entering (either side): may pay {1}, draw (payThen asks a person; the autopilot pays when it can).
@@ -20692,6 +20726,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["r2106Kw", fxc_r2106Kw],
     ["r2004Melee", fxc_r2004Melee],
     ["r2102Officers", fxc_r2102Officers],
+    ["r2208Plant", fxc_r2208Plant],
     ["r2102Kob", fxc_r2102Kob],
     ["r2102Tap2", fxc_r2102Tap2],
     ["r2102Echo", fxc_r2102Echo],
