@@ -1222,6 +1222,31 @@
     if (/^when (?:~|dr\. mccoy) enters, return target non-doctor permanent card from your graveyard to your hand\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'r1901Yard' }], text: raw }); return ok(); }          // Dr. Leonard "Bones" McCoy, mode 1
     return false;
   }
+  // ---- R20-01 (own block): Star Trek tokens + cost. Returns true when the line is read.
+  // The Duras Sisters (dies: a 2/1 Klingon Warrior with haste), Spot, Felis catus (Spot or another nontoken legendary permanent you control enters: a Food), Worf, Still Not Merry ('r2001Worf': a tapped and attacking 1/1 flying Faerie for each attacking non-Faerie creature),
+  // Locutus of Borg / Antagonist Incorporator (artifact creatures you control have "whenever this creature deals combat damage to a player, [pay {1}: ] create a 1/1 Borg": read as one per-hitter combatDamage trigger of the source, which is the same game),
+  // Cloak and Phaser / Own the Day / Red Alert! (a.r2001Less: reads the board in effectiveCost0, generic mana only, never below 0, 601.2f).
+  const R2001_BORG = { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: [], subtypes: ['Borg'], keywords: [], artifact: true, name: 'Borg' };
+  const r2001Faerie = (g, q) => /\bFaerie\b/i.test(permTypeLine(g, q) || q.card.type_line || '') || !!(q.card.a.kw && q.card.a.kw.has('changeling'));          // R20-01 Worf: a Changeling is a Faerie
+  function r2001Line(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    if (/^when (?:~|the duras sisters) dies?, create a 2\/1 red klingon warrior creature token with haste\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 2, t: 1, colors: ['R'], subtypes: ['Klingon', 'Warrior'], keywords: ['haste'], artifact: false, name: 'Klingon Warrior' }], text: raw }); return ok(); }          // The Duras Sisters
+    if (/^whenever (?:~|spot(?:, felis catus)?) or another nontoken legendary permanent you control enters, create a food token\.?$/i.test(line)) { a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: true, legendaryOnly: true, filter: 'permanent', fx: [{ type: 'token', n: 1, tapped: false, creature: false, name: 'Food', artifact: true }], text: raw }); return ok(); }          // Spot, Felis catus (the Food's own ability is the token's)
+    if (/^whenever (?:~|worf(?:, still not merry)?) attacks, for each attacking non-faerie creature, create a tapped and attacking 1\/1 blue faerie creature token with flying\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], who: '~', fx: [{ type: 'r2001Worf' }], text: raw }); return ok(); }          // Worf, Still Not Merry
+    if (/^artifact creatures you control have "whenever (?:this creature|~) deals combat damage to a player, create a 1\/1 colorless borg artifact creature token\.?"?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'a artifact creature you control', fx: [Object.assign({}, R2001_BORG)], text: raw }); return ok(); }          // Locutus of Borg
+    if (/^artifact creatures you control have "whenever (?:this creature|~) deals combat damage to a player, you may pay \{1\}\. if you do, create a 1\/1 colorless borg artifact creature token\.?"$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'a artifact creature you control', fx: [{ type: 'payThen', cost: parseCost('{1}'), costText: '{1}', then: [Object.assign({}, R2001_BORG)] }], text: raw }); return ok(); }          // Antagonist Incorporator
+    if (/^(?:strange new worlds — )?(?:~|this spell) costs \{x\} less to cast, where x is the number of differently named lands you control\.?$/i.test(line)) { a.r2001Less = { kind: 'namedLands' }; return ok(); }          // Cloak and Phaser
+    if (/^(?:battlefront — )?(?:~|this spell) costs \{1\} less to cast for each opponent you attacked this turn\.?$/i.test(line)) { a.r2001Less = { kind: 'attackedOpps' }; return ok(); }          // Own the Day
+    if ((m = line.match(/^(?:~|this spell) costs \{(\d+)\} less to cast if a creature is attacking you\.?$/i))) { a.r2001Less = { kind: 'attackingYou', n: +m[1] }; return ok(); }          // Red Alert!
+    return false;
+  }
+  // the generic mana a self-reducing spell takes off (effectiveCost0): the board is read now (a Practice / goldfish table with no opponent has none attacking it)
+  function r2001Red(g, r) {
+    if (r.kind === 'namedLands') return new Set(g.battlefield.filter(q => q.asLand && !q.phased).map(q => q.card.name)).size;          // lands with different names (a token land counts by its own name)
+    if (r.kind === 'attackingYou') return otherPlayers(g).some(o => o.battlefield.some(q => q.attacking && !q.phased && isCreaturePerm(q) && atkDef(o, q) === g)) ? r.n : 0;
+    if (r.kind === 'attackedOpps') { const m = g.match || g, rec = (m.attackedByTurn || {})[turnSeq(g)] || [], me = g.pid == null ? 0 : g.pid; return new Set(rec.filter(x => x[0] === me && x[1] !== -1).map(x => x[1])).size; }
+    return 0;
+  }
   // ---- PRE-W1A (own block): ten precon cards. Returns true when the line is read.
   // Angelic Sleuth (another permanent with counters leaves: investigate), Tributary Instructor (a creature with a +1/+1 counter dies: draw), Sage of Fables (Wizards enter with a counter; remove a +1/+1 counter from a creature: draw),
   // Omarthis (dies: manifest as many cards as it had counters), Investigator's Journal (enters with suspect counters; remove one to draw), Clan Crafter (a.cmdrGrant: granted to your commander creatures, see thranGrants),
@@ -1585,6 +1610,7 @@
       if (r1703Line(line, raw, rec, a)) continue;          // R17-03: Star Trek triggers of other permanents, draw / discard (own block)
       if (r1902Line(line, raw, rec, a)) continue;          // R19-02: Star Trek R17-03 leftovers (own block)
       if (r1901Line(line, raw, rec, a)) continue;          // R19-01: Star Trek removal and recursion (own block)
+      if (r2001Line(line, raw, rec, a)) continue;          // R20-01: Star Trek tokens + cost (own block)
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       // ---- R12-08: Classes leftovers
@@ -9333,6 +9359,7 @@
     if (inst.card.commander && !g.hand.includes(inst)) generic += cmdTax(g, inst);          // Command Beacon: no tax when it is cast from your hand
     if (g.tempReduce) for (const tr of g.tempReduce) if (tr.turn === g.turn && (tr.filter === 'historic' ? (a.isArtifact || a.isLegendary || /\bSaga\b/.test(inst.card.type_line || '')) : tr.filter === 'artifact' ? a.isArtifact : matchesFilter(inst.card, tr.filter))) red += tr.n;          // "spells you cast this turn cost less" (Saga chapters)
     if (a.dynReduce) red += a.dynReduce.n * countWhat(g, a.dynReduce.what, null);
+    if (a.r2001Less) red += r2001Red(g, a.r2001Less);          // R20-01 Cloak and Phaser, Own the Day, Red Alert!
     if (a.affinity) red += g.battlefield.filter(q => a.affinity === 'artifact' ? artOn(g, q) : matchesPerm(g, q, a.affinity)).length;          // affinity
     if (a.condReduce) { const cd = a.condReduce.cond; const okc = /creature with power (\d+) or greater/.test(cd) ? g.battlefield.some(q => isCreaturePerm(q) && powerOf(g, q) >= +cd.match(/power (\d+)/)[1]) : cd === 'opponent no basic lands' ? (g.match ? otherPlayers(g).some(o => !o.dead && !o.battlefield.some(q => q.asLand && isBasicLand(q))) : false) : cd === 'ten nonland permanents' ? bothSides(g).filter(q => !q.card.a.isLand && !q.asLand).length >= 10 : cd === 'died this turn' ? g.diedTurn === g.turn : cd === 'eight spells in graveyard' ? g.graveyard.filter(i => i.card.a.isInstantSorcery).length >= 8 : cd === 'delirium' ? ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery'].filter(t => g.graveyard.some(i => new RegExp('\\b' + t + '\\b').test((i.card.type_line || '').split(' — ')[0]))).length >= 4 : false; if (okc) red += a.condReduce.n; if (cd === 'life below start') red += Math.max(0, ((g.opts && g.opts.startLife) || 40) - g.life); }
     generic = Math.max(0, generic - red) + (inst.extraX || 0) * (a.cost.x || 0) + (a.multikick ? (inst.kicks || 1) * a.multikick : 0);           // X: every extra mana chosen for X
@@ -13614,6 +13641,13 @@
           const tg = L.ts.find(x => x.k === 't'), ss = L.ts.filter(x => x.k === 's');
           if (!tg || !foes.includes(tg.q)) { ev.push({ type: 'note', text: `${tg ? tg.q.card.name + ' is no longer a legal target' : 'No target'}: ${source && source.card ? source.card.name : 'the spell'} does nothing`, source }); break; }
           for (const x of ss) { if (!g.battlefield.includes(x.q) || !isCreaturePerm(x.q)) { ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target: it deals no damage`, source }); continue; } const pw = Math.max(0, powerOf(g, x.q)); if (pw > 0 && (holderOf(g, tg.q))) { ev.push({ type: 'note', text: `${x.q.card.name} deals ${pw} damage to ${tg.q.card.name}`, source }); against(g, tg.q, () => burnHit(g, tg.q, pw, x.q, ev)); } }
+          break; }
+        case 'r2001Worf': {          // R20-01 Worf, Still Not Merry: for each attacking non-Faerie creature (counted as the trigger resolves) a tapped and attacking 1/1 blue Faerie with flying; they attack the player Worf attacks
+          if (!source) break;
+          const n = g.battlefield.filter(q => q.attacking && !q.phased && isCreaturePerm(q) && !r2001Faerie(g, q)).length; if (!n) break;
+          const before = new Set(g.battlefield);
+          applyEffects(g, [{ type: 'attackToken', n, tok: { type: 'token', n: 1, tapped: true, creature: true, p: 1, t: 1, colors: ['U'], subtypes: ['Faerie'], keywords: ['flying'], artifact: false, name: 'Faerie' } }], source, ev, subject);
+          for (const q of g.battlefield) if (!before.has(q) && q.token && q.attacking) { q.attackTo = source.attackTo; q.attackPw = source.attackPw; q.attackBt = source.attackBt; q.attackBtPid = source.attackBtPid; }          // the same defender (a Pod: the player, planeswalker or battle Worf attacks)
           break; }
         case 'r1901Yard': {          // R19-01 Dr. Leonard "Bones" McCoy, mode 1: return target non-Doctor permanent card from your graveyard to your hand (picked as the trigger goes on the stack once modal abilities lock; a seated person sees only legal cards)
           if (g.dry) break;
