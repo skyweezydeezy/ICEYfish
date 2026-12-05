@@ -478,11 +478,12 @@
         : `${spell ? 'As it resolves it names a creature type for what it does' : 'As it enters it names a creature type, and plays as that type from now on'}. The types of your deck's creatures are listed; ★ is the learned type (${d.learned}), the one the autopilot names.`;
       if (src) { q.spell = src; q.spellNote = spell ? 'resolving' : 'entering'; }
     } else if (d.kind === 'player') {                                                                     // a pod: "target opponent"
-      q.title = d.what === 'fire' ? `${sn || 'Fire'}: choose a player` : d.what === 'protector' ? d.why : d.what === 'diffMode' ? d.title : d.what === 'yardBottom' || d.what === 'draw' || d.what === 'mill' || d.what === 'truce' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
+      q.title = d.what === 'gift' ? d.why : d.what === 'fire' ? `${sn || 'Fire'}: choose a player` : d.what === 'protector' ? d.why : d.what === 'diffMode' ? d.title : d.what === 'yardBottom' || d.what === 'draw' || d.what === 'mill' || d.what === 'truce' ? `${sn || 'Endurance'}: choose a player` : `${sn || 'Spell'}: choose an opponent`;
       q.text = d.what === 'protector' ? 'As a Siege enters you choose an opponent to protect it: that player blocks for it when you attack it, and defends it. ★ is the autopilot\'s pick (the opponent you are facing).' : d.what === 'diffMode' ? 'Choose the player this mode targets. Each mode must target a different player; players already chosen are not listed. ★ is the autopilot\'s pick.' : d.what === 'yardBottom' ? 'Up to one target player puts all the cards from their graveyard on the bottom of their library in a random order (you may choose yourself, or nobody).'
         : d.what === 'truce' ? 'Target player creates a 1/1 white and black Inkling with flying: you or an opponent. Then, if an opponent controls more creatures than you, it becomes prepared (you may cast a copy of its spell). ★ is the autopilot\'s pick.'
         : d.what === 'mill' ? `Target player mills ${d.n} card${d.n === 1 ? '' : 's'} (R8-03): you or an opponent. ★ is you (the autopilot's pick).`
         : d.what === 'draw' ? `Target player draws ${d.n} card${d.n === 1 ? '' : 's'}: you or an opponent. ★ is you (the autopilot's pick).`
+        : d.what === 'gift' ? 'You promise a gift to an opponent as you cast this spell (it is not a target): that opponent gets it before the spell does anything else. ★ is the autopilot\'s pick: the opponent you are facing.'
         : d.what === 'fire' ? `Choose the player Fire deals damage to (you may choose yourself, or any opponent who can be targeted). ★ is the autopilot's pick.`
         : d.what === 'donate' ? 'Donate: the player who gains control of the permanent. You may choose yourself (nothing changes). ★ is the autopilot\'s pick: the opponent with the most life.'
         : d.what === 'cmdrHome' ? 'Target player returns each commander they control from the battlefield to the command zone. ★ is the autopilot\'s pick: the opponent whose commanders are worth most.'
@@ -521,9 +522,11 @@
       q.text = `As it enters, you may pay ${d.life} life. If you don't, it enters tapped.`;
       if (src) { q.spell = src; q.spellNote = 'entering'; }
     } else if (d.kind === 'vote') {                                                                       // CT-PZ3: each player votes in turn order starting with the caster; a secret vote is shown together at the end
+      if (d.what === 'luna') { q.title = d.why; q.text = 'Princess Luna: choose up to six cards you own from outside the game with a moon in their art. They are exiled and you may cast them for as long as they stay there. ★ marks the autopilot\'s pick: the six cheapest.'; if (src) { q.spell = src; q.spellNote = 'transforming'; } } else {
       q.title = `${d.why || sn || 'Vote'}: ${d.perm ? 'vote for a creature' : d.options.every(x => typeof x === 'number') ? 'choose a number' : d.again ? 'your extra vote' : 'cast your vote'}`;
       q.text = (d.secret ? 'A secret choice: nobody sees it until every player has chosen, then all are revealed together. ' : 'Players vote in turn order, starting with the caster' + (d.round ? ` (this is vote ${d.round} of ${d.of})` : '') + '. ') + (d.soFar && d.soFar.length ? 'So far: ' + d.soFar.join('; ') + '. ' : '') + 'The other players vote by the autopilot\'s rule for this card. ★ is the autopilot\'s pick for you.';
       if (src) { q.spell = src; q.spellNote = 'voting'; }
+      }
     } else if (d.kind === 'counterKind') {          // CT40 Falco Spara: which kind of counter to remove from the creature you chose
       q.title = `${sn || 'Cost'}: remove which counter from ${d.perm && d.perm.card ? d.perm.card.name : 'that creature'}?`;
       q.text = 'The additional cost removes one counter of any kind from a creature you control. This creature has more than one kind: choose which one is removed.';
