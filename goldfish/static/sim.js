@@ -1197,6 +1197,53 @@
     if (/^create a 1\/1 colorless hero creature token\. put a \+1\/\+1 counter on it for each land you control\.?$/i.test(line)) { a.spellFx.push({ type: 'r2005Hero' }); return ok(); }          // Lasting Fayth
     return false;
   }
+  // ---- R21-06 (own block): block-time abilities. "{cost}: ... gains reach until end of turn": the main-phase pass never uses them (autoGate 'never'); the defender's
+  // r2106BlockAbs (resolveCombatVs, after the attackers are declared and before blockers are) activates one when a flier is attacking that the creature could then block well.
+  // Moopsy ({2}, self; its line is in r2004Line, tagged blockKw), Shifting Ceratops ({G}: your choice of reach, trample or haste), Aquastrand Spider ({G}: target creature with a +1/+1 counter gains reach).
+  function r2106Line(line, raw, rec, a) {
+    const ok = () => { rec.status = 'ok'; return true; };
+    line = line.replace(/ \([^)]*\)$/, '');
+    if (/^\{g\}: (?:~|this creature) gains your choice of reach, trample, or haste until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{G}'), autoGate: 'never', blockKw: 'reach', fx: [{ type: 'r2106Kw', keywords: ['reach', 'trample', 'haste'] }], text: raw }); return ok(); }          // Shifting Ceratops: the choice is made as it resolves (not a target)
+    if (/^\{g\}: target creature with a \+1\/\+1 counter on it gains reach until end of turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{G}'), autoGate: 'never', blockKw: 'reach', fx: [{ type: 'r2106Reach' }], text: raw }); return ok(); }          // Aquastrand Spider: the target is chosen as the ability goes on the stack
+    return false;
+  }
+  // The defender's block-time pass (R21-06): called by resolveCombatVs for the attacked player d after g's attackers are declared (the declare-attackers step, where a
+  // person holds priority) and before blockers are chosen (509.1 is a turn-based action: too late). The autopilot activates an ability tagged blockKw 'reach' ({2} Moopsy,
+  // {G} Shifting Ceratops, {G} Aquastrand Spider) when a flier attacks that a creature of d could then block well, no other untapped creature can already block it well,
+  // and the mana is not needed for an instant d holds. A seated d is asked first (default yes = the autopilot's play; "No" skips). d.forcedBlocks: the person chose blocks already.
+  const r2106Ctr = q => (q.counters || 0) > 0 || ((q.other && q.other['+1/+1']) || 0) > 0;
+  function r2106Reach(g, d, b, fn) { const e0 = b.eotKw, k0 = b.kwFx; grantKw(d, b, ['reach']); try { return fn(); } finally { b.eotKw = e0; b.kwFx = k0; } }
+  function r2106Good(g, d, a, b) { if (!canBlock(g, a, d, b)) return false; const r = duel(g, a, d, b); return !r.bDies || (r.aDies && creatureValue(d, b) <= creatureValue(g, a)); }          // the same bar as chooseBlocks' good blocks
+  function r2106Pick(d, pool, atk, g) {          // the creature of pool that, with reach, blocks an attacking flier well (the best such block); null when none does
+    let best = null, bs = -1;
+    for (const b of pool) { if (hasKw(d, b, 'reach') || hasKw(d, b, 'flying')) continue; for (const a of atk) if (hasKw(g, a, 'flying') && g.battlefield.includes(a) && r2106Reach(g, d, b, () => r2106Good(g, d, a, b))) { const sc = creatureValue(g, a) - creatureValue(d, b) * 0.1; if (sc > bs) { bs = sc; best = b; } } }
+    return best;
+  }
+  function r2106BlockAbs(g, d, attackers, ev) {
+    if (g.dry || d.dead || d.controlledBy || d.forcedBlocks || !attackers.length || !d.battlefield.some(p => (p.card.a.activated || []).some(ab => ab.blockKw))) return;
+    const fliers = attackers.filter(a => hasKw(g, a, 'flying') && g.battlefield.includes(a)); if (!fliers.length) return;
+    d._r2106 = { g, atk: attackers };
+    try {
+      for (const p of d.battlefield.slice()) {
+        if (!isCreaturePerm(p) && !(p.card.a.activated || []).some(ab => ab.blockKw)) continue;
+        for (const ab of (p.card.a.activated || [])) {
+          if (!ab.blockKw || p.phased || !d.battlefield.includes(p) || abilBlocked(d, p, false) || (ab.tap && (p.tapped || r4Sick(d, p)))) continue;
+          const fx0 = ab.fx[0], pool = fx0.type === 'r2106Reach' ? d.battlefield.filter(q => isCreaturePerm(q) && !q.phased && !q.tapped && r2106Ctr(q) && !hasKw(d, q, 'shroud')) : isCreaturePerm(p) && !p.tapped ? [p] : [];
+          const t = r2106Pick(d, pool, fliers, g); if (!t) continue;
+          const need = fliers.filter(a => r2106Reach(g, d, t, () => r2106Good(g, d, a, t)));
+          if (!need.length || need.every(a => d.battlefield.some(b => b !== t && isCreaturePerm(b) && !b.tapped && !b.phased && r2106Good(g, d, a, b)))) continue;          // another creature already blocks each one well: keep the mana
+          const units = allUnits(d), spend = ab.cost.generic + ab.cost.pips.length;
+          if (!canPay(ab.cost, units)) continue;
+          if (d.hand.some(c => !c.card.a.isLand && (/\bInstant\b/.test(c.card.type_line || '') || c.card.a.flash) && (ec => canPay(ec, units) && units.length - spend < ec.generic + ec.pips.length)(effectiveCost(d, c)))) continue;          // the mana is kept for a held-up instant
+          const list = abilityList(d, p), k = list.findIndex(x => x.ok && /reach/i.test(x.label) && !/\bpump\b/i.test(x.label)); if (k < 0) continue;
+          if (d.ask && !askUse(d, `${p.card.name}: ${list[k].label}`, `${need[0].card.name} is attacking you; with reach ${t.card.name} could block it`, p, need[0])) continue;
+          d._castDepth = (d._castDepth || 0) + 1;          // no Cancel window: a Cancel here would unwind the attacker's whole combat; "No" on the question above is the back-out
+          let e2; try { e2 = useAbility(d, p, k); } finally { d._castDepth--; }
+          if (e2) ev.push(...e2);
+        }
+      }
+    } finally { d._r2106 = null; }
+  }
   // ---- R19-02 (own block): Star Trek R17-03 leftovers. Returns true when the line is read.
   // Uhura, Xenolinguist: any non-Human creature entering (either side): may pay {1}, draw (payThen asks a person; the autopilot pays when it can).
   // Test of Identity: mode 1 'r1902Boost' (target Klingon, picked as it is cast), mode 2 'r1902Rummage' (discard, and only if you did, draw two).
@@ -1357,7 +1404,7 @@
     if (/^creatures you control have melee\.?$/i.test(line)) { a.triggers.push({ kinds: ['attackAny'], fx: [{ type: 'r2004Melee' }], text: raw }); return ok(); }
     if (/^creatures you control have "\{t\}: add \{g\}\{g\}\."$/i.test(line)) { a.statics.creatureGG = true; return ok(); }          // Rok-Tahk
     if (new RegExp('^when ' + me + ' enters, create murf, a legendary 0\\/1 green ooze slug creature token with indestructible\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 0, t: 1, colors: ['G'], subtypes: ['Ooze', 'Slug'], keywords: ['indestructible'], artifact: false, name: 'Murf', legendary: true }], text: raw }); return ok(); }
-    if (new RegExp('^\\{2\\}: ' + me + ' gains reach until end of turn\\.?$', 'i').test(line)) return act('{2}', [{ type: 'pumpOne', self: true, p: 0, t: 0, keywords: ['reach'] }], { autoGate: 'never' });          // Moopsy: reach only matters when blocking a flier (a person's ability; the autopilot has no block-time hook for it)
+    if (new RegExp('^\\{2\\}: ' + me + ' gains reach until end of turn\\.?$', 'i').test(line)) return act('{2}', [{ type: 'pumpOne', self: true, p: 0, t: 0, keywords: ['reach'] }], { autoGate: 'never', blockKw: 'reach' });          // Moopsy: reach only matters when blocking a flier (a person's ability; the autopilot has no block-time hook for it)
     return false;
   }
   // FAM-3 (counters): lines that put counters on the permanent itself when something happens or as it enters, read once, generically. Returns true when the line is read.
@@ -1671,6 +1718,7 @@
       { const el = line.match(/^equip abilities you activate cost \{(\d+)\} less to activate\.?$/i); if (el) { a.statics.equipLess = +el[1]; rec.status = 'ok'; continue; } }          // R8-09: Fighter Class, level 2 (eqBase)
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
       if (r2005Line(line, raw, rec, a)) continue;          // R20-05: Adventure / Omen second halves (own block)
+      if (r2106Line(line, raw, rec, a)) continue;          // R21-06: block-time reach abilities (own block)
       if (r1702Line(line, raw, rec, a)) continue;          // R17-02: Star Trek counters (own block, before the generic counter lines)
       if (r1703Line(line, raw, rec, a)) continue;          // R17-03: Star Trek triggers of other permanents, draw / discard (own block)
       if (r2003Line(line, raw, rec, a, gid)) continue;          // R20-03 (own block)
@@ -9741,11 +9789,11 @@
       if (lk) { const mate = lk === perm ? g.battlefield.filter(free).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] : perm; if (mate) { lk.pairedWith = mate.iid; mate.pairedWith = lk.iid; } }
     }
     if (a.entersPrepared) perm.prepared = true;
-    if (a.graft) perm.graft = a.graft;
+    if (a.graft) { perm.graft = a.graft; if (isCreaturePerm(perm) && !g.dry) addCounters(g, perm, '+1/+1', a.graft, ev || [], perm); }          // R21-06: a creature with Graft N enters with N +1/+1 counters (Aquastrand Spider was a 0/0)
     if (!g.dry && isCreaturePerm(perm)) {
       if (a.devourLand) devourLands(g, perm, a.devourLand, ev || []);
       if (a.devour) { const fod = g.battlefield.filter(q => q !== perm && q.token && isCreaturePerm(q) && powerOf(g, q) <= 1).slice(0, 2); if (fod.length) { fod.forEach(q => sacPerm(g, q, ev || [])); flushLeaves(g, ev || []); addCounters(g, perm, '+1/+1', a.devour * fod.length, ev || [], perm); (ev || []).push({ type: 'note', text: `${inst.card.name} devours ${fod.length} token${fod.length === 1 ? '' : 's'}`, source: perm }); } }
-      const gl = g.battlefield.find(q => q.graft > 0 && q !== perm); if (gl) { gl.graft--; addCounters(g, perm, '+1/+1', 1, ev || [], gl); }          // graft: the counter moves onto the creature that enters
+      const gl = g.battlefield.find(q => q.graft > 0 && q !== perm); if (gl) { gl.graft--; if (isCreaturePerm(gl) && (gl.counters || 0) > 0) gl.counters--; addCounters(g, perm, '+1/+1', 1, ev || [], gl); }          // graft: the counter moves onto the creature that enters
       const sv = bfInfo(g).sovereigns;
       if (sv && !perm.token && !o.silent && (a.mv || 0) >= 3) for (const q of sv) { const sc = q.card.a.statics.sovereign; if (q !== perm && canPay(sc, allUnits(g)) && pay(g, sc) != null) { const cp = enterWithTriggers(g, { iid: g.nextIid++, card: inst.card }, { token: true }, ev); cp.token = true; (ev || []).push({ type: 'note', text: `${q.card.name}: a token copy of ${inst.card.name}`, source: q }); break; } }          // Bramble Sovereign
     }
@@ -14074,6 +14122,26 @@
           const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); break; }
           const X = f.x === 'TYPES' ? r1901Types(g) : Math.max(0, source && g.battlefield.includes(source) ? powerOf(g, source) : (source && source.card.a.power) || 0);
           t.eotP = (t.eotP || 0) + X; t.eotT = (t.eotT || 0) + X; touch(o); ev.push({ type: 'pump', perms: [t], p: X, t: X, source }); ev.push({ type: 'note', text: `${nm}${t.card.name} gets +${X}/+${X} until end of turn`, source }); break; }
+        case 'r2106Reach': {          // R21-06 Aquastrand Spider: target creature with a +1/+1 counter (any player's) gains reach until end of turn; chosen as the ability goes on the stack
+          const all = [g].concat(otherPlayers(g)), holder = q => all.find(o => o.battlefield.includes(q)), L = lockRec ? null : tgtLock(g, f), nm = source && source.card ? source.card.name + ': ' : '';
+          const legal = q => { const o = holder(q); return !!o && isCreaturePerm(q) && !q.phased && r2106Ctr(q) && (o === g ? !hasKw(g, q, 'shroud') : targetable(o, q)); };
+          let t = null;
+          if (L) { t = L.t; if (!(t && legal(t))) { ev.push({ type: 'note', text: `${nm}${t ? t.card.name + ' is no longer a legal target' : 'no target'}: the ability does nothing`, source }); break; } }
+          else {
+            const pool = all.flatMap(o => o.battlefield.filter(q => legal(q) && !(lockRec && lockRec.taken.has(q)))), mine = pool.filter(q => holder(q) === g), bl = g._r2106;
+            t = (bl ? r2106Pick(g, mine, bl.atk, bl.g) : null) || mine.sort((x, y) => toughnessOf(g, y) - toughnessOf(g, x) || creatureValue(g, y) - creatureValue(g, x))[0] || null;          // the autopilot gives reach to its own creature (never an opponent's)
+            if (g.ask && !g.dry && pool.length) { const pk = decide(g, { kind: 'target', what: 'r2106Reach', options: pool, def: t, f, source }); if (pk && pool.includes(pk)) t = pk; }
+          }
+          if (lockRec) { if (t) { lockRec.map.set(f, { t }); lockRec.taken.add(t); } else lockRec.map.set(f, { none: true }); break; }
+          if (!t) { ev.push({ type: 'note', text: `${nm}no creature to target: the ability does nothing`, source }); break; }
+          const o = holder(t); if (!L && o !== g && !g.dry && targeted(g, source, t, ev, { late: true })) { ev.push({ type: 'note', text: `${t.card.name} is no longer a legal target: the ability does nothing`, source }); break; }
+          grantKw(g, t, ['reach']); touch(o); ev.push({ type: 'note', text: `${nm}${t.card.name} gains reach until end of turn`, source }); break; }
+        case 'r2106Kw': {          // R21-06 Shifting Ceratops: this creature gains your choice of reach, trample, or haste until end of turn (a choice, not a target: made as it resolves)
+          if (!source || !g.battlefield.includes(source)) break;
+          const ks = f.keywords, own = g.activeTurn !== false, def = g._r2106 ? 'reach' : own ? (source.sick && !hasKw(g, source, 'haste') ? 'haste' : 'trample') : 'reach';          // blocking: reach; its own turn: haste when it is summoning sick, else trample
+          let kw = def;
+          if (g.ask && !g.dry) { const mo = ks.map(k => ({ mode: k, text: k[0].toUpperCase() + k.slice(1) })), pk = decide(g, { kind: 'mode', title: `${source.card.name}: gains your choice of reach, trample, or haste until end of turn`, options: mo, def: mo.find(o => o.mode === def), pick: 1, source }), m = Array.isArray(pk) ? pk[0] : pk; if (m && (m.mode || m) && ks.includes(m.mode || m)) kw = m.mode || m; }
+          grantKw(g, source, [kw]); touch(g); ev.push({ type: 'note', text: `${source.card.name} gains ${kw} until end of turn`, source }); break; }
         case 'r2004Melee': {          // R20-04 Glory to the Empire!: melee (702.121): each creature you control gets +1/+1 for each opponent you attacked this combat (an attack on a planeswalker or battle is not an attack on its controller)
           if (!subject || !g.battlefield.includes(subject)) break;
           const defs = new Set(); for (const q of g.battlefield) if (q.attacking && q.attackPw == null && q.attackBt == null) { const d = atkDef(g, q); if (d) defs.add(d); }
@@ -26795,6 +26863,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // Combat damage between the attackers of game g and the blockers of game d. Returns what reached the player.
   function resolveCombatVs(g, attackers, ev) {
     const d = g.opp;
+    if (!g.dry && d) r2106BlockAbs(g, d, attackers, ev);          // R21-06: the defender's reach abilities, before blockers are declared
     const blocks = d.forcedBlocks ? forcedBlockMap(d, g, attackers) : chooseBlocks(d, g, attackers);
     if (!g.dry && (tableHas(g, 'fighterLure') && g.battlefield.some(q => q.card.a.fighterLure && (q.level || 1) >= 3))) { const used = new Set([].concat(...[...blocks.values()])); for (const a of attackers) { const cands = d.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && !used.has(x) && canBlock(g, a, d, x)); let b = cands.filter(x => (hasKw(g, a, 'deathtouch') || powerOf(g, a) >= toughnessOf(d, x)) && !(hasKw(d, x, 'deathtouch') || powerOf(d, x) >= toughnessOf(g, a))).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0];
       if (g.ask && cands.length) { const ans = decide(g, { kind: 'target', what: 'lure', options: cands, def: b || null, optional: true, n: 1, source: g.battlefield.find(q => q.card.a.fighterLure && (q.level || 1) >= 3), text: `Fighter Class: up to one target creature blocks ${a.card.name} this combat if able` }); b = ans || null; }          // R12-08: the person chooses (up to one: none is a choice); the autopilot's pick is the default
@@ -27070,6 +27139,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   CAST_LOCK.push(f => f.type === 'bounceGift' || f.type === 'peerlessReturn' || f.type === 'partingGust');          // R17-05: Into the Flood Maw, Peerless Recycling, Parting Gust: the gift is promised (and the target chosen) as the spell is cast
   // ---- R20-04 ----
   CAST_LOCK.push(f => f.type === 'r2004Rule' || f.type === 'r2004Pump');          // R20-04: Rules of Acquisition's permanent (and opponent) and the pump's creature are chosen as the spell is cast / the ability goes on the stack
+  // ---- R21-06 ----
+  CAST_LOCK.push(f => f.type === 'r2106Reach');          // R21-06 Aquastrand Spider: the creature is chosen as the ability goes on the stack
   // ---- R19-02 ----
   CAST_LOCK.push(f => f.type === 'r1902Boost' || f.type === 'r1902Yard' || f.type === 'r1902Salt');          // R19-02: Test of Identity's Klingon, Raffi's graveyard card, Salt Vampire's opponent are chosen as the spell is cast / the trigger goes on the stack
   // ---- R19-01 ----
