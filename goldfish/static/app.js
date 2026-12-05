@@ -77,11 +77,16 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
 
   // ======================= setup =======================
   $$('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  $('.tabs').addEventListener('keydown', e => {          // the ARIA tabs pattern: arrow keys, Home and End move between tabs
+    const tabs = $$('.tab'), i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+    if (j < 0) return; e.preventDefault(); tabs[j].focus(); tabs[j].click();
+  });
   const dirty = () => window.dispatchEvent(new Event('isf-dirty'));          // something worth remembering changed (remember.js saves it shortly)
   function showTab(t) {
     if (t === 'versus') t = 'duel';          // Duel and Pod are one tab, Versus: 'duel' = 2 players, 'pod' = 4 (the old names still work: remembered tabs, deep links, tests)
     document.body.dataset.view = t; document.body.classList.remove('tleft', 'tbar-open'); if (window.__isfFocus) { window.__isfFocus.apply(); window.__isfFocus.reveal(); }   // T-149: moving to a page shows the bar (over a table)
-    $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === (t === 'pod' ? 'duel' : t)));          // the Versus button stays lit in 4-player mode
+    $$('.tab').forEach(b => { const on = b.dataset.tab === (t === 'pod' ? 'duel' : t); b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); if (b.dataset.tab === 'duel') b.setAttribute('aria-controls', t === 'pod' ? 'tab-pod' : 'tab-duel'); });          // the Versus button stays lit in 4-player mode; aria-selected for screen readers
     $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + t));
     if (t === 'hands' && S.deck) renderOpenLandsChart();
     requestAnimationFrame(refit);

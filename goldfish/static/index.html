@@ -15,6 +15,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>ICEYfish</title>
+<meta name="description" content="Free Magic: The Gathering Commander deck tool: build and read your deck, test opening hands, practice, simulate thousands of games, and play the autopilot or a friend. Rules-accurate card play, no sign-up.">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="versus.css">
 <link rel="stylesheet" href="combo-spotlight.css">
@@ -25,15 +26,15 @@
 <body data-view="deck">
 <header class="topbar">
   <div class="brand"><img class="logo" src="logo.svg" width="40" height="40" alt=""><span class="brand-text">ICEY<b>fish</b></span></div>
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="deck" title="Load and read your deck: strengths, tags, curve">Build</button>
-    <button class="tab" data-tab="hands" title="Draw opening hands and decide what to keep">Mulligan</button>
-    <button class="tab" data-tab="table" title="Play your deck by hand against a goldfish">Practice</button>
-    <button class="tab" data-tab="sim" title="Thousands of autopiloted games: kill turn, mana, suggestions">Simulate</button>
-    <button class="tab" data-tab="odds" title="The chance of drawing the cards you need, turn by turn">Odds</button>
-    <button class="tab" data-tab="improve" title="What to change: tune the deck, swaps, the Policy lab and the A/B test">Improve</button>
-    <button class="tab" data-tab="duel" title="Play a real game: one opponent, Arena-style, or a four-player Commander pod">Versus</button>
-    <button class="tab" data-tab="puzzle" title="Puzzles that teach how cards work: a fast win or an endgame">Puzzle</button>
+  <nav class="tabs" role="tablist" aria-label="ICEYfish tools">
+    <button class="tab active" data-tab="deck" role="tab" aria-selected="true" aria-controls="tab-deck" title="Load and read your deck: strengths, tags, curve">Build</button>
+    <button class="tab" data-tab="hands" role="tab" aria-selected="false" aria-controls="tab-hands" title="Draw opening hands and decide what to keep">Mulligan</button>
+    <button class="tab" data-tab="table" role="tab" aria-selected="false" aria-controls="tab-table" title="Play your deck by hand against a goldfish">Practice</button>
+    <button class="tab" data-tab="sim" role="tab" aria-selected="false" aria-controls="tab-sim" title="Thousands of autopiloted games: kill turn, mana, suggestions">Simulate</button>
+    <button class="tab" data-tab="odds" role="tab" aria-selected="false" aria-controls="tab-odds" title="The chance of drawing the cards you need, turn by turn">Odds</button>
+    <button class="tab" data-tab="improve" role="tab" aria-selected="false" aria-controls="tab-improve" title="What to change: tune the deck, swaps, the Policy lab and the A/B test">Improve</button>
+    <button class="tab" data-tab="duel" role="tab" aria-selected="false" aria-controls="tab-duel" title="Play a real game: one opponent, Arena-style, or a four-player Commander pod">Versus</button>
+    <button class="tab" data-tab="puzzle" role="tab" aria-selected="false" aria-controls="tab-puzzle" title="Puzzles that teach how cards work: a fast win or an endgame">Puzzle</button>
   </nav>
   <div id="mirrorStatus" class="status-pill">checking card data…</div>
   <button id="appVersion" class="status-pill app-ver" type="button" hidden title="ICEYfish version"></button>
@@ -45,7 +46,7 @@
 
 <main>
   <!-- ============ DECK ============ -->
-  <section id="tab-deck" class="panel active">
+  <section id="tab-deck" class="panel active" role="tabpanel">
     <div id="teachBanner" class="teach-banner" hidden></div>
     <div class="deck-layout">
       <div class="deck-input card-box">
@@ -57,7 +58,7 @@
           <button id="importDeck" class="ghost" title="Bring in a deck from a Moxfield, Archidekt or Mana Pool link">Import</button>
           <button id="clearDeck" class="ghost" title="Empty the box so you can paste a new deck"><span class="sf"><span class="s">Clear</span><span class="f">Clear the box</span></span></button>
           <button id="saveDeck" class="ghost" title="Save to this browser"><span class="sf"><span class="s">Save</span><span class="f">Save deck</span></span></button>
-          <select id="savedDecks" class="ghost"><option value="">Saved decks…</option></select>
+          <select id="savedDecks" class="ghost" aria-label="Choose a deck"><option value="">Saved decks…</option></select>
           <button id="manageDecks" class="ghost" title="Rename, copy, export or delete saved decks"><span class="sf"><span class="s">Manage</span><span class="f">Manage saved decks</span></span></button>
           <button id="buyDeckMP" class="ghost buy-mp" title="Open this decklist on Mana Pool, ready to add to the cart"><span class="sf"><span class="s">Buy deck</span><span class="f">Buy deck on Mana Pool</span></span></button>
           <button id="copyMP" class="ghost" title="Copy a Mana Pool link to this deck, ready to add to the cart"><span class="sf"><span class="s">Link</span><span class="f">Copy Mana Pool link</span></span></button>
@@ -114,7 +115,7 @@
   </section>
 
   <!-- ============ HANDS ============ -->
-  <section id="tab-hands" class="panel">
+  <section id="tab-hands" class="panel" role="tabpanel">
     <div class="row wrap">
       <button id="drawHand" class="primary">Draw a 7</button>
       <button id="mullHand">Mulligan</button>
@@ -151,7 +152,7 @@
   </section>
 
   <!-- ============ TABLE ============ -->
-  <section id="tab-table" class="panel">
+  <section id="tab-table" class="panel" role="tabpanel">
     <!-- autopilot speed + the game buttons: with table focus on they wait in a drawer behind the handle (T-152), so the table takes the whole screen -->
     <div class="fs-drawer">
     <div class="speed-bar">
@@ -163,13 +164,13 @@
       <button class="ghost focus-menu" type="button" title="Menu: the tabs, full screen" aria-label="Menu"><svg class="fa" data-icon="bars" aria-hidden="true"><use href="#fa-bars"></use></svg></button>
       <button id="tNew" class="primary" title="Start a new game" aria-label="New game"><svg class="fa" data-icon="dice" aria-hidden="true"><use href="#fa-dice"></use></svg><span class="bl"> New game</span></button>
       <button id="tAuto" title="Let the autopilot take this whole turn" aria-label="Autopilot this turn"><svg class="fa" data-icon="play" aria-hidden="true"><use href="#fa-play"></use></svg><span class="bl"> Autopilot <span class="sf"><span class="s">turn</span><span class="f">this turn</span></span></span></button>
-      <button id="tAutoTo" title="Let the autopilot play up to this turn"><svg class="fa" data-icon="forward-fast" aria-hidden="true"><use href="#fa-forward-fast"></use></svg><span class="bl"> Autopilot to turn</span> <input id="tAutoToN" type="number" min="1" max="20" value="6"></button>
+      <button id="tAutoTo" title="Let the autopilot play up to this turn"><svg class="fa" data-icon="forward-fast" aria-hidden="true"><use href="#fa-forward-fast"></use></svg><span class="bl"> Autopilot to turn</span></button><input id="tAutoToN" type="number" min="1" max="20" value="6" aria-label="Autopilot up to turn">
       <button id="tLoop" class="ghost" aria-label="Loop games" aria-pressed="false" title="Loop: game after game by itself. A new game, the autopilot plays until the goldfish is dead, a short pause, then the next. Press again to stop."><svg class="fa" data-icon="repeat" aria-hidden="true"><use href="#fa-repeat"></use></svg><span class="bl"> <span class="sf"><span class="s">Loop</span><span class="f">Loop games</span></span></span></button>
       <button id="tNext" title="Attack with everything, then untap and draw" aria-label="Next turn"><span class="bl">Next turn </span><svg class="fa" data-icon="rotate-right" aria-hidden="true"><use href="#fa-rotate-right"></use></svg></button><span id="tDmg" class="vs-dmg" hidden></span>
       <button id="tToken" title="Create a token" aria-label="Add token">＋<span class="bl"> <span class="sf"><span class="s">Token</span><span class="f">Add token</span></span></span></button>
       <button id="tUndo" class="ghost" title="Undo" aria-label="Undo last move"><svg class="fa" data-icon="rotate-left" aria-hidden="true"><use href="#fa-rotate-left"></use></svg><span class="bl"> <span class="sf"><span class="s">Undo</span><span class="f">Undo last move</span></span></span></button>
       <button id="tLog" class="ghost" title="Show the game log" aria-expanded="false"><svg class="fa" data-icon="scroll" aria-hidden="true"><use href="#fa-scroll"></use></svg><span class="bl"> Log</span></button>
-      <label class="check small" title="Fast animations"><input id="tFast" type="checkbox"> <svg class="fa" data-icon="bolt" aria-hidden="true"><use href="#fa-bolt"></use></svg><span class="bl"> <span class="sf"><span class="s">Fast</span><span class="f">Fast animations</span></span></span></label>
+      <label class="check small" title="Fast animations"><input id="tFast" type="checkbox" aria-label="Fast animations"> <svg class="fa" data-icon="bolt" aria-hidden="true"><use href="#fa-bolt"></use></svg><span class="bl"> <span class="sf"><span class="s">Fast</span><span class="f">Fast animations</span></span></span></label>
       <span class="hint" data-fold>Click any card for its menu: play or tap it, View card (prices, printings, shops), counters, moving it. Ctrl/⌘-click plays or taps it at once; Shift-click casts it ignoring mana.</span>
     </div>
     </div>
@@ -207,7 +208,7 @@
   </section>
 
   <!-- ============ SIM ============ -->
-  <section id="tab-sim" class="panel">
+  <section id="tab-sim" class="panel" role="tabpanel">
     <div class="row wrap">
       <button id="runSim" class="primary">Run simulation</button>
       <div id="simProgress" class="progress"><div></div></div>
@@ -257,7 +258,7 @@
   </section>
 
   <!-- ============ ODDS ============ -->
-  <section id="tab-odds" class="panel">
+  <section id="tab-odds" class="panel" role="tabpanel">
     <div class="card-box" id="catOdds">
       <div class="box-head"><h2>Odds by category</h2><span class="hint">The chance you have seen at least one card of each kind. Tap a row to pick those cards and see their turn-by-turn odds below.</span></div>
       <div class="cat-ctl">
@@ -308,7 +309,7 @@
   </section>
   <!-- ============ 1v1 and POD (versus.js) ============ -->
   <!-- ============ IMPROVE ============ -->
-  <section id="tab-improve" class="panel">
+  <section id="tab-improve" class="panel" role="tabpanel">
     <p class="hint improve-intro" data-fold>What should I change? Play the deck against other decks and try changes one at a time. Run a simulation on the Simulate tab first for the measured numbers.</p>
     <div class="card-box" id="oppBox">
       <div class="box-head"><h2>Opponents</h2><span class="hint">The other decks the Policy lab and the A/B test play against: random decks, or ones you select. Mirror match and Matchup use the opponent chosen in the 1v1 box on the Versus tab (2 players). Remembered for each deck.</span></div>
@@ -389,13 +390,13 @@
     </div>
   </section>
 
-  <section id="tab-duel" class="panel"></section>
-  <section id="tab-pod" class="panel"></section>
-  <section id="tab-puzzle" class="panel"></section>
+  <section id="tab-duel" class="panel" role="tabpanel"></section>
+  <section id="tab-pod" class="panel" role="tabpanel"></section>
+  <section id="tab-puzzle" class="panel" role="tabpanel"></section>
 </main>
 
 <footer class="site-footer">
-  <p class="foot-line"><span class="copyright">&copy; 2026 SWD Marketing</span><span class="data-limit">Saved in this browser only (Safari clears it after 7 days without a visit). <a href="#install"><svg class="fa" data-icon="mobile-screen-button" aria-hidden="true"><use href="#fa-mobile-screen-button"></use></svg> Install</a></span><button type="button" class="linklike" id="aboutToggle" aria-expanded="false" aria-controls="aboutBox">About</button></p>
+  <p class="foot-line"><span class="copyright">&copy; 2026 SWD Marketing</span><span class="data-limit">Saved in this browser only (Safari clears it after 7 days without a visit). <a href="#install"><svg class="fa" data-icon="mobile-screen-button" aria-hidden="true"><use href="#fa-mobile-screen-button"></use></svg> Install</a></span><button type="button" class="linklike" id="aboutToggle" aria-expanded="false" aria-controls="aboutBox">About</button><span class="foot-links"><a href="privacy.html">Privacy</a> · <a href="privacy.html#affiliates">Affiliate disclosure</a> · <a href="privacy.html#contact">Contact</a></span></p>
   <div id="aboutBox" class="foot-about" hidden>
     <p class="hint">Icons: <a href="https://fontawesome.com" target="_blank" rel="noopener">Font Awesome Free</a> (CC BY 4.0). Browsers limit how long they keep saved decks and settings. Installing ICEYfish on your Home Screen keeps them. More in Saved decks.</p>
     <p class="visit-note" id="visitNote">ICEYfish counts anonymous visits (which link you came from, app version, device size) to see what works. No deck or personal data. <button type="button" class="linklike" id="visitToggle">Turn off visit counting</button></p>
