@@ -17713,6 +17713,7 @@
     if (!g.dry && !isCopy) for (const q of (tableHas(g, 'extort') ? g.battlefield : NONE)) if (q.card.a.extort) g.extortOwed = (g.extortOwed || 0) + 1;
     // Veyran: casting or copying an instant or sorcery makes your triggered abilities trigger an additional time
     if (!isCopy && !g.dry && /\bInstant\b/.test(inst.card.type_line || '')) { const ts = turnSeq(g); if (g.tc2InstT !== ts) { g.tc2InstT = ts; g.tc2InstN = 0; } g.tc2InstN++; }          // instants cast this turn (Kalamax)
+    if (!isCopy && !g.dry && inst.discordOf != null) r1502DiscordCast(g, inst, ev);          // R15-02 Discord
     let times = 1;
     if (a.isInstantSorcery) for (const q of (tableHas(g, 'statics.castDouble') ? g.battlefield : NONE)) if (q.card.a.statics.castDouble) times += q.card.a.statics.castDouble;
     if (!isCopy && !g.dry && a.isInstantSorcery) { if (g.isT !== g.turn) { g.isT = g.turn; g.isN = 0; } g.isN++; }          // instants and sorceries this turn (Rionya); counted before the cast triggers (TC4: Ral enters with a loyalty counter for each, this spell included)
@@ -21116,7 +21117,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function ponyToys(g) { const n0 = g && g.opts ? g.opts.toys : null, n = n0 == null || n0 === '' || isNaN(+n0) ? 3 : Math.max(0, Math.min(6, Math.floor(+n0))); return artTags().toys.slice(0, n); }
   function setCardPool(fn) { CARD_POOL = typeof fn === 'function' ? fn : null; }          // optional: () => raw card objects (the tools and tests pass the whole database; the page has none, so Discord draws from the deck's own cards)
   function poolCard(raw) { if (raw.a) return raw; let c = POOL_A.get(raw.name); if (!c) { c = Object.assign({}, raw, { uid: 'pool:' + raw.name, qty: 1 }); c.a = analyzeOnce(c, COLORS); POOL_A.set(raw.name, c); } return c; }
-  function discordPool(g) { const out = new Map(); for (const c of g.deck.unique) if (!c.a.isLand) out.set(c.name, c); if (CARD_POOL) for (const r of CARD_POOL() || []) if (r && r.name && !r.ref && !/\bLand\b/.test(r.type_line || '') && !/^A-/.test(r.name) && !out.has(r.name)) out.set(r.name, r); return [...out.values()].sort((x, y) => (x.name < y.name ? -1 : 1)); }
+  function discordPool(g) { const out = new Map(); if (CARD_POOL) { for (const r of CARD_POOL() || []) if (r && r.name && !r.ref && !/\bLand\b/.test(r.type_line || '') && !/^A-/.test(r.name) && !out.has(r.name)) out.set(r.name, r); } else for (const c of g.deck.unique) if (!c.a.isLand) out.set(c.name, c); return [...out.values()].sort((x, y) => (x.name < y.name ? -1 : 1)); }          // the pool: the card database when the tools or tests give one (setCardPool), else the deck's own nonland cards (the page has no database)
   function lunaPool(g) { const T = artTags(), out = new Map(); for (const r of T.moonPool) if (r && r.name) out.set(r.name, r); if (CARD_POOL) for (const r of CARD_POOL() || []) if (r && r.name && !r.ref && !/\bLand\b/.test(r.type_line || '') && !/^A-/.test(r.name) && T.moon.has(r.name) && !/^Nightmare Moon/.test(r.name) && !out.has(r.name)) out.set(r.name, r); return [...out.values()].sort((x, y) => ((x.cmc || 0) - (y.cmc || 0)) || (x.name < y.name ? -1 : 1)); }
   function ponyWinReady(g) { return g.battlefield.some(q => q.card.a.ponyWin) && ['Applejack', 'Fluttershy', 'Pinkie Pie', 'Rainbow Dash', 'Rarity'].every(nm => g.battlefield.some(q => q.card.name === nm)); }
   function r1502Held(g, src, card, extra) { const cp = Object.assign({ iid: g.nextIid++, card: poolCard(card), heldBy: src.iid, foreign: false, fOwner: null, homeZone: null, anyMana: false, heldSeq: turnSeq(g) }, extra || {}); g.exile.push(cp); return cp; }
@@ -21133,6 +21134,9 @@ g.actSeq = (g.actSeq || 0) + 1;
     const pool = lunaPool(g).slice(0, 6); if (!pool.length) { ev.push({ type: 'note', text: `${src.card.name}: no card with a moon in its art is owned outside the game`, source: src }); return; }
     const got = pool.map(c => r1502Held(g, src, c, {}));
     ev.push({ type: 'note', text: `${src.card.name}: exiles ${got.map(c => c.card.name).join(', ')} (you may cast them)`, source: src });
+  }
+  function r1502DiscordCast(g, inst, ev) {          // "If you cast a spell this way, copy this ability if Discord is on the battlefield": another name, another copy to cast
+    g._ponyCopies = true; const d = g.battlefield.find(q => q.iid === inst.discordOf && !q.phased); if (d) applyEffects(g, [{ type: 'r1502Discord', copy: true }], d, ev, null);
   }
   function r1502Sweep(g) {          // a copy of a spell is not a card: it ceases to exist outside the stack and the battlefield; a copy that became a permanent is a token
     for (const z of [g.graveyard, g.exile]) for (let k = z.length - 1; k >= 0; k--) { const i = z[k]; if (i.ponyCopy && !(z === g.exile && i.heldBy != null)) z.splice(k, 1); }
@@ -25956,7 +25960,8 @@ g.actSeq = (g.actSeq || 0) + 1;
   const lockableG = f => f.type === 'airbendOwn' || f.type === 'kikiCopy';          // damage with several targets or other shapes (damage multi, divided), redirectSpell, putFromHand / lookBf, airbendOwn
   // spells (T-072) lock only lockableBase; abilities (T-132, T-143) lock every group
   const lockableW = f => f.type === 'wakerLand';          // TEACH-411b
-  const lockable = f => lockableBase(f) || lockableA(f) || lockableB(f) || lockableC(f) || lockableD(f) || lockableE(f) || lockableF(f) || lockableG(f) || lockableW(f);
+  const r1502Lockable = f => f.type === 'r1502Prot';          // R15-02 Rarity: the target is chosen as the ability goes on the stack (INT-R15 ORs this into `lockable`, or appends it to R15-05's list)
+  const lockable = f => lockableBase(f) || lockableA(f) || lockableB(f) || lockableC(f) || lockableD(f) || lockableE(f) || lockableF(f) || lockableG(f) || lockableW(f) || r1502Lockable(f);
   const holderOf = (g, t) => (isPod(g) ? g.match.players : [g, g.opp]).find(x => x && x.battlefield.includes(t));
   // CR 608.2b: the target must still be on the battlefield, of the right kind and not hexproof / shroud / protected now
   function lockLegal(g, t, f) {
