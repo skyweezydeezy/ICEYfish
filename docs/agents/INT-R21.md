@@ -18,7 +18,7 @@ Plan: INT-R20's recommendations, full size: wave A R21-01..06. Briefs: docs/agen
 | R21-01 | session_01K5kL4Ye3YijzjtkiTMTpwk | claude/r21-01-trk-tokens | Star Trek tokens + mana leftovers | Verified 50c6dbe (Partial, size), archived |
 | R21-02 | session_01K5kL4ZVoVUkVRboXdyZmk7 | claude/r21-02-trk-other | Star Trek "other" leftovers (+ Bashir, Sins of the Father) | Active |
 | R21-03 | session_01K5kL4XWEyL4cEVDUgsdbkQ | claude/r21-03-xcost | X-cost legality (601.2c) | Verified 2eab25a, archived |
-| R21-04 | session_01K5kL4YmCv7APpoehtNrusz | claude/r21-04-modal4 | modal part 4 | Merged c0b3cf1 + 5907b86 |
+| R21-04 | session_01K5kL4YmCv7APpoehtNrusz | claude/r21-04-modal4 | modal part 4 | Verified c0b3cf1 + 5907b86, archived |
 | R21-05 | session_01K5kL4VxBNxVXqV6DDMQGhy | claude/r21-05-adventure2 | adventure part 2 | Merged b96585ca; follow-up (Hela) |
 | R21-06 | session_01K5kL4VLxa75Mq5cmrnRu8F | claude/r21-06-blocktime | block-time abilities | Verified f593d73, archived |
 | R21-07 | session_01K5kL4X33c36Z8CZ5paoHNv | claude/r21-07-dilemma | dilemma mechanic (wave B) | Active |
@@ -39,3 +39,4 @@ Plan: INT-R20's recommendations, full size: wave A R21-01..06. Briefs: docs/agen
 - 18:58Z GitHub engine green on 03d23580 (batch 1: v387 + R21-04, all 4 shards). Batches 1-3 (worktrees 03d23580 / b3680184 / ce0a4271): sweep = v387 (bad 0, 3213 / 10739 every kind); fingerprint 06dacb41 (= union of reported lines: R21-04's pod 6 line only). Pushed ea2e9cee (+ R21-05, R21-03, R21-01, R21-06); R21-07 sent the confirmed baseline.
 - 19:01Z GitHub engine green on ea2e9cee (v387 + R21-04/05/03/01/06, all 4 shards). Batch 5 (worktree 366b0a45 = five areas): sweep = v387, fingerprint 06dacb41 (= union of reported lines). R21-01 ($4.90, 93k out), R21-03 ($3.06, 65k), R21-06 ($3.36, 67k) archived (unpushed_work false).
 - 18:51Z R21-04 follow-up 5907b86 (engine green; tests only): the Rain of Thorns gap was the test (decide.js gives no sheet when every option is the same card; the opponent had two identical Forests). Board now Forest + Island; s0 / s1 '0:mode 0:target' / '1:mode 1:target'. Merged; r21-04 65 pass, matrix-check --strict 5 cards 0 warnings. Tests only: batch 5's sweep / fingerprint stand.
+- 19:12Z GitHub engine green on 8973affe (batch 6: + R21-04 follow-up). Live moved to Version 388 (1bb1a8f5, PR #459: 22 Teach cards imported, coverage in 44 set files + index.json + docs/SETS.md; no sim.js): merged clean (data + version.js only). R21-04 archived.
