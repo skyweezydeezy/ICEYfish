@@ -17,7 +17,7 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 | R20-02 | session_01K5kL4XVJASwFcEb4faZK2h | claude/r20-02-trk-stretch | Star Trek R19-01 stretch | Integrated 1eef215b + 898c4678 (tests) |
 | R20-03 | session_01K5kL4ZeuBUJzHFpwxM9qB8 | claude/r20-03-modal3 | modal part 3 | Verified 7d949af, archived |
 | R20-04 | session_01K5kL4XZtzUDVpuXEwH1gnY | claude/r20-04-trk-other | Star Trek other group | Partial (size): verified 010d9357, archived |
-| R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Integrated d99ba02b + c49c691a (tests) |
+| R20-05 | session_01K5kL4XNDGfyVXJfS3Hru5p | claude/r20-05-adventure | adventure / omen halves | Verified d99ba02b + c49c691a, archived |
 | R20-09 | session_01K5kL4WV5W5qu7kSyGEe9Fc | claude/r20-09-matrix-qa | matrix-check question-aware | Verified 0010fb16, archived |
 | R20-10 | session_01K5kL4VA6xNC4S1wM7YWTV5 | claude/r20-10-remote-qna | five QNA Remote cells (tests only) | Integrated d606bf2e; Sequence Engine fix assigned |
 | R20-06 | session_01K5kL4ZWvhz9zWHhfd22VPG | claude/r20-06-auto | autopilot scavenge + thresholds (wave B) | Active |
@@ -47,3 +47,4 @@ Plan: INT-R19's recommendations, full size (the owner: spend limits never stop w
 - 17:38Z R20-10 Complete d606bf2e (engine green; tests only): seat 0 / seat 1 Remote checks for U.S.S. Stargazer, Tezzeret's Gambit, Sequence Engine, Heart-Piercer Manticore, Faithless Looting. Merged; r18-02/03/06, r19-04 pass, matrix-check --strict 0 warnings each. Engine bug found and gated (R20_STRICT, labels 'Sequence Engine [Remote s0/s1] R20_STRICT oracle ...'): the parsed ability exiles a creature on the battlefield, makes no Fractal and puts X counters on the Engine (Oracle: creature CARD with MV X from a graveyard, Fractal with X counters). Reproduced by INT-R20 (R20_STRICT=1 r18-06: 2 failed). The parse is unowned (R18-06 archived): fix assigned to R20-10 as a new report; the gate must be gone before the round's PR.
 - 17:50Z GitHub engine green on 03e18cf9 (v383 + R20-01/04/09/05/03/02, all 4 shards). R20-03 archived (R20-02 kept for its Tea follow-up). Pushing batch 5 (R20-05 follow-up + R20-10, tests only: sweep / fingerprint keep batch 4's).
 - 17:42Z R20-02 follow-up 898c4678 (engine green; tests only): Tea, Earl Grey, Hot Remote s0 / s1 ('0:mode' / '1:mode'). Merged; r20-02 98 pass, matrix-check --strict 7 cards 0 warnings. R20-10's 83c8ee05 is only a merge of merge-r20 into its branch (no new test change): not merged separately; R20-10 is now on the Sequence Engine fix.
+- 17:58Z GitHub engine green on 6ee5935e (batch 5: + R20-05 follow-up + R20-10 tests, all 4 shards). R20-05 archived. Pushing batch 6 (R20-02 Tea follow-up, tests only).
