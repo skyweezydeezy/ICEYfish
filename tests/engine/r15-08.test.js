@@ -158,7 +158,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   const dis = (mine, what, ok, extra) => sw('Dispatch', mine, ['Serra Angel', 'Llanowar Elves'], what, ok, extra);
   await card('Dispatch', dis(['Sol Ring', 'Memnite', 'Wurmcoil Engine'], 'metalcraft: the creature it taps is the one exiled (Serra Angel exiled, Llanowar Elves not tapped, not exiled)', t => foeEx(t, 'Serra Angel') === 1 && foeEx(t, 'Llanowar Elves') === 0 && !anyTapped(t), { asks: 'target/tapOne', podAsks: 'target/tapOne' }), /target\/tapOne/);
   goldfish('Dispatch', ['Dispatch', 'Sol Ring', 'Memnite']);
-  practice('Dispatch', g => { lands(g, 2, 'Plains'); const i = hand(g, 'Dispatch'); G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice('Dispatch', g => { lands(g, 2, 'Plains'); const i = hand(g, 'Dispatch'); const l0 = g.life; G.castCard(g, i); const gy = g.graveyard.some(x => x.card.name === 'Dispatch'); return [gy && g.hand.length === 0 && g.life === l0 && g.battlefield.filter(q => q.asLand).length === 2, 'cast with no opponent: Dispatch is in the graveyard, the hand is empty, my two Plains stay in play and my life is unchanged (nothing of mine is tapped down or exiled by mistake)', 'gy ' + g.graveyard.map(x => x.card.name) + ' hand ' + g.hand.length + ' exile ' + g.exile.length + ' life ' + g.life]; });
   T('Dispatch: no metalcraft (two artifacts): the creature is tapped, not exiled', () => {
     const c0 = dis(['Sol Ring', 'Memnite'], '', () => true), t = mkT(c0, 1); go(t, c0, false);
     check('Dispatch no metalcraft: Serra Angel is tapped and still on the battlefield, nothing exiled', foeEx(t, 'Serra Angel') === 0 && t.foes[0].battlefield.some(q => q.card.name === 'Serra Angel' && q.tapped), board(t.foes[0]) + ' ' + t.foes[0].exile.length);
@@ -225,7 +225,7 @@ const cov = (n, st) => { const r = (by(n).a.coverage || []).filter(x => !/^(ward
   await remChk('Comet Storm (seat 0 casts, X=5, second legal choice)', Object.assign({}, comet, { ans: cAns }), /0:target\/cometStorm/);
   await remB('Comet Storm', comet, /1:target\/cometStorm/, cAns);
   goldfish('Comet Storm', ['Comet Storm', 'Mountain', 'Mountain']);
-  practice('Comet Storm', g => { lands(g, 6, 'Mountain'); const i = hand(g, 'Comet Storm'); i.extraX = 4; G.castCard(g, i); return [true, 'cast with no opponent: no crash, no hang', '']; });
+  practice('Comet Storm', g => { lands(g, 8, 'Mountain'); const i = hand(g, 'Comet Storm'); i.extraX = 4; const l0 = g.life; G.castCard(g, i); const gy = g.graveyard.some(x => x.card.name === 'Comet Storm'); return [gy && g.hand.length === 0 && g.life === l0 && !g.battlefield.some(q => q.card.name === 'Comet Storm'), 'cast with no opponent: Comet Storm is in the graveyard, the hand is empty and my life is unchanged (it does not hit its own caster)', 'gy ' + g.graveyard.map(x => x.card.name) + ' hand ' + g.hand.length + ' life ' + g.life]; });
   T('Comet Storm: a seated person picks only the Llanowar Elves', () => {
     const t = mkT(comet, 1); const qs = go(t, Object.assign({}, comet, { answer: q => q.what === 'cometStorm' ? [q.options.findIndex(o => o.card.name === 'Llanowar Elves')] : (q.kind === 'resolve' || q.kind === 'counter') ? 'none' : 'auto' }), true);
     check('Comet Storm Duel seated: picking only Llanowar Elves: Elves dies, Serra Angel and Wurmcoil Engine live, the face takes damage', gyN(t, 'Llanowar Elves') === 1 && gyN(t, 'Serra Angel') === 0 && t.foes[0].life < 40, t.foes[0].life + ' ' + qk(qs));
