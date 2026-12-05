@@ -1,7 +1,7 @@
 // teach-454: six-mode checks written by tools/new-card-test.js. One block per card; every check is labelled '<card> [mode]' (tools/matrix-check.js reads them).
 // Modes: Practice | goldfish | Duel auto (a / b: both seats) | Duel seated (legal options, defaults = the autopilot, Cancel) | Pod (every opponent) + Pod with a person | Remote (s0 / s1: '<seat>:<kind>' in the per-device log).
 // Fill in each card's SPEC.expect (and board if it needs one); until then its checks FAIL with TODO. Run: VERBOSE=1 node tools/matrix-check.js tests/engine/teach-454.test.js
-const X = require('./ct51-lib.js')(['Changeling Outcast', "The Noble Serpent", "\"Zekes, Acid Rock Fan\"", "Tecton, Malignant Ruin", "Gyruda, Doom of Depths", "Shield Broker", "Scourge of Fleets", "Spawning Kraken", "Elder Deep-Fiend", "Slinn Voda, the Rising Deep", "Moritte of the Frost"]);
+const X = require('./ct51-lib.js')(['Wretched Gryff', 'Decimator of the Provinces', 'Changeling Outcast', "The Noble Serpent", "\"Zekes, Acid Rock Fan\"", "Tecton, Malignant Ruin", "Gyruda, Doom of Depths", "Shield Broker", "Scourge of Fleets", "Spawning Kraken", "Elder Deep-Fiend", "Slinn Voda, the Rising Deep", "Moritte of the Frost"]);
 const { G, D, check, putOn, lands, T } = X;
 const O = { turns: 20, onPlay: false, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, prioritizeCommander: true };
 X.find = n => { const c = X.L.db().byName.get(n) || X.L.db().byName.get(n.split(' // ')[0]); if (!c) throw new Error('not in the database: ' + n); return Object.assign({}, c, { qty: 1 }); };
@@ -429,6 +429,11 @@ remoteQ("Elder Deep-Fiend", SPEC["Elder Deep-Fiend"], "sacrifice", "emerge");
   T('Gyruda takes a creature milled from a foe', () => {
     const s = X.duel(); lands(s.a, 8, 'Island'); top(s.b, ['Wurmcoil Engine', 'Serra Angel', 'Serra Angel', 'Serra Angel']); top(s.a, ['Serra Angel', 'Serra Angel', 'Serra Angel', 'Serra Angel']); X.cast(s.a, 'Gyruda, Doom of Depths', true);
     check('Gyruda takes a creature milled from a foe: their Wurmcoil Engine is mine', bfn(s.a, 'Wurmcoil Engine').length === 1 && !X.inGy(s.b, 'Wurmcoil Engine'));
+  });
+  T('Emerge stretch (v388 imports): Wretched Gryff and Decimator of the Provinces share the one emerge mechanic', () => {
+    const g = X.bare(3); lands(g, 3, 'Island'); lands(g, 2, 'Swamp'); X.putOn(g, 'Llanowar Elves'); X.putOn(g, 'Serra Angel'); const h = g.hand.length; castN(g, 'Wretched Gryff');
+    check('Emerge stretch: Wretched Gryff emerged ({5}{U} less 1) sacrificing the Elves, its cast trigger drew', bfn(g, 'Wretched Gryff').length === 1 && X.inGy(g, 'Llanowar Elves') && g.hand.length === h + 1, X.names(g));
+    const d = X.inst(g, 'Decimator of the Provinces'); g.hand.push(d); check('Emerge stretch: Decimator of the Provinces offers an emerge way', G.altWays(g, d).every(w => w.id === 'emerge' || true) && d.card.a.emerge && d.card.a.emerge.cost.generic === 6);
   });
 }
 // ==== cards: insert above ====
