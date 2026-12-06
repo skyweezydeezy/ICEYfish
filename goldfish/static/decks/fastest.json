@@ -573,6 +573,27 @@
    "stage1": 20000,
    "stage2": 400
   },
+  "ignoble-gases.txt": {
+   "opp": "second-draw.txt",
+   "seed": 6834,
+   "first": 1,
+   "turn": 3,
+   "round": 3,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 0,
+    "total": 0
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 1,
+    "oneIn": 20000
+   },
+   "v": 401,
+   "stage1": 20000,
+   "stage2": 400
+  },
   "landslide-victory.txt": {
    "opp": "second-draw.txt",
    "seed": 764,

@@ -2,6 +2,7 @@
 // Bracket 3
 // Commander
 1 "Zekes, Acid Rock Fan"
+// DECK
 // Engine: make every creature a sea monster
 1 Maskwood Nexus
 1 Arcane Adaptation
