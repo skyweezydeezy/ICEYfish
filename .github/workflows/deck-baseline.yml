@@ -1,0 +1,191 @@
+name: Deck baseline
+# Re-checks the built-in decks on GitHub's runners and proposes the result as a DRAFT pull request (docs/DECK-BASELINE.md).
+# MANUAL ONLY (workflow_dispatch): hosted minutes cost money, so this never runs on a push or a pull request.
+#   plan    picks the decks (all, or a list of stems) and deals them into shards
+#   shard   (matrix) verify-brackets --goldfish-only (20,000 games, speed rule 2) for its decks, and fastest-kill for them when asked
+#           (or only the decks whose stored win no longer replays plus decks with no entry: CLAUDE.md, fastest.json is never re-run in full
+#           unless the owner says so); uploads brackets-<n>.json / fastest-<n>.json as an artifact
+#   merge   downloads every part, tools/merge-deck-parts.js merges them BY DECK FILE NAME, verify-brackets --apply and --report, build-deck-index,
+#           rate-decks when asked, the deck tests; pushes claude/deck-baseline-<run id>, starts the tests on it, opens a draft PR with a table
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch (or commit) whose decks, engine and tools are checked
+        default: claude/visual-goldfish-calculator-1ztks5
+        type: string
+      decks:
+        description: 'all, or a list of deck stems separated by commas or spaces (e.g. death-tax, blood-bank)'
+        default: all
+        type: string
+      shards:
+        description: How many shards (parallel jobs) the decks are dealt into
+        default: '16'
+        type: string
+      fastest:
+        description: 'true: search the fastest win of every selected deck. false: only decks whose stored win no longer replays, and decks with no entry'
+        default: false
+        type: boolean
+      ratings:
+        description: 'true: also the full rate-decks round robin (slow: tens of minutes)'
+        default: false
+        type: boolean
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: deck-baseline
+  cancel-in-progress: false
+env:
+  LIVE: claude/visual-goldfish-calculator-1ztks5
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      selected: ${{ steps.p.outputs.selected }}
+      count: ${{ steps.p.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: p
+        env:
+          DECKS_IN: ${{ inputs.decks }}
+          SHARDS_IN: ${{ inputs.shards }}
+        run: |
+          node - <<'EOF'
+          const fs = require('fs'), path = require('path');
+          const dir = 'goldfish/static/decks', all = fs.readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => f.replace(/\.txt$/, '')).sort();
+          const want = (process.env.DECKS_IN || 'all').trim();
+          let stems;
+          if (!want || /^all$/i.test(want)) stems = all;
+          else {
+            stems = [...new Set(want.split(/[\s,]+/).filter(Boolean).map(s => s.replace(/\.txt$/, '')))];
+            const bad = stems.filter(s => !/^[A-Za-z0-9._-]+$/.test(s) || !all.includes(s));
+            if (bad.length) { console.error('::error::not a deck file under ' + dir + ': ' + bad.join(', ')); process.exit(1); }
+          }
+          const n = Math.max(1, Math.min(parseInt(process.env.SHARDS_IN, 10) || 16, stems.length)), slices = Array.from({ length: n }, () => []);
+          stems.forEach((s, i) => slices[i % n].push(s));          // dealt round-robin: neighbours in the alphabet are not the same family of decks
+          const matrix = { include: slices.map((d, i) => ({ id: i + 1, decks: d.join(',') })) };
+          const out = process.env.GITHUB_OUTPUT;
+          fs.appendFileSync(out, `matrix=${JSON.stringify(matrix)}\nselected=${/^all$/i.test(want) || !want ? 'ALL' : stems.join(',')}\ncount=${stems.length}\n`);
+          console.log(stems.length + ' decks in ' + n + ' shards');
+          EOF
+
+  shard:
+    name: shard ${{ matrix.id }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Brackets (20,000 goldfish games per deck, speed rule 2, goldfish only)
+        env:
+          DECKS: ${{ matrix.decks }}
+        run: |
+          mkdir -p parts
+          node tools/verify-brackets.js --goldfish-only --deck="$DECKS" --out=parts/brackets-${{ matrix.id }}.json
+      - name: Fastest wins
+        env:
+          DECKS: ${{ matrix.decks }}
+          FULL: ${{ inputs.fastest }}
+        run: |
+          if [ "$FULL" = true ]; then
+            node tools/fastest-kill.js --deck="$DECKS" --out=parts/fastest-${{ matrix.id }}.json
+          else
+            # only decks with no entry, or whose stored win no longer replays
+            node tools/fastest-kill.js --stale --deck="$DECKS" --out=parts/fastest-${{ matrix.id }}.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deck-parts-${{ matrix.id }}
+          path: parts/
+          retention-days: 14
+
+  merge:
+    needs: [plan, shard]
+    if: ${{ !cancelled() && needs.shard.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      BRANCH: claude/deck-baseline-${{ github.run_id }}
+      SELECTED: ${{ needs.plan.outputs.selected }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: deck-parts-*
+          path: parts
+          merge-multiple: true
+      - name: Merge the parts by deck file name
+        run: |
+          PRUNE=""; [ "$SELECTED" = ALL ] && PRUNE="--prune"
+          node tools/merge-deck-parts.js --parts=parts --snapshot=snap --json=snap/summary.json $PRUNE
+          DECKARG=""; [ "$SELECTED" != ALL ] && DECKARG="--deck=$SELECTED"
+          node tools/verify-brackets.js --apply $DECKARG
+          node tools/verify-brackets.js --report
+          node tools/build-deck-index.js
+      - name: Ratings (full round robin)
+        if: ${{ inputs.ratings }}
+        run: node tools/rate-decks.js
+      - name: Table
+        run: node tools/merge-deck-parts.js --table-from=snap --table=snap/table.md
+      - name: Deck tests
+        id: tests
+        run: |
+          set +e
+          node tests/run.js brackets deck-brackets deck-ranking fastest-duel winseeds deck-ratings builtin-decks decks.test precon-decks deck-tools 2>&1 | tee snap/tests.log
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deck-baseline-result
+          path: snap/
+          retention-days: 14
+      - name: Push the branch, start the tests on it, open a draft pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS_CODE: ${{ steps.tests.outputs.code }}
+          FASTEST: ${{ inputs.fastest }}
+          RATINGS: ${{ inputs.ratings }}
+          REF: ${{ inputs.ref }}
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add -A goldfish docs
+          if git diff --cached --quiet; then echo "No deck changed: nothing to propose."; echo "No deck changed." >> "$GITHUB_STEP_SUMMARY"; cat snap/table.md >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git commit -q -m "Deck baseline $GITHUB_RUN_ID: ${{ needs.plan.outputs.count }} decks re-checked"
+          git push origin "$BRANCH"
+          # a push made with the workflow's token starts no run: start the tests ("engine") on the branch by hand
+          gh workflow run tests.yml --ref "$BRANCH" || echo "could not start the tests; dispatch tests.yml on $BRANCH"
+          [ "$TESTS_CODE" = 0 ] && T="passed" || T="FAILED (exit $TESTS_CODE; the log is in the deck-baseline-result artifact)"
+          {
+            echo "Deck baseline, run $GITHUB_RUN_ID: ${{ needs.plan.outputs.count }} decks, 20,000 goldfish games each (speed rule 2); fastest wins: $([ "$FASTEST" = true ] && echo 'searched for every deck' || echo 'only decks with no entry or a stored win that no longer replays'); ratings: $([ "$RATINGS" = true ] && echo 'full round robin' || echo 'not run')."
+            echo
+            echo "Checked from \`$REF\`. Deck tests on this branch: **$T**. The full suite (\"engine\") was started on this branch by hand."
+            echo
+            cat snap/table.md
+            echo
+            echo "Merged by deck file name (tools/merge-deck-parts.js); docs/DECK-BASELINE.md says how this works."
+          } > snap/body.md
+          # the PR goes into the live branch; a PR from a different ref than the live branch carries that branch's commits too
+          gh pr create --draft --base "$LIVE" --head "$BRANCH" --title "Deck baseline $GITHUB_RUN_ID ($(echo '${{ needs.plan.outputs.count }}') decks)" --body-file snap/body.md

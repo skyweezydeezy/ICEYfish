@@ -2,6 +2,10 @@
 // T-137: finds, for every built-in deck, its fastest real win in a 1v1 Duel against ONE standard opponent, so the Build tab can offer
 // "Fastest win vs <Standard>: turn N · about 1 game in R ▶ Watch". Writes goldfish/static/decks/fastest.json.
 //   node tools/fastest-kill.js [--goldfish=20000] [--seeds=200] [--jobs=4] [--only=death-tax] [--standard=second-draw.txt]
+//   node tools/fastest-kill.js --deck=path/to/new.txt      a deck that is not in decks/index.json yet (a path to a .txt or a stem; several: --deck=a.txt,b.txt, exact); merged into fastest.json
+//   node tools/fastest-kill.js --out=file.json             write there instead of goldfish/static/decks/fastest.json (a scratch run, or one part of a sharded run)
+//   node tools/fastest-kill.js --stale-list                print the decks that need a search (no entry, or the stored win no longer replays), one stem a line, and stop
+//   node tools/fastest-kill.js --stale                     search only those decks (the owner, 2026-12-03: no full re-run unless asked)
 //
 // The standard opponent (STANDARD): a mid-power Bracket 3 deck picked by measurement (see docs/agents/T-137.md): blockers (30+ creatures is
 // not needed, 13+ is enough to block), removal, counterspells (11), and its own goldfish median kill is T8 (it does not win fast). When a deck
@@ -21,11 +25,19 @@
 // A win whose log shows no kill line (damage, poison, a named combo or alternate win) is never kept (KILL_LINE in tools/lib/fastest.js). Per-deck results are saved as they finish in $TMPDIR/isf-fastest (one file per engine version), so an interrupted run carries on.
 const fs = require('fs'), path = require('path'), os = require('os');
 const { Worker, isMainThread, parentPort } = require('worker_threads');
-const F = require('./lib/fastest.js');
-const OUT = path.join(F.DECKS, 'fastest.json');
+const F = require('./lib/fastest.js'), DF = require('./lib/deck-files.js');
+const STORED = path.join(F.DECKS, 'fastest.json'), outArg = (process.argv.find(x => x.startsWith('--out=')) || '').slice(6), OUT = outArg ? path.resolve(outArg) : STORED;
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const GF = +arg('goldfish', 20000), SEEDS = +arg('seeds', 200), JOBS = +arg('jobs', os.cpus().length), ONLY = arg('only', ''), STANDARD = arg('standard', 'second-draw.txt'), FALLBACK = 'dead-ringers.txt', CAP = 7;
+const GF = +arg('goldfish', 20000), SEEDS = +arg('seeds', 200), JOBS = +arg('jobs', os.cpus().length), ONLY = arg('only', ''), DECK = arg('deck', ''), STALE = process.argv.includes('--stale') || process.argv.includes('--stale-list'), STANDARD = arg('standard', 'second-draw.txt'), FALLBACK = 'dead-ringers.txt', CAP = 7;
 
+// Which decks to build: all (null), or for a --deck/--only run only those plus the standard opponent and its fallback (the load is most of a small run)
+function wanted() {
+  if (!DF.hasSelection({ deck: DECK, only: ONLY })) return null;
+  const SEL = DF.selector({ deck: DECK, only: ONLY }), idx = JSON.parse(fs.readFileSync(path.join(F.DECKS, 'index.json'), 'utf8')).decks;
+  const stored = STALE && fs.existsSync(STORED) ? JSON.parse(fs.readFileSync(STORED, 'utf8')).decks : {}, opps = new Set([STANDARD, FALLBACK]);          // --stale replays a stored win against its stored opponent
+  const list = DF.withExtras(F.DECKS, idx, { deck: DECK, only: ONLY }).filter(d => SEL(d.file)); list.forEach(d => { if (stored[d.file] && stored[d.file].opp) opps.add(stored[d.file].opp); });
+  return DF.withExtras(F.DECKS, idx, { deck: DECK, only: ONLY }).filter(d => SEL(d.file) || opps.has(d.file)).map(d => DF.stemOf(d.file));
+}
 function search(L, i) {
   const A = L.decks[i], std = L.decks.find(d => d.file === (A.file === STANDARD ? FALLBACK : STANDARD));
   // stage 1
@@ -49,20 +61,29 @@ function search(L, i) {
 }
 
 if (!isMainThread) {
-  const L = F.loadDecks();
+  const L = F.loadDecks(wanted(), { deck: DECK, only: ONLY });
   parentPort.on('message', i => parentPort.postMessage(search(L, i)));
   return;
 }
 const main = async () => {
-  const L = F.loadDecks(), v = F.version(), todo = L.decks.map((d, i) => i).filter(i => !ONLY || L.decks[i].file.includes(ONLY));
+  const L = F.loadDecks(wanted(), { deck: DECK, only: ONLY }), v = F.version(), SEL = DF.selector({ deck: DECK, only: ONLY }), PARTIAL = STALE || DF.hasSelection({ deck: DECK, only: ONLY });
+  let todo = L.decks.map((d, i) => i).filter(i => SEL(L.decks[i].file));
+  if (STALE) {          // a deck with no stored entry, or whose stored win no longer replays (same checks as tests/engine/fastest-duel.test.js)
+    const stored = fs.existsSync(STORED) ? JSON.parse(fs.readFileSync(STORED, 'utf8')).decks : {}, by = new Map(L.decks.map(d => [d.file, d]));
+    todo = todo.filter(i => { const f = L.decks[i].file, e = stored[f]; if (!e) return true; if (e.none) return false; const B = by.get(e.opp); if (!B) return true;
+      try { const r = F.playDuel(L.decks[i], B, e.seed, e.first); return !(r.winner === 0 && r.visible && r.turn === e.turn); } catch (err) { return true; } });
+    if (process.argv.includes('--stale-list')) { todo.forEach(i => console.log(DF.stemOf(L.decks[i].file))); return; }
+    console.log(`${todo.length} decks to search: ${todo.map(i => DF.stemOf(L.decks[i].file)).join(', ') || '(none)'}`);
+  }
   const old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { decks: {} };
-  const out = ONLY ? Object.assign({}, old.decks) : {}, t0 = Date.now(); let done = 0;
+  const out = PARTIAL ? Object.assign({}, old.decks) : {}, t0 = Date.now(); let done = 0;
   const CK = path.join(process.env.ISF_CKPT_DIR || path.join(os.tmpdir(), 'isf-fastest'), `v${v}-g${GF}-s${SEEDS}-${STANDARD}-visible.jsonl`); fs.mkdirSync(path.dirname(CK), { recursive: true });
   const saved = new Map(); if (fs.existsSync(CK)) for (const l of fs.readFileSync(CK, 'utf8').split('\n')) if (l.trim()) { const r = JSON.parse(l); saved.set(r.file, r); }
   const take = r => {
     out[r.file] = r.best ? Object.assign({}, r.best, { v, stage1: GF, stage2: r.games }) : { none: true, v, stage1: GF, stage2: r.games };
     done++; console.log(`${done}/${todo.length} ${r.file}: ` + (r.best ? `turn ${r.best.turn}${r.best.rarity.oneIn ? ' (1 in ' + r.best.rarity.oneIn + ')' : ''}, opponent fought back ${r.best.interaction.total}x (${r.wins} wins in ${r.games} Duels, ${r.hidden} wins skipped: no kill line in the log)` : `no win in ${r.games} Duels`) + (r.errors ? `, ${r.errors} errors` : ''));
   };
+  if (STALE && !todo.length && !outArg) return;          // nothing stale: fastest.json stays as it is
   const next = todo.filter(i => !saved.has(L.decks[i].file)); todo.filter(i => saved.has(L.decks[i].file)).forEach(i => take(saved.get(L.decks[i].file)));
   if (next.length) await new Promise(res => {
     const n = Math.min(JOBS, next.length);
