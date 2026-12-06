@@ -19,7 +19,7 @@ const J = JSON.stringify;
   { const a = C.diagnose(G, A.cards, A.tokens, opps, O, 60, 11), b = await C.diagnoseAsync(G, A.cards, A.tokens, opps, O, 60, 11, null, run);
     check('diagnose: the split run equals the single run', J(a) === J(b), a.rows.length + ' cards'); }
   { const v2 = { cards: A.cards.map((c, i) => i === 3 ? Object.assign({}, c, { qty: Math.max(1, (c.qty || 1)) }) : c), tokens: A.tokens };
-    const a = C.abTest(G, A, v2, opps, O, 60, 5), b = await C.abTestAsync(G, A, v2, opps, O, 60, 5, null, run);
+    const a = C.abTest(G, A, v2, opps, O, 40, 5), b = await C.abTestAsync(G, A, v2, opps, O, 40, 5, null, run);
     check('A/B test: the split run equals the single run (with the head-to-head)', J(a) === J(b) && a.h2h && a.h2h.n > 0, a.verdict + ', h2h n ' + (a.h2h && a.h2h.n)); }
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

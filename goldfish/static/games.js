@@ -70,6 +70,7 @@
     try { const pod = G.playPod([a.deck, b.deck], optsList, seed >>> 0, [a.name, b.name], first); return pod.match.winner == null ? null : pod.match.winner; } catch (e) { console.error(e); return null; }
   }
   const rnd = () => (Math.random() * 0x7fffffff) >>> 0;
+  const runId = () => Date.now().toString(36) + '-' + rnd().toString(36);          // each Ladder run and Tournament has its own id: a result or a simulated match of an abandoned one is dropped
 
   // a game of yours on the 1v1 table; back: the button on the game-over panel; done(result): 'win' | 'loss' | 'draw'
   function playMine(file, seat, back, done) {
@@ -98,7 +99,7 @@
         <div class="pz-score"><span>Your deck <b>${esc(me)}</b></span><span>Best run <b>${best ? 'rung ' + best : '—'}</b></span></div>
         <ol class="mg-rungs">${rungsOf(list).map((b, i) => `<li class="mg-rung"><span class="mg-no">${i + 1}</span><span class="mg-nm">${esc(short(b.name))}</span>${brChip(b)}${ratingChip(b)}</li>`).join('')}</ol>
         <div class="row wrap">${seatSel('mg-l-seat')}<button type="button" class="primary mg-l-start">Start the climb</button></div></div>`;
-      el.querySelector('.mg-l-start').onclick = () => { store.set('isf_ladder', { deck: myCommanders(), rungs: rungsOf(list).map(b => b.file), at: 0, lives: LIVES, log: [], seat: el.querySelector('.mg-l-seat').value }); renderLadder(); };
+      el.querySelector('.mg-l-start').onclick = () => { store.set('isf_ladder', { id: runId(), deck: myCommanders(), rungs: rungsOf(list).map(b => b.file), at: 0, lives: LIVES, log: [], seat: el.querySelector('.mg-l-seat').value }); renderLadder(); };
       return;
     }
     const byFile = new Map(list.map(b => [b.file, b])), rungs = L.rungs.map(f => byFile.get(f) || { file: f, name: f, rating: '—', record: { wins: 0, losses: 0, draws: 0, games: 0 } });
@@ -120,12 +121,12 @@
     const play = el.querySelector('.mg-l-play');
     if (play) play.onclick = () => {
       L.seat = seat.value; store.set('isf_ladder', L);
-      const rung = L.at, file = L.rungs[rung];
-      playMine(file, L.seat, 'Back to the Ladder', r => ladderResult(rung, file, r)).catch(e => { L.note = 'Could not start: ' + (e.message || e); store.set('isf_ladder', L); renderLadder(); });
+      const rung = L.at, file = L.rungs[rung], id = L.id;
+      playMine(file, L.seat, 'Back to the Ladder', r => ladderResult(id, rung, file, r)).catch(e => { L.note = 'Could not start: ' + (e.message || e); store.set('isf_ladder', L); renderLadder(); });
     };
   }
-  function ladderResult(rung, file, r) {
-    const L = store.get('isf_ladder'); if (!L || L.at !== rung || L.rungs[rung] !== file || L.lives <= 0) return;
+  function ladderResult(id, rung, file, r) {
+    const L = store.get('isf_ladder'); if (!L || L.id !== id || L.at !== rung || L.rungs[rung] !== file || L.lives <= 0) return;
     L.log.push({ rung, r }); L.note = '';
     if (r === 'win') L.at++;
     else if (r === 'loss') L.lives--;
@@ -152,7 +153,7 @@
       .sort((a, b) => b.rating - a.rating || (a.you ? -1 : 1));
     const order = seedOrder(size), first = [];
     for (let i = 0; i < size; i += 2) first.push({ a: order[i] - 1, b: order[i + 1] - 1, wa: 0, wb: 0, games: [], winner: null });
-    return { deck: myCommanders(), size, bestOf, field, seat, entrants, rounds: [first], round: 0 };
+    return { id: runId(), deck: myCommanders(), size, bestOf, field, seat, entrants, rounds: [first], round: 0 };
   }
   const youIdx = T => T.entrants.findIndex(e => e.you);
   const myMatch = T => (T.rounds[T.round] || []).find(m => m.winner == null && (m.a === youIdx(T) || m.b === youIdx(T)));
@@ -167,11 +168,13 @@
   let simming = false;
   // play every match of the round that is between two built-in decks, game by game (a game with no winner is played again, up to 5 tries;
   // then the higher seed goes through, as a tiebreak), and show the progress
+  const current = T => { const c = store.get('isf_cup'); return !!c && c.id === T.id; };          // the tournament being simulated is still the one saved (not given up, not replaced)
   async function simRound(T, say) {
     const r = T.rounds[T.round], todo = r.filter(m => m.winner == null && !T.entrants[m.a].you && !T.entrants[m.b].you);
     let n = 0;
     for (const m of todo) {
       const A1 = T.entrants[m.a], B1 = T.entrants[m.b];
+      if (!current(T)) return false;
       say(`${roundName(T.size, T.round)}: ${A1.name} vs ${B1.name} (${++n} of ${todo.length})…`);
       let draws = 0;
       while (m.winner == null) {
@@ -179,21 +182,24 @@
         if (w == null) { m.games.push('d'); if (++draws >= 5) { m.winner = Math.min(m.a, m.b); m.tiebreak = true; } }
         else score(T, m, w === 0 ? m.a : m.b);
         await sleep(0);
+        if (!current(T)) return false;
       }
       store.set('isf_cup', T);
     }
+    return true;
   }
   async function advance(T, say) {          // simulate what is left of the round; if you are out, the whole bracket to the end
     if (simming) return; simming = true;
     try {
       for (;;) {
-        await simRound(T, say);
+        if (!(await simRound(T, say))) return false;
         if (myMatch(T)) break;
         if (!nextRound(T)) break;
         store.set('isf_cup', T);
-        if (myMatch(T)) { await simRound(T, say); break; }
+        if (myMatch(T)) { if (!(await simRound(T, say))) return false; break; }
       }
-    } finally { simming = false; store.set('isf_cup', T); }
+      return true;
+    } finally { simming = false; }
   }
   const nameOf = (T, i) => (T.entrants[i] || {}).name || '—';
   function matchHtml(T, m) {
@@ -234,19 +240,21 @@
     const sim = el.querySelector('.mg-c-sim');
     if (sim) sim.onclick = async () => {
       sim.disabled = true;
-      try { if (!mine) { await advance(T, say); if (!myMatch(T) && champion(T) == null) { while (nextRound(T)) await simRound(T, say); } } else await simRound(T, say); }
+      let ok;
+      try { ok = mine ? await simRound(T, say) : await advance(T, say); }
       catch (e) { say('Could not play the matches: ' + (e.message || e)); return; }
+      if (!ok || !current(T)) return;          // given up or replaced while the matches were played: nothing of it is kept
       store.set('isf_cup', T); renderCup();
     };
     const play = el.querySelector('.mg-c-play');
     if (play) play.onclick = () => {
       T.seat = seat.value; store.set('isf_cup', T);
-      const rIdx = T.round, mIdx = T.rounds[rIdx].indexOf(mine), file = T.entrants[opp].file;
-      playMine(file, T.seat, 'Back to the Tournament', r => cupResult(rIdx, mIdx, r)).catch(e => say('Could not start: ' + (e.message || e)));
+      const rIdx = T.round, mIdx = T.rounds[rIdx].indexOf(mine), file = T.entrants[opp].file, id = T.id;
+      playMine(file, T.seat, 'Back to the Tournament', r => cupResult(id, rIdx, mIdx, r)).catch(e => say('Could not start: ' + (e.message || e)));
     };
   }
-  function cupResult(rIdx, mIdx, r) {
-    const T = store.get('isf_cup'); if (!T || !T.rounds[rIdx]) return;
+  function cupResult(id, rIdx, mIdx, r) {
+    const T = store.get('isf_cup'); if (!T || T.id !== id || !T.rounds[rIdx]) return;
     const m = T.rounds[rIdx][mIdx], y = youIdx(T); if (!m || m.winner != null || (m.a !== y && m.b !== y)) return;
     if (r === 'draw') m.games.push('d');          // no winner: the game does not count, the match goes on
     else score(T, m, r === 'win' ? y : m.a === y ? m.b : m.a);

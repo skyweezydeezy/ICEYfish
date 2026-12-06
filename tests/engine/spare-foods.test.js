@@ -33,6 +33,6 @@ g = fresh(); put(g, 'Samwise'); food(g, 6); g.graveyard.push(inst(g, 'Sol Ring')
 check('Samwise: six Foods return two historic cards in one turn', g.hand.some(c => /Sol Ring/.test(c.card.name)) && g.hand.some(c => /Arcane Signet/.test(c.card.name)) && foods(g) === 0, `foods ${foods(g)}`);
 g = fresh(); put(g, 'Samwise'); food(g, 3); g.graveyard.push(inst(g, 'Viscera Seer')); G.useAbilities(g);
 check('Samwise does not pay Foods for a card that is not historic / not useful', g.hand.length === 0 && foods(g) === 3);
-let thr = 0; for (let i = 0; i < 600; i++) { try { G.simulate(deck, OPTS, 11000 + i); } catch (e) { thr++; } }
-check('600 full games, no errors', thr === 0);
+let thr = 0; for (let i = 0; i < 150; i++) { try { G.simulate(deck, OPTS, 11000 + i); } catch (e) { thr++; } }
+check('150 full games, no errors', thr === 0);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

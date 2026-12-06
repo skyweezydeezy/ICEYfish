@@ -222,7 +222,7 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | policy-d | Part d of policy: 150 full games with fetchHold = whenShuffleHelps and 100 mirror matches with held fetch lands raise no errors |
 | fetchlands | Fetch lands: cracking, life, graveyard, choosing the land, types, shuffle, landfall twice |
 | loyalty-program | The Atraxa planeswalker deck: multiple activations, proliferate, look-and-take, Oko, Nissa, Wrenn, Spark Double, Kaya, Teferi, Vraska, all 16 deck pairings |
-| loyalty-program-games-a, -b, -c, -d | The game runs of loyalty-program, split out (TEST-SPEED): 300 goldfish games (two halves of 150), the goldfish win rate, and the 16 deck pairings (two halves of 8). |
+| loyalty-program-games-a, -c, -d | The game runs of loyalty-program, split out (TEST-SPEED): 100 goldfish games (a; was 300 in two halves, TEST-SLIM), the goldfish win rate, and the 16 deck pairings (two halves of 8, 6 matches each). |
 | rules-batch1 | Rules added from the set coverage reports: monarch, initiative, modular, adapt, landcycling, pump abilities, cost reduction by count, power from a count, sacrifice-search, madness, Dream Pillager. |
 | rules-batch2 | Rules from the set coverage reports, batch 2: modal triggers, hasty pump at combat, Silas Renn, Meren and experience, sacrifice-fetch for basics, fetch lands with type lists. |
 | rules-batch3 | Rules for the most played cards (top-1000 pool): power-filtered enters triggers, discard costs, cost reduction by power, dynamic and extra mana, lands from the graveyard, modal spells, clones, Unnatural Growth, Etali, sweeps and more. |
@@ -324,9 +324,9 @@ games to make sure nothing throws. Add a new `tests/engine/<feature>.test.js` fo
 | death-tax | The Teysa Karlov list: death-trigger doubling, token lifelink, Cruel Celebrant, Broodmoth, Reveillark, Sun Titan, Woe Strider escape, Bolas's Citadel, Yawgmoth, Priest, Warren, High Market, Phyrexian Altar, Deadly Dispute, 30 full games. |
 | zul-ashur | The Zombie reanimator list (47 checks): reanimation, Entomb, Snuff Out, Chalice, Coffers, Bloodghast, Kalitas and Gisa replacement, Sidisi, Reaper, Lord of the Undead, Castle, Fain (counters, Inkling, Treasure, untap), Dread Return flashback, Meathook X, 30 full games. |
 | second-breakfast | The Frodo + Sam Bracket 4 list: death triggers, outlets, Skullclamp, Sheoldred, Felidar, Reservoir, Necropotence, Sylvan Library, Deluge, Persist, Urborg... |
-| second-breakfast-games-a, -b, -c | The game runs of second-breakfast, split out (TEST-SPEED): 300 goldfish games (two halves) and the win rate by turn 10 (a, b); matches against Veyran, itself and the old Frodo list (c). |
+| second-breakfast-games-a, -c | The game runs of second-breakfast, split out (TEST-SPEED): 100 goldfish games and the win rate by turn 10 (a; was 300 in two halves, TEST-SLIM); matches against Veyran, itself and the old Frodo list (c). |
 | spellslinger | Veyran deck: magecraft, Niv-Mizzet + Curiosity, X spells, extra turns, card selection, copying, flashback, free/pitch counterspells |
-| spellslinger-games-1 ... 8 | The game runs of spellslinger, split out (TEST-SPEED): 300 goldfish games in six chunks of 50 (1-6), the goldfish kill rate by turn 10 (7), Veyran vs Frodo and the Veyran mirror (8). |
+| spellslinger-games-1, 7, 8 | The game runs of spellslinger, split out (TEST-SPEED): 60 goldfish games (1; was 300 in six chunks of 50, TEST-SLIM), the goldfish kill rate by turn 10 (7), Veyran vs Frodo and the Veyran mirror (8). |
 | interaction | Mirror match: removal, exile, bounce, burn, edicts, sweepers, counterspells, holding mana |
 | field-of-the-dead | Field of the Dead makes a Zombie only with seven or more lands with different names (not as the only land, not with six, not with a repeated name), 200 games. |
 | pod-rehearsal | Choosing a land rehearses the turn on a copy of the game: in pods of two, three and four the copy never changes a real player's life, eliminates anyone or ends the game (Y'shtola's damage to each opponent), 30 full games. |

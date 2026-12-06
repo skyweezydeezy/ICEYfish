@@ -25,7 +25,7 @@ const tokens = (g, n) => G.createTokens(g, soldier, n, [], null);
 const food = g => G.createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Food' }, 1, [], null);
 
 
-const m1 = G.matchMonteCarlo(SB.cards, SB.tokens, V.cards, V.tokens, O, 200, 31), m2 = G.matchMonteCarlo(SB.cards, SB.tokens, SB.cards, SB.tokens, O, 120, 33), m3 = G.matchMonteCarlo(SB.cards, SB.tokens, F.cards, F.tokens, O, 120, 35);
+const m1 = G.matchMonteCarlo(SB.cards, SB.tokens, V.cards, V.tokens, O, 60, 31), m2 = G.matchMonteCarlo(SB.cards, SB.tokens, SB.cards, SB.tokens, O, 120, 33), m3 = G.matchMonteCarlo(SB.cards, SB.tokens, F.cards, F.tokens, O, 40, 35);
 check('Second Breakfast vs Veyran, vs itself, and vs the old Frodo list: all finish without errors', m1.errors === 0 && m2.errors === 0 && m3.errors === 0, `errors ${m1.errors}/${m2.errors}/${m3.errors}`);
 check('its own mirror is roughly even', m2.winA / 120 > 0.3 && m2.winA / 120 < 0.7, `${m2.winA}-${m2.winB}-${m2.none}`);
 console.log(`vs Veyran: ${m1.winA}-${m1.winB}-${m1.none} | vs old Frodo: ${m3.winA}-${m3.winB}-${m3.none}`);

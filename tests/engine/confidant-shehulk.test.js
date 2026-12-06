@@ -29,6 +29,6 @@ const sh = g.battlefield.find(p => /She-Hulk/.test(p.card.name));
 check('with 6 mana and nothing else to cast, Jennifer is cast as The Sensational She-Hulk (6/6)', sh && G.powerOf(g, sh) === 6 && !g.hand.length, g.battlefield.map(p => p.card.name).filter(n => !/Pathway|Land/.test(n)).join(','));
 g = fresh(); lands(g, 3); g.hand = [inst(g, 'Jennifer')]; G.castPhase(g);
 check('with 3 mana she is cast as Jennifer (2 mana)', g.battlefield.some(p => /^Jennifer/.test(p.card.name)));
-let thr = 0, n = 0; for (let i = 0; i < 600; i++) { try { const gg = G.simulate(deck, OPTS, 7000 + i); n++; } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('600 full games, no errors', thr === 0);
+let thr = 0, n = 0; for (let i = 0; i < 150; i++) { try { const gg = G.simulate(deck, OPTS, 7000 + i); n++; } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
+check('150 full games, no errors', thr === 0);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

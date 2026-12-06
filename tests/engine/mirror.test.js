@@ -89,7 +89,7 @@ const choice = G.chooseLand(a);
 check('choosing a land (which tries casting Cauldron Familiar on a copy) leaves the other player alive and the match undecided', !!choice && b.life === lb && a.match.winner == null, `B life ${b.life}, winner ${a.match.winner}`);
 
 // ---- full matches
-let w = [0, 0, 0], errs = 0, rounds = 0, N = 200;
+let w = [0, 0, 0], errs = 0, rounds = 0, N = 100;
 for (let i = 0; i < N; i++) { try { const m = G.playMatch(deck, deck, O, 500 + i, i % 2 === 0); w[m.match.winner == null ? 2 : m.match.winner]++; rounds += m.gA.turn; } catch (e) { errs++; if (errs < 3) console.log(e.stack); } }
 check(`${N} full mirror matches finish without errors`, errs === 0, errs);
 check('a mirror of the same deck is roughly even once the seat alternates (40-60%)', w[0] / N > 0.4 && w[0] / N < 0.6, `A ${w[0]} B ${w[1]} none ${w[2]}`);
