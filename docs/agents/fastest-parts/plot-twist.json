@@ -1,0 +1,24 @@
+{
+  "key": "plot-twist.txt",
+  "entry": {
+    "opp": "second-draw.txt",
+    "seed": 1087,
+    "first": 1,
+    "turn": 6,
+    "round": 6,
+    "interaction": {
+      "blocks": 1,
+      "counters": 0,
+      "removal": 1,
+      "total": 2
+    },
+    "rarity": {
+      "goldfish": 20000,
+      "atOrBelow": 58,
+      "oneIn": 345
+    },
+    "v": 401,
+    "stage1": 20000,
+    "stage2": 400
+  }
+}

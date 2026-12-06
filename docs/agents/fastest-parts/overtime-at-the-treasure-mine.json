@@ -1,0 +1,24 @@
+{
+  "key": "overtime-at-the-treasure-mine.txt",
+  "entry": {
+    "opp": "second-draw.txt",
+    "seed": 10701,
+    "first": 1,
+    "turn": 5,
+    "round": 5,
+    "interaction": {
+      "blocks": 2,
+      "counters": 0,
+      "removal": 1,
+      "total": 3
+    },
+    "rarity": {
+      "goldfish": 20000,
+      "atOrBelow": 204,
+      "oneIn": 98
+    },
+    "v": 401,
+    "stage1": 20000,
+    "stage2": 400
+  }
+}
