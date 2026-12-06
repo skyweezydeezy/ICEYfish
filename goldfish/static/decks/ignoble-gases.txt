@@ -1,5 +1,6 @@
 // Ignoble Gases (The Noble Serpent)
 // Bracket 4
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 1.7% by T5, 33.7% by T7; fastest T3: 0% by T2, 0% by T3, 0.3% by T4; 5 Game Changers; B4 confirmed
 // COMMANDER
 1 The Noble Serpent
 // DECK

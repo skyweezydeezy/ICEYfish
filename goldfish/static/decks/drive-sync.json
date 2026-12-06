@@ -24,7 +24,9 @@
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.889Z",
    "id": "1ShM_cZ67RqlJNnLNhYbjm0K6MNCJwTmR",
-   "modifiedTime": "2026-12-05T20:40:09.426Z"
+   "modifiedTime": "2026-12-05T20:40:09.426Z",
+   "verified": 4,
+   "verifiedAt": "2026-12-06"
   },
   "Counter Culture [B3] (Rishkar, Peema Renegade).txt": {
    "deck": "counter-culture.txt",
@@ -310,7 +312,9 @@
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.896Z",
    "id": "11aHtVxXYgw-CfvJ9wGbGJsEpQeKCqr49",
-   "modifiedTime": "2026-12-05T20:40:18.247Z"
+   "modifiedTime": "2026-12-05T20:40:18.247Z",
+   "verified": 4,
+   "verifiedAt": "2026-12-06"
   },
   "Winota [B?] (Winota, Joiner of Forces).txt": {
    "deck": "winota.txt",
@@ -452,173 +456,224 @@
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.887Z",
    "id": "11OzoNuxJV15HmrJRG52LyCvvbjH0SL5N",
-   "modifiedTime": "2026-12-05T21:03:00.905Z"
+   "modifiedTime": "2026-12-05T21:03:00.905Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Compound Interest [B3] (Atraxa, Praetors' Voice).txt": {
    "deck": "compound-interest.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.890Z",
    "id": "1Ywn6aYEu0snAmrTeo1kadwZngBYHF2u8",
-   "modifiedTime": "2026-12-05T20:40:10.718Z"
+   "modifiedTime": "2026-12-05T20:40:10.718Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Dead Ringers [B4] (Ratadrabik of Urborg).txt": {
    "deck": "dead-ringers.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.891Z",
    "id": "1qYY2fqiQOlLvN62ujUsP17I29YRP4ECW",
-   "modifiedTime": "2026-12-05T21:02:59.791Z"
+   "modifiedTime": "2026-12-05T21:02:59.791Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Death Tax [B4] (Teysa Karlov).txt": {
    "deck": "death-tax.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.892Z",
    "id": "14abzYes-MpaShZJjTDiZU-V4dg9VF7zE",
-   "modifiedTime": "2026-12-05T20:39:42.122Z"
+   "modifiedTime": "2026-12-05T20:39:42.122Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Deep Cuts [B3] (Zekes, Acid Rock Fan).txt": {
    "deck": "deep-cuts.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.892Z",
    "id": "1Xnl9h--YoeWTMq80K3XKbyZXwgw6SVgz",
-   "modifiedTime": "2026-12-05T19:07:51.423Z"
+   "modifiedTime": "2026-12-05T19:07:51.423Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Double Down [B4] (Veyran).txt": {
    "deck": "double-down.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.893Z",
    "id": "1PLf2EWSXEJ0AGBXzEsjmXOfITiScLgBC",
-   "modifiedTime": "2026-12-05T20:40:13.303Z"
+   "modifiedTime": "2026-12-05T20:40:13.303Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Friendship Is Magic [B3] (Princess Twilight Sparkle).txt": {
    "deck": "friendship-is-magic.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.893Z",
    "id": "1_7ti3nFm_h7KnFbgorTrcvqVffIdQFyC",
-   "modifiedTime": "2026-12-05T20:40:14.439Z"
+   "modifiedTime": "2026-12-05T20:40:14.439Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Gnome Improvement [B4] (Jan Jansen, Chaos Crafter).txt": {
    "deck": "gnome-improvement.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.894Z",
    "id": "1RC9mHD4Sk1d1rV1wc_FeUtLoJc6SXpqS",
-   "modifiedTime": "2026-12-05T20:40:15.647Z"
+   "modifiedTime": "2026-12-05T20:40:15.647Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Hatsune Miku [B3] (Trostani, Selesnya's Voice).txt": {
    "deck": "hatsune-miku.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.895Z",
    "id": "1axo3bw8z95rd0BynH3HiEKKHN5rbawOj",
-   "modifiedTime": "2026-12-05T20:40:16.898Z"
+   "modifiedTime": "2026-12-05T20:40:16.898Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Ignoble Gases [B4] (The Ignoble Serpent).txt": {
    "deck": "ignoble-gases.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.895Z",
    "id": "1lNfOOahKwPHCHOvtrZ2WbTqUGO3M1z6u",
-   "modifiedTime": "2026-12-05T19:08:42.417Z"
+   "modifiedTime": "2026-12-05T19:08:42.417Z",
+   "verified": 4,
+   "verifiedAt": "2026-12-06"
   },
   "Land Shark [B3] (Goramou the Coral-Taken).txt": {
    "deck": "land-shark.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.895Z",
    "id": "1vFzsY2Z9Zx_TWb63A51XfPZ38iNSuB_5",
-   "modifiedTime": "2026-12-05T19:08:28.985Z"
+   "modifiedTime": "2026-12-05T19:08:28.985Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Loyalty Program [B3] (Atraxa, Praetors' Voice).txt": {
    "deck": "loyalty-program.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.896Z",
    "id": "1-JbDIJuf-sW8jDKTeSr1nH5Sbpo-0PkP",
-   "modifiedTime": "2026-12-05T20:40:19.372Z"
+   "modifiedTime": "2026-12-05T20:40:19.372Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Nothing Personal [B4] (Ultima).txt": {
    "deck": "nothing-personal.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.897Z",
    "id": "1uTyzKL8mZ8Hxpi7uJqmhrQCRBxs_w3XP",
-   "modifiedTime": "2026-12-05T20:40:46.038Z"
+   "modifiedTime": "2026-12-05T20:40:46.038Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Overtime at the Treasure Mine [B3] (Magda, Brazen Outlaw).txt": {
    "deck": "overtime-at-the-treasure-mine.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.898Z",
    "id": "186fddN-aQkpo4ClE7cze9gjiJPoc05rp",
-   "modifiedTime": "2026-12-05T20:40:47.251Z"
+   "modifiedTime": "2026-12-05T20:40:47.251Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Plenty of Fish [B4] (Salinae, the Ocean Mother).txt": {
    "deck": "plenty-of-fish.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.898Z",
    "id": "1dGXPK0afUzlb9sYC1mloat-isjoXkH-c",
-   "modifiedTime": "2026-12-05T20:16:10.387Z"
+   "modifiedTime": "2026-12-05T20:16:10.387Z",
+   "verified": 4,
+   "verifiedAt": "2026-12-06"
   },
   "Plot Twist [B3] (Muldrotha, the Gravetide).txt": {
    "deck": "plot-twist.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.899Z",
    "id": "13J3NF5W0URQDXeOrHbiK7OT5Vphb678t",
-   "modifiedTime": "2026-12-05T20:40:48.603Z"
+   "modifiedTime": "2026-12-05T20:40:48.603Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Red Rum Raiders [B3] (Admiral Beckett Brass).txt": {
    "deck": "red-rum-raiders.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.900Z",
    "id": "1wZcGxS-0dJR9urxBfsvjvzaFB6rtdCE_",
-   "modifiedTime": "2026-12-05T20:40:49.874Z"
+   "modifiedTime": "2026-12-05T20:40:49.874Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Second Breakfast [B4] (Frodo & Sam).txt": {
    "deck": "second-breakfast.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.900Z",
    "id": "1YZesCh2iCaUemQhKX0QCOBI6_7BfNrcp",
-   "modifiedTime": "2026-12-05T20:40:51.233Z"
+   "modifiedTime": "2026-12-05T20:40:51.233Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Spectrum of Extinction [B3] (The Prismatic Bridge).txt": {
    "deck": "spectrum-of-extinction.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.901Z",
    "id": "11fs9Yf1nPX6Px6IXc-v69_TD4SzdRKfN",
-   "modifiedTime": "2026-12-05T20:40:52.601Z"
+   "modifiedTime": "2026-12-05T20:40:52.601Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Sunk Cost [B4] (Tecton, Malignant Ruin).txt": {
    "deck": "sunk-cost.txt",
    "bracket": 4,
-   "importedAt": "2026-12-05T20:39:03.901Z"
+   "importedAt": "2026-12-05T20:39:03.901Z",
+   "verified": 4,
+   "verifiedAt": "2026-12-06",
+   "driveFile": false
   },
   "Ulalek Titanstorm [B4] (Ulalek, Fused Atrocity).txt": {
    "deck": "ulalek-titanstorm.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.902Z",
    "id": "1ZjpHf8kgXm2VAKNp2s-eYWOrfJXu0gEN",
-   "modifiedTime": "2026-12-05T20:40:53.743Z"
+   "modifiedTime": "2026-12-05T20:40:53.743Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Value Meal [B4] (The Cabbage Merchant).txt": {
    "deck": "value-meal.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.902Z",
    "id": "1QDoLFBTuSNhnX8fUbj5gr2Zifwj34-uv",
-   "modifiedTime": "2026-12-05T20:40:54.891Z"
+   "modifiedTime": "2026-12-05T20:40:54.891Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Void Where Prohibited [B4] (Omnath, Locus of the Void).txt": {
    "deck": "void-where-prohibited.txt",
    "bracket": 4,
    "importedAt": "2026-12-05T20:39:03.903Z",
    "id": "1ng1VHASZezvGTtq9rR-b2oVNHd5VEySk",
-   "modifiedTime": "2026-12-05T20:40:55.975Z"
+   "modifiedTime": "2026-12-05T20:40:55.975Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Zimone, Infinite Analyst [B3].txt": {
    "deck": "zimone-infinite-analyst.txt",
    "bracket": 3,
    "importedAt": "2026-12-05T20:39:03.904Z",
    "id": "12Q_F6xqMSwmXNZ6ZEfzp5sw7eJwOsJes",
-   "modifiedTime": "2026-12-05T20:40:57.180Z"
+   "modifiedTime": "2026-12-05T20:40:57.180Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   },
   "Blinking Bridge [B3] (Esika, God of the Tree).txt": {
    "deck": "blinking-bridge.txt",
    "bracket": 3,
    "id": "1KgNa9a9GTBQIWDxnDgO3UI2sc2TAc13v",
    "modifiedTime": "2026-12-05T12:39:58.980Z",
-   "importedAt": "2026-12-05T12:39:58.980Z"
+   "importedAt": "2026-12-05T12:39:58.980Z",
+   "verified": 3,
+   "verifiedAt": "2026-12-06"
   }
  },
  "checkedAt": "2026-12-05T20:39:03.904Z"

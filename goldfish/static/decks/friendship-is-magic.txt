@@ -1,5 +1,6 @@
 // Friendship Is Magic (Princess Twilight Sparkle)
 // Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T9, 0% by T5, 14.5% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; B3 confirmed
 // COMMANDER
 1 Princess Twilight Sparkle
 

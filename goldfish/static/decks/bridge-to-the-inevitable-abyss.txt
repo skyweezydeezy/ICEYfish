@@ -1,5 +1,6 @@
 // Bridge to the Inevitable Abyss (Esika, God of the Tree)
 // Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T10, 0% by T5, 6.1% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; B3 confirmed
 // COMMANDER
 1 Esika, God of the Tree (SLD) 1155
 // DECK

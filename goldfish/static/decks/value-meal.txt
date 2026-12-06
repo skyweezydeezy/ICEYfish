@@ -1,5 +1,6 @@
 // Value Meal (The Cabbage Merchant)
-// Bracket 4
+// Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T9, 0.3% by T5, 10.2% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 1 Game Changers; was B4 -> B3: card rules B3, speed B3
 // Variation of a user-supplied Cabbage Merchant list: cost cut, salt cut, luck cut
 
 // COMMANDER

@@ -1,5 +1,6 @@
 // Deep Cuts ("Zekes, Acid Rock Fan")
 // Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T>10, 0% by T5, 0.2% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 2 Game Changers; B3 confirmed
 // Commander
 1 "Zekes, Acid Rock Fan"
 // DECK

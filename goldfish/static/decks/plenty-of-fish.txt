@@ -1,5 +1,6 @@
 // Plenty of Fish (Salinae, the Ocean Mother)
 // Bracket 4
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 0.4% by T5, 20.9% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 5 Game Changers; B4 confirmed
 // Commander
 1 Salinae, the Ocean Mother
 // Deck

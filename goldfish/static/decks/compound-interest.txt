@@ -1,5 +1,6 @@
 // Compound Interest (Atraxa, Praetors' Voice)
 // Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 0.4% by T5, 36.9% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; B3 confirmed
 // COMMANDER
 1 Atraxa, Praetors' Voice (2XM) 353
 // DECK
