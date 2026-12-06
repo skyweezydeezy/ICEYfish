@@ -28,7 +28,8 @@ function checkTable(g, where) {
 }
 function probeLoop(g) { for (const p of g.battlefield) { const a = p.card.a; if (a.chainVeil && !p.tapped) return p; if (a.oneRing) return p; } return null; }          // a loop of the same shape as the engine's ability loops
 const hashes = {};
-for (const x of decks) for (let i = 0; i < 2; i++) { const g = G.newGame(x.deck, O, (11 + i * 7919) >>> 0); G.mulligan(g);
+const GPD = 1;          // seeded goldfish games per deck (was 2: the second seed added no rule to the table list)
+for (const x of decks) for (let i = 0; i < GPD; i++) { const g = G.newGame(x.deck, O, (11 + i * 7919) >>> 0); G.mulligan(g);
   for (let t = 0; t < O.turns; t++) { G.playTurn(g); checkTable(g, x.d.file + ' turn ' + (t + 1)); for (let k = 0; g.extraTurns > 0 && k < 3; k++) { g.extraTurns--; G.playTurn(g); } }
   hashes[x.d.file + '|' + i] = crypto.createHash('sha1').update(state(g)).digest('hex').slice(0, 12); }
 if (child) { console.log(JSON.stringify({ hashes, land: G.inLoop(decks[0].deck.unique.find(c => /^Basic Land/.test(c.type_line || '')) || decks[0].deck.unique[0], probeLoop) })); process.exit(0); }
@@ -42,7 +43,7 @@ for (let j = 0; j < 8; j++) { const A = cmd[j * 5 % cmd.length], B = cmd[(j * 5 
 let podTurns = 0;
 { const four = cmd.slice(0, 4), pod = G.playPod(four.map(x => x.deck), four.map(() => Object.assign({}, O, { turns: 8 })), 9, four.map(x => x.d.name), 0, g => { podTurns++; checkTable(g, 'pod turn ' + podTurns); });
   if (pod.games.some(g => g.U !== pod.games[0].U)) sharedOk = false; }
-check(`every permanent's card is known to its table (${decks.length * 2} goldfish games, 8 matches, a four-player pod; after every turn)`, missing.length === 0 && podTurns >= 8, missing.join(' || ') || undefined);
+check(`every permanent's card is known to its table (${decks.length * GPD} goldfish games, 8 matches, a four-player pod; after every turn)`, missing.length === 0 && podTurns >= 8, missing.join(' || ') || undefined);
 check('players at one table share one list', sharedOk);
 check('a new game starts with a list', !!G.newGame(decks[0].deck, O, 1).U);
 const run = mode => JSON.parse(execFileSync(process.execPath, [__filename, 'child', mode], { encoding: 'utf8', maxBuffer: 1 << 26 }));
@@ -50,7 +51,7 @@ const on = run('skip'), off = run('noskip');
 check('the ability loops skip a basic land (nothing they mention is on it)', on.land === false, on.land);
 check('...and skip nothing when they cannot read their own source', off.land === true, off.land);
 const diff = Object.keys(on.hashes).filter(k => on.hashes[k] !== off.hashes[k]);
-check(`with the skipping switched off, ${Object.keys(on.hashes).length} seeded games play out exactly the same`, diff.length === 0 && Object.keys(on.hashes).length === decks.length * 2, diff.slice(0, 6).join(', ') || undefined);
+check(`with the skipping switched off, ${Object.keys(on.hashes).length} seeded games play out exactly the same`, diff.length === 0 && Object.keys(on.hashes).length === decks.length * GPD, diff.slice(0, 6).join(', ') || undefined);
 check('...and the same as in this process', Object.keys(hashes).every(k => hashes[k] === on.hashes[k]));
 
 console.log(`\n${pass} passed, ${fail} failed`);

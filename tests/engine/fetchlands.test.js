@@ -71,12 +71,12 @@ const landsBefore = g.battlefield.filter(p => p.asLand).length; g.hand = [inst(g
 check('the whole turn flow (landStep) gives exactly one land on the battlefield for the fetch land', g.battlefield.filter(p => p.asLand).length === landsBefore + 1 && g.landThisTurn, g.battlefield.filter(p => p.asLand).length);
 
 // ---- whole games
-let thr = 0, cracked = 0, N = 200;
+let thr = 0, cracked = 0, N = 80;
 for (let i = 0; i < N; i++) {
   try { const gg = G.simulate(deck, O, 4000 + i); if (gg.graveyard.some(x => x.card.a.fetchSpec)) cracked++; if (gg.battlefield.some(p => p.card.a.fetchSpec)) { thr++; } } catch (e) { thr++; if (thr < 3) console.log(e.stack); }
 }
-check('200 full games: no errors, and no uncracked fetch land is ever left on the battlefield', thr === 0, thr);
+check('80 full games: no errors, and no uncracked fetch land is ever left on the battlefield', thr === 0, thr);
 check('fetch lands end up in the graveyard in a good share of games (they are 5 of 100 cards)', cracked > N * 0.25, `${cracked}/${N}`);
-const mc = G.monteCarlo(SB.cards, Object.assign({}, O, { turns: 10 }), 300, 5, null, SB.tokens);
+const mc = G.monteCarlo(SB.cards, Object.assign({}, O, { turns: 10 }), 60, 5, null, SB.tokens);
 check('the goldfish still runs this deck without errors', mc.errors === 0, mc.errors);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

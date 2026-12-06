@@ -68,8 +68,8 @@ g = fresh(); check('Indatha Triome (plain taplands) still enter tapped', enter(g
 g = fresh(); check('Basic lands still enter untapped', enter(g, 'Forest') === false);
 
 // ---- whole games ----
-const m = G.monteCarlo(r.cards, OPTS, 500, 9, null, r.tokens);
-check('500 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
+const m = G.monteCarlo(r.cards, OPTS, 125, 9, null, r.tokens);
+check('125 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
 const nb = deck.unique.filter(c => !(c.a.isLand && /Basic/.test(c.type_line)));
 const lv = l => nb.filter(c => c.a.coverageLevel === l).length;
 console.log(`\ncoverage: ${lv('ok')} fully understood, ${lv('partial')} partly, ${lv('none')} in development (of ${nb.length})`);

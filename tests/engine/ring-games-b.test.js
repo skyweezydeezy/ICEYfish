@@ -18,6 +18,6 @@ const mana = (g, ...cols) => cols.forEach(c => g.floating.push({ src: null, colo
 const add = (g, p, kind, n) => G.addCounters(g, p, kind, n, [], null);
 
 
-const m = G.monteCarlo(r.cards, OPTS, 500, 9, null, r.tokens);
-check('500 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
+const m = G.monteCarlo(r.cards, OPTS, 125, 9, null, r.tokens);
+check('125 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

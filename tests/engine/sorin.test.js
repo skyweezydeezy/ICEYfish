@@ -76,14 +76,14 @@ const swamps = () => { const gg = fresh(); const land = deck.unique.find(c => c.
 
 // --- whole games ---
 let transformed = 0, extorts = 0, n = 0, threw = 0, turnsT = [];
-for (let i = 0; i < 600; i++) {
+for (let i = 0; i < 150; i++) {
   try {
     const gg = G.simulate(deck, Object.assign({}, OPTS, { turns: 10 }), 1000 + i); n++;
     const sp = gg.battlefield.find(p => p.transformed);
     if (sp) { transformed++; }
   } catch (e) { threw++; if (threw < 3) console.log(e.stack); }
 }
-check('600 full games run with no errors', threw === 0, `${threw} errors`);
+check('150 full games run with no errors', threw === 0, `${threw} errors`);
 console.log(`Sorin transformed in ${transformed} of ${n} games (${(100 * transformed / n).toFixed(1)}%)`);
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

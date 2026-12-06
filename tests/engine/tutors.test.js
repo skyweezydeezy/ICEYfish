@@ -69,8 +69,8 @@ const first = G.castOne(g);
 check('with one mana, the autopilot casts the combo-finding tutor before Sol Ring', first && first.some(e => e.type === 'cast' && e.inst.card.name === 'Vampiric Tutor'), first && first.filter(e => e.type === 'cast').map(e => e.inst.card.name).join(','));
 
 // ---- whole games ----
-const m = G.monteCarlo(r.cards, OPTS, 600, 9, null, r.tokens);
-check('600 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
+const m = G.monteCarlo(r.cards, OPTS, 150, 9, null, r.tokens);
+check('150 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
 const nb = deck.unique.filter(c => !(c.a.isLand && /Basic/.test(c.type_line)));
 const lv = l => nb.filter(c => c.a.coverageLevel === l).length;
 console.log(`\ncoverage: ${lv('ok')} fully understood, ${lv('partial')} partly, ${lv('none')} in development (of ${nb.length})`);

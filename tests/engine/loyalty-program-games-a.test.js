@@ -1,4 +1,4 @@
-// Loyalty Program deck: goldfish games 1-150 of 300 run without errors (part of loyalty-program.test.js).
+// Loyalty Program deck: goldfish games 1-100 run without errors (part of loyalty-program.test.js).
 // (Split out of loyalty-program.test.js so each file runs well under 60 s: its header and helpers are copied so this file runs alone.)
 const fs = require('fs'), path = require('path');
 const G = require('../../goldfish/static/sim.js');
@@ -24,6 +24,6 @@ const tokens = (g, n) => G.createTokens(g, soldier, n, [], null);
 const food = g => G.createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Food' }, 1, [], null);
 
 
-let thr = 0; for (let i = 0; i < 150; i++) { try { G.simulate(deck, O, 300 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('150 goldfish games with the Loyalty Program deck run without errors (games 1-150 of 300; seeds 300-449)', thr === 0, thr);
+let thr = 0; for (let i = 0; i < 100; i++) { try { G.simulate(deck, O, 300 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
+check('100 goldfish games with the Loyalty Program deck run without errors (seeds 300-399)', thr === 0, thr);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

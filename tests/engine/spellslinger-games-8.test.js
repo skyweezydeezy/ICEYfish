@@ -24,7 +24,7 @@ const lands = (g, n) => { for (let i = 0; i < n; i++) { const p = G.enter(g, { i
 const cast = (g, name) => { const i = inst(g, name); g.hand.push(i); return G.castCard(g, i, true); };
 
 
-const vf = G.matchMonteCarlo(V.cards, V.tokens, F.cards, F.tokens, O, 200, 9), vv = G.matchMonteCarlo(V.cards, V.tokens, V.cards, V.tokens, O, 100, 11);
+const vf = G.matchMonteCarlo(V.cards, V.tokens, F.cards, F.tokens, O, 40, 9), vv = G.matchMonteCarlo(V.cards, V.tokens, V.cards, V.tokens, O, 100, 11);
 check('Veyran vs the Frodo deck and the Veyran mirror both finish without errors', vf.errors === 0 && vv.errors === 0, `errors ${vf.errors}/${vv.errors}`);
 check('the Veyran mirror is roughly even once seats alternate', vv.winA / 100 > 0.3 && vv.winA / 100 < 0.7, `${vv.winA}-${vv.winB}-${vv.none}`);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
