@@ -1,0 +1,24 @@
+{
+ "file": "keen-engineering.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 3703,
+  "first": 1,
+  "turn": 5,
+  "round": 5,
+  "interaction": {
+   "blocks": 4,
+   "counters": 0,
+   "removal": 1,
+   "total": 5
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 83,
+   "oneIn": 241
+  },
+  "v": 407,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
