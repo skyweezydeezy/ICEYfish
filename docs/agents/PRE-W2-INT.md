@@ -25,3 +25,4 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 
 ## Test status
 - 12:58Z start: branch from c4ca56d8 (v411); baseline sweep + fingerprint (--olog) running in a worktree at c4ca56d8. Open PRs: #484 (r23-09, probe slices, tests only), #327 (docs): no overlap expected.
+- 13:00Z v411 baseline (worktree c4ca56d8): sweep bad 0, 3213 turns, 10739 questions (target 565, may 590, mode 97, x 98, protect 183); fingerprint --olog 06dacb4174aec21a5e6a0f0c71072072.
