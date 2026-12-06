@@ -890,6 +890,8 @@
     const sTwo = /for an? (basic )?(Forest|Island|Swamp|Mountain|Plains) card and an? (basic )?(Forest|Island|Swamp|Mountain|Plains) card/i.test(text);
     if (!sauraT && !sTwo && (!ssd && sfull || [...text.matchAll(/search your library(?: and\/or graveyard)? for (?:a|an|one) ([^,.]*)/gi)].some(x => !searchSpec(x[1])))) approx = true;          // a qualifier the search reader does not understand: never an 'ok' line that finds the wrong card
     const sUp = text.match(/search your library for up to (one|two|three|four) ([^,.]*?cards?\b[^,.]*), reveal (?:them|it), put (?:them|it) into your hand, then shuffle/i), sUpSpec = sUp ? searchSpec(sUp[2].replace(/\bcards\b/i, 'card')) : null;          // CT50 Ranger of Eos: "up to two creature cards with mana value 1 or less"
+    { const dT = text.match(/^search your library for up to (one|two|three|four) ([^,.]*?cards?\b[^,.]*), reveal them, then shuffle and put those cards on top(?: of your library)? in any order\.?$/i), dSp = dT ? searchSpec(dT[2].replace(/\bcards\b/i, 'card')) : null;          // DI6 Congregation at Dawn: the picked cards go on top, in the order you choose (the library is shuffled first)
+      if (dT && dSp) fx.push({ type: 'tutor', dest: 'hand', topAll: true, filters: dSp.filters, alts: dSp.alts, words: dT[2], upTo: true, n: NUM[dT[1].toLowerCase()] || 1 }); }
     if (sUp && sUpSpec && !sramp) fx.push({ type: 'tutor', dest: 'hand', filters: sUpSpec.filters, alts: sUpSpec.alts, words: sUp[1].toLowerCase() === 'one' ? 'a ' + sUp[2].replace(/\bcards\b/i, 'card') : sUp[2], upTo: true, n: NUM[sUp[1].toLowerCase()] || 1, may: /you may search/i.test(text) });
     else if (sramp) {
       const sentence = (text.match(/search your library for[^]*?(?:\.|$)[^]*?(?:\.|$)/i) || [text])[0];
@@ -19910,10 +19912,20 @@
       let got = picked;
       if (g.ask && !g.dry) { const pool = tutorOptions(g, f1); got = pool.length ? decide(g, { kind: 'search', options: pool, def: picked.slice(), multi: true, pick: f.n, upTo: true, optional: true, f: Object.assign({}, f1, { n: f.n }), source }) : []; got = Array.isArray(got) ? got.slice(0, f.n) : []; }
       got.forEach(i => g.library.splice(g.library.indexOf(i), 1));
+      if (f.topAll) { di6TopInOrder(g, got, ev, source); return; }          // DI6 Congregation at Dawn: shuffle, then the cards on top in any order
       if (g._agent) got.forEach(i => agentTake(g, i, ev, source)); else got.forEach(i => { g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); });
       if (!got.length) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}searched the library: nothing taken`, source });
       shuffle(g.library, g.rnd);
     });
+  }
+  // DI6 Congregation at Dawn (CR 701.19, 401.4): the found cards are revealed, the library is shuffled, then they go on top in the order the searcher chooses (a person is asked 'arrange order'; the autopilot keeps the best card first, which is drawn first).
+  function di6TopInOrder(g, got, ev, source) {
+    shuffle(g.library, g.rnd);
+    if (!got.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}searched the library: nothing taken`, source }); return; }
+    let ord = got.slice();
+    if (g.ask && !g.dry && got.length > 1) { const o = decide(g, { kind: 'arrange', what: 'order', options: got.slice(), def: ord.slice(), ordered: true, multi: true, pick: got.length, source }); if (Array.isArray(o) && o.length === got.length && o.every(x => got.includes(x))) ord = o; }
+    for (let k = ord.length - 1; k >= 0; k--) g.library.unshift(ord[k]);
+    ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}found ${ord.map(i => i.card.name).join(', ')} and put ${ord.length > 1 ? 'them' : 'it'} on top of the library${ord.length > 1 ? ' in that order' : ''}`, source, explained: false });
   }
   function tutor0(g, f, ev, source) {
     if (f.auraAttach && f.newAuraName && !(source && g.battlefield.includes(source))) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The creature'} is no longer on the battlefield: no Aura can be put onto it`, source }); return; }          // Light-Paws

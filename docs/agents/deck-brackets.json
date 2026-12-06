@@ -2319,6 +2319,68 @@
    "date": "2026-12-05"
   },
   {
+   "file": "land-shark.txt",
+   "name": "Land Shark (Goramou the Coral-Taken)",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.2,
+    "by6": 4.5,
+    "by7": 27.4,
+    "by8": 67.1,
+    "byT": 97.2,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.19,
+     4.315,
+     22.86,
+     39.73,
+     22.58,
+     7.51,
+     2.815
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.72,
+    "winBy": {
+     "damage": 93.4,
+     "commander": 3.7
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Mox Diamond",
+     "Gamble",
+     "Field of the Dead"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "3 Game Changers (B1-B2 allow none)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 398,
+   "date": "2026-12-05"
+  },
+  {
    "file": "landslide-victory.txt",
    "name": "Landslide Victory (Bumi, Unleashed)",
    "stated": 4,
@@ -6440,6 +6502,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 204,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "land-shark.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 317,
    "jobs": 4
   }
  ]
