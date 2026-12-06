@@ -1,0 +1,24 @@
+{
+  "key": "ulalek-titanstorm.txt",
+  "entry": {
+    "opp": "second-draw.txt",
+    "seed": 11514,
+    "first": 0,
+    "turn": 5,
+    "round": 5,
+    "interaction": {
+      "blocks": 2,
+      "counters": 0,
+      "removal": 1,
+      "total": 3
+    },
+    "rarity": {
+      "goldfish": 20000,
+      "atOrBelow": 63,
+      "oneIn": 317
+    },
+    "v": 401,
+    "stage1": 20000,
+    "stage2": 400
+  }
+}
