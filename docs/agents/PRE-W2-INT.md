@@ -19,7 +19,7 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 | PRE-W2C | 20-ways-to-win, rebellion-rising (11) | claude/pre-w2c | Integrated a880e9b3 |
 | PRE-W2D | animated-army, squirreled-away (12) | claude/pre-w2d | Planned |
 | PRE-W2E | arm-for-battle, token-triumph (12) | claude/pre-w2e | Planned |
-| PRE-W2F | corrupting-influence, dance-of-the-elements (11) | claude/pre-w2f | Planned |
+| PRE-W2F | corrupting-influence, dance-of-the-elements (11) | claude/pre-w2f | Integrated 9248c576 |
 | PRE-W2G | jeskai-striker, scions-spellcraft (12) | claude/pre-w2g | Planned |
 | PRE-W2H | lorehold-legacies (6) | claude/pre-w2h | Integrated cba934e2 |
 
@@ -29,3 +29,4 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 - 13:11Z live v412 (#485: probe legality scene, deck-probe tests split; tools/tests only, no sim.js) merged; v411 sweep/fingerprint baseline stays valid. MAIN: LEGAL-EARLY / LEGAL-NEVER verdicts are listed, not deck blockers, this wave.
 - 13:24Z batch 1: PRE-W2C a880e9b3 merged (auto-merge; sim.js parse block / helpers / FXH line, decide.js TARGET_WORDS +3) -> 9f61b8ac. node --check ok; pre-w2c 146 pass; matrix-check --strict 11 cards 0 gaps 0 warnings; builtin-rules, precon-decks pass. Shared one-clause edits named for later merges: condMet, equippedAttack, kwWalk, baseSets/setDelta* archonBase gate, Humility touch lines, Neyali attackAny, enchantLand attach.
 - 13:24Z batch 2: PRE-W2H cba934e2 merged (auto-merge; own block before R16-05, call line before r2102Line, FXH after landsToHand, CAST_LOCK line, one guarded line each in sba / flushLeaves, fxValue after karnPlus; no hunk shared with PRE-W2C) -> 61accd29. node --check ok; pre-w2h 68, pre-w2c 146, builtin-rules 155 pass; matrix-check --strict 6 cards 0/0.
+- 13:25Z batch 3: PRE-W2F 9248c576 merged (auto-merge; own block after r2102NoLife; one-liners addPoison, afterBlocks, declare-attackers after annihilator, fxValue, parse call after r2106Line, 9 FXH lines at table end, CAST_LOCK; no hunk shared with C / H) -> 985360b2. node --check ok; pre-w2f 135, pre-w2h 67 (68 reported; 67 also at cba934e2 itself: a count in the report, no check lost), pre-w2c 146, builtin-rules 155 pass; matrix-check --strict 11 cards 0/0. Note: poison sources must go through addPoison (g.poisonOn) for corrupted.
