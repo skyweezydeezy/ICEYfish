@@ -21,10 +21,11 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 | PRE-W2E | arm-for-battle, token-triumph (12) | claude/pre-w2e | Planned |
 | PRE-W2F | corrupting-influence, dance-of-the-elements (11) | claude/pre-w2f | Planned |
 | PRE-W2G | jeskai-striker, scions-spellcraft (12) | claude/pre-w2g | Planned |
-| PRE-W2H | lorehold-legacies (6) | claude/pre-w2h | Planned |
+| PRE-W2H | lorehold-legacies (6) | claude/pre-w2h | Integrated cba934e2 |
 
 ## Test status
 - 12:58Z start: branch from c4ca56d8 (v411); baseline sweep + fingerprint (--olog) running in a worktree at c4ca56d8. Open PRs: #484 (r23-09, probe slices, tests only), #327 (docs): no overlap expected.
 - 13:00Z v411 baseline (worktree c4ca56d8): sweep bad 0, 3213 turns, 10739 questions (target 565, may 590, mode 97, x 98, protect 183); fingerprint --olog 06dacb4174aec21a5e6a0f0c71072072.
 - 13:11Z live v412 (#485: probe legality scene, deck-probe tests split; tools/tests only, no sim.js) merged; v411 sweep/fingerprint baseline stays valid. MAIN: LEGAL-EARLY / LEGAL-NEVER verdicts are listed, not deck blockers, this wave.
 - 13:24Z batch 1: PRE-W2C a880e9b3 merged (auto-merge; sim.js parse block / helpers / FXH line, decide.js TARGET_WORDS +3) -> 9f61b8ac. node --check ok; pre-w2c 146 pass; matrix-check --strict 11 cards 0 gaps 0 warnings; builtin-rules, precon-decks pass. Shared one-clause edits named for later merges: condMet, equippedAttack, kwWalk, baseSets/setDelta* archonBase gate, Humility touch lines, Neyali attackAny, enchantLand attach.
+- 13:24Z batch 2: PRE-W2H cba934e2 merged (auto-merge; own block before R16-05, call line before r2102Line, FXH after landsToHand, CAST_LOCK line, one guarded line each in sba / flushLeaves, fxValue after karnPlus; no hunk shared with PRE-W2C) -> 61accd29. node --check ok; pre-w2h 68, pre-w2c 146, builtin-rules 155 pass; matrix-check --strict 6 cards 0/0.
