@@ -55,14 +55,14 @@ for (const C of CARDS) {
     check(`${C} [goldfish]: 4 seeded goldfish games with six copies in the deck finish, no throw or hang`, !err && done === 4, err ? String(err.stack || err).slice(0, 200) : done);
   });
   for (const w of ['a', 'b']) T(`${C} [Duel auto ${w}]`, () => { const s = duel(), g = s[w], o = s[w === 'a' ? 'b' : 'a']; board(g, o); const i = stage(g, C); G.castPhase(g);
-    if (S.idle) check(`${C} [Duel auto ${w}]: the autopilot holds this instant (its removal picker has no target for an X ceiling: known issue, unchanged): the card stays in hand, nothing paid, the foe's Serra Angel untouched`, g.hand.includes(i) && g.battlefield.every(p => !p.tapped) && nm(o, 'Serra Angel') === 1);
+    if (S.idle) check(`${C} [Duel auto ${w}]: R22-03: the autopilot now casts this instant (X = the mana value of the best target, within its mana): it is in the graveyard and the foe lost a permanent to exile`, !g.hand.includes(i) && X.inGy(g, C) && o.exile.length === 1);
     else { const cast = X.inGy(g, C); check(`${C} [Duel auto ${w}]: the autopilot (${w}) pays X = ${autoX} for the Serra Angel (mana value 5, the best target it can reach): ${S.did(g, [o], autoX) && cast ? 'done' : 'NOT done'} (caster: ${g.battlefield.map(p => p.card.name).filter(n => /Angel|Faerie/.test(n))}, foe: ${o.battlefield.map(p => p.card.name)})`, cast && S.did(g, [o], autoX)); } });
   T(`${C} [Duel seated]`, () => {
     const mk = () => { const s = duel(); board(s.a, s.b); stage(s.a, C); return s; };
     const p1 = mk(), p2 = mk(), p3 = mk(); G.castPhase(p1.a); const pq = X.seated(p2.a, undefined, () => G.castPhase(p2.a)); const qs = X.seated(p3.a, undefined, () => G.castCard(p3.a, p3.a.hand[0], false)), xo = xOpts(qs), dfl = (qq => qq ? qq.q.options.findIndex(o => o.def || o.preselected) : -1)(qs.find(e => e.d.kind === 'x'));
     check(`${C} [Duel seated] legal options: every question this card asks lists only legal options (${qs.map(x => x.d.kind).join()})`, legalQs(qs), qs.length + ' questions');
     check(`${C} [Duel seated] X sheet: ${ex ? 'only the mana values a target has: ' + xo : 'from the cheapest target up, X = 0 is not offered: ' + xo} (601.2c)`, !!xo && xo.every(valid) && (ex ? xo.length === 2 : !xo.includes(0) && xo.includes(1) && xo.length >= 5), JSON.stringify(xo));
-    if (S.idle) check(`${C} [Duel seated] defaults: the autopilot holds this instant, and a person who takes every default (castPhase) casts nothing either; the sheet's default X is a legal value (${pq.length} questions)`, dumpEq([p1.a, p1.b], [p2.a, p2.b]) && pq.length === 0);
+    if (S.idle) check(`${C} [Duel seated] defaults: R22-03: the autopilot casts this instant, and a person who takes every default (castPhase) plays exactly the same game; every question it asks lists legal options (${pq.length} questions)`, dumpEq([p1.a, p1.b], [p2.a, p2.b]) && legalQs(pq));
     else check(`${C} [Duel seated] defaults: a person who takes every default plays exactly the autopilot's game (${pq.map(x => x.d.kind)})`, dumpEq([p1.a, p1.b], [p2.a, p2.b]));
     { const t = mk(), i = t.a.hand[0]; D.seat(t.a); let asked = null;
       const r = D.resolveSync([t.a, t.b], t.a.pid || 0, gs => G.castCard(gs[0], i, false), qq => { if (qq.kind === 'x' && qq.cancel && asked === null) { asked = qq.kind; return 'cancel'; } return 'auto'; });
@@ -72,7 +72,7 @@ for (const C of CARDS) {
       check(`${C} [Duel seated] X zero: with a mana value 0 creature (Memnite) on the table X = 0 IS offered (${x0})`, !!x0 && x0.includes(0)); }
   });
   T(`${C} [Pod]`, () => { const gs = pod(); podBoard(gs); stage(gs[0], C); G.castPhase(gs[0]); const cast = X.inGy(gs[0], C);
-    if (S.idle) check(`${C} [Pod]: the autopilot holds this instant (known issue, unchanged): the card stays in hand, no opponent's creature is touched (Angels: ${gs.slice(1).map(o => nm(o, 'Serra Angel'))})`, gs[0].hand.length === 1 && gs.slice(1).every(o => nm(o, 'Serra Angel') === 1));
+    if (S.idle) check(`${C} [Pod]: R22-03: the autopilot casts this instant against the best target of ANY opponent: it is in the graveyard and exactly one opponent lost a permanent to exile (Angels: ${gs.slice(1).map(o => nm(o, 'Serra Angel'))})`, X.inGy(gs[0], C) && gs.slice(1).reduce((n, o) => n + o.exile.length, 0) === 1);
     else check(`${C} [Pod]: the autopilot picks among all three opponents' creatures (Angels: ${gs.slice(1).map(o => nm(o, 'Serra Angel'))}), one of them is the target`, cast && S.did(gs[0], gs.slice(1), autoX) && gs.slice(1).filter(o => nm(o, 'Serra Angel') === 0).length === 1); });
   T(`${C} [Pod with a person]`, () => {
     const mk = () => { const gs = pod(); podBoard(gs); stage(gs[0], C); return gs; };

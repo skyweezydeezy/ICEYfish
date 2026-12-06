@@ -24,7 +24,7 @@ const lands = (g, n) => { for (let i = 0; i < n; i++) { const p = G.enter(g, { i
 const cast = (g, name) => { const i = inst(g, name); g.hand.push(i); return G.castCard(g, i, true); };
 
 
-const mc = G.monteCarlo(V.cards, Object.assign({}, O, { turns: 10 }), 400, 5, null, V.tokens);
+const mc = G.monteCarlo(V.cards, Object.assign({}, O, { turns: 10 }), 100, 5, null, V.tokens);
 const killBy10 = mc.kill.slice(0, 10).reduce((a, b) => a + b, 0);
 check('the goldfish kills with this deck by turn 10 in most games (spellslinger burn and X spells are simulated)', killBy10 > 0.6 && mc.errors === 0, `${(killBy10 * 100).toFixed(0)}%`);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

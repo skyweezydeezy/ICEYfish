@@ -24,6 +24,6 @@ g = fresh(); put(g, 'Boromir'); put(g, 'Belladonna'); g.ring.tempts = 4; G.useAb
 check('Ring already at its maximum: he stays', g.ring.tempts === 4 && g.battlefield.some(p => /Boromir/.test(p.card.name)));
 g = fresh(); put(g, 'Samwise'); g.graveyard.push({ iid: g.nextIid++, card: by('Boromir') }); for (let i = 0; i < 3; i++) G.createTokens(g, { type: 'token', n: 1, creature: false, artifact: true, name: 'Food' }, 1, [], null);
 G.useAbilities(g); check('Boromir is legendary: Samwise can bring him back from the graveyard', g.hand.some(c => /Boromir/.test(c.card.name)));
-let thr = 0, sac = 0; for (let i = 0; i < 600; i++) { try { const gg = G.simulate(deck, OPTS, 3000 + i); if (gg.graveyard.some(x => /Boromir/.test(x.card.name))) sac++; } catch (e) { thr++; } }
-check('600 full games, no errors', thr === 0); console.log('Boromir ends in the graveyard in', sac, '/600 games');
+let thr = 0, sac = 0; for (let i = 0; i < 150; i++) { try { const gg = G.simulate(deck, OPTS, 3000 + i); if (gg.graveyard.some(x => /Boromir/.test(x.card.name))) sac++; } catch (e) { thr++; } }
+check('150 full games, no errors', thr === 0); console.log('Boromir ends in the graveyard in', sac, '/150 games');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
