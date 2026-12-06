@@ -42,3 +42,25 @@ node tools/engine/brief-gaps.js blood-bank blinking-bridge --per=10 --prefix=PRE
 ```
 
 The probe takes about a second per few cards, so a 15-deck brief is a few minutes. The JSON `areas[].cards[].lines` can feed `tools/engine/teach-group.js` or `tools/new-card-test.js`.
+
+## tools/engine/precon-queue.js: the precon teach queue, re-probed
+
+`node tools/engine/precon-queue.js [--out=docs/teach/precon-queue.md] [--inprogress=stem,stem|none] [--date=YYYY-MM-DD] [--json=FILE] [--top=N --brief [--per=K] [--prefix=PRE-W3] [--brief-out=FILE.md] [--brief-json=FILE.json]] [--precons=DIR] [--decks=DIR]`
+
+It re-probes every list in `docs/teach/precons/` (186) with `tools/engine/card-verdicts.js` on today's engine and rewrites `docs/teach/precon-queue.md` in the same table layout.
+
+- **Skipped:** a list already built in (`goldfish/static/decks/<stem>.txt` with `// Official precon`). A stem that has a deck file **without** that line is a **name clash** (a different deck holds the name, for example hatsune-miku): listed in its own section, not queued, MAIN decides (rename the precon file or keep the deck). `--inprogress` names the stems of a wave being added right now (default: the 15 of precons wave 2); they are listed as "in progress", never queued, and their gap cards count as being taught.
+- **Gap = real card gaps only** (SILENT, ERROR, PLAY-PERMISSION, IGNORED, UNREAD, PARTIAL, HANG). LEGAL-EARLY / LEGAL-NEVER go in a **Timing (LEGAL)** column (see `timing-brief.js`), cards the data lacks in **Not found**; neither is a card to teach.
+- **Order:** greedy, the next deck is the one with the fewest NEW cards to teach (a card an earlier deck counted is not counted twice; ties: fewer gap cards in all, then name). **Ready now (0 cards to teach)** is its own section on top: no gap card, no card the in-progress wave still has to teach, nothing missing from the data. Those go to `node tools/verify-brackets.js` and into `goldfish/static/decks`.
+- **Header:** probe date, engine version (`goldfish/static/version.js`), counts. Then the per-deck "Cards to teach" list (a deck that waits on the in-progress wave says so).
+- **`--top=N --brief`:** the first N queue decks that still have cards to teach go to `tools/engine/brief-gaps.js` (the same probe result, no second probe) and its brief is written to `--brief-out` (stdout without it; `--per` cards per area, default 10; `--prefix` default PRE-W3).
+
+A full run probes about 2,000 unique cards and takes a few minutes. Test: `node tests/run.js precon-queue` (fixtures in `tests/fixtures/precon-queue`, 2 s).
+
+## tools/engine/timing-brief.js: the LEGAL-EARLY / LEGAL-NEVER rows as one engine brief
+
+`node tools/engine/timing-brief.js [--jsonl=FILE[,FILE]] [--out=docs/agents/TIMING-BRIEF.md] [--json=FILE] [--date=YYYY-MM-DD] [--shards=4] ["Card Name" ...]`
+
+Turns the legality scene's rows (R23-05, `docs/agents/R23-05.md`) into a brief for ONE engine session. Source: `--jsonl` (probe output from `oracle-probe.js --all-cards --out`), card names on the command line (probed now), or, with neither, the whole card database in 4 shards at once (about 2 minutes on 4 cores).
+
+Cards are grouped by fix point (first match on the row's kind): **T1** sorcery-speed activations without a `sorceryWhy` gate (Class level-ups, Rona, Kefka ...), **T2** `//` cards with an instant back face (`atInstantSpeed` / `instantSpeedFor`), **T3** combat-only / opponent's-turn casts (`castBlockWhy`), **T4** "only during your turn" (`only:[{k:'turn'}]`), **T5** "only during combat" abilities usable in main, **T6-T8** the LEGAL-NEVER reverse cases, **T9** a kind nobody mapped yet (add it to `GROUPS`). Each class has the fix point, the engine function and file region, the every-mode check, and a table of cards with the states they fail in and the Oracle line; classes that edit the same function are marked "not in parallel". Sorted by card name, so two runs on one engine give the same file. After the fix the class must come out empty. Test: `node tests/run.js timing-brief` (hand-written rows plus four real cards, 2 s).
