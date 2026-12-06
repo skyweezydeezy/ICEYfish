@@ -1,0 +1,73 @@
+{
+  "key": "50",
+  "entry": {
+    "file": "second-breakfast.txt",
+    "name": "Second Breakfast (Frodo, Adventurous Hobbit + Sam, Loyal Attendant)",
+    "stated": 4,
+    "verified": 3,
+    "commander": true,
+    "goldfish": {
+      "games": 20000,
+      "errors": 0,
+      "medianKill": 8,
+      "by2": 0,
+      "by3": 0,
+      "by4": 0.1,
+      "by5": 1.8,
+      "by6": 11.8,
+      "by7": 36.9,
+      "by8": 70,
+      "byT": 97.3,
+      "earliestKill": 4,
+      "killHist": [
+        0,
+        0,
+        0,
+        0.075,
+        1.695,
+        10.01,
+        25.125,
+        33.09,
+        20.54,
+        6.72,
+        2.745
+      ],
+      "cmdrMedian": 3,
+      "mana4": 4.6,
+      "winBy": {
+        "damage": 55.3,
+        "effect": 11.1,
+        "combo": 30.3,
+        "commander": 0.6
+      },
+      "topLine": {
+        "kind": "combo",
+        "text": "Vito, Thorn of the Dusk Rose + Bloodthirsty Conqueror: each drain gains life, each life gained drains",
+        "share": 0.1484,
+        "avgTurn": 7.355795148247979
+      }
+    },
+    "field": null,
+    "rules": {
+      "gameChangers": [
+        "Demonic Tutor",
+        "Smothering Tithe",
+        "The One Ring"
+      ],
+      "massLandDenial": [],
+      "extraTurns": [],
+      "twoCardInfinite": 6,
+      "cheapTwoCard": [],
+      "floor": 3,
+      "why": [
+        "3 Game Changers (B1-B2 allow none)",
+        "6 two-card infinite combos (all over 6 mana)"
+      ]
+    },
+    "speedBracket": 3,
+    "speedRule": 2,
+    "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 6 two-card infinite combos (all over 6 mana))",
+    "version": 401,
+    "date": "2026-12-06"
+  }
+}
