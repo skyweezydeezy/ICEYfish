@@ -1260,8 +1260,8 @@
    "speedBracket": 2,
    "speedRule": 2,
    "reason": "speed says B2 (median kill T>10); card rules say at least B3 (2 Game Changers (B1-B2 allow none))",
-   "version": 398,
-   "date": "2026-12-05"
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "double-down.txt",
@@ -2315,8 +2315,8 @@
    "speedBracket": 3,
    "speedRule": 2,
    "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3))",
-   "version": 398,
-   "date": "2026-12-05"
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "land-shark.txt",
@@ -2377,8 +2377,8 @@
    "speedBracket": 3,
    "speedRule": 2,
    "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
-   "version": 398,
-   "date": "2026-12-05"
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "landslide-victory.txt",
@@ -4528,8 +4528,8 @@
    "speedBracket": 3,
    "speedRule": 2,
    "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana))",
-   "version": 398,
-   "date": "2026-12-05"
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "tap-water.txt",
@@ -6515,6 +6515,58 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 317,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "sunk-cost.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 133,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "deep-cuts.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 126,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "ignoble-gases.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 156,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "land-shark.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 233,
    "jobs": 4
   }
  ]
