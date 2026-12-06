@@ -9,7 +9,14 @@
    ],
    "colors": "WUBRG",
    "cards": 100,
-   "bracket": 2
+   "bracket": 4,
+   "checkedMedian": 10,
+   "by5": 0.4,
+   "by7": 6.1,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "blinking-bridge.txt",
@@ -84,7 +91,14 @@
    ],
    "colors": "WUBRG",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 8,
+   "by5": 1,
+   "by7": 28.2,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "friendship-is-magic.txt",
@@ -385,7 +399,14 @@
    ],
    "colors": "WBG",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 7,
+   "by5": 3.6,
+   "by7": 72.9,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0.1
   },
   {
    "file": "court-of-ruin.txt",
@@ -579,7 +600,14 @@
    ],
    "colors": "WUR",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 8,
+   "by5": 0.1,
+   "by7": 19.4,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "nights-curfew.txt",
@@ -771,7 +799,14 @@
    ],
    "colors": "WUB",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0,
+   "by7": 14.9,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "second-breakfast.txt",
@@ -806,7 +841,14 @@
    ],
    "colors": "RG",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 7,
+   "by5": 1.5,
+   "by7": 68.3,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "arm-for-battle.txt",
@@ -816,7 +858,14 @@
    ],
    "colors": "WR",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0,
+   "by7": 7.3,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "black-mage-blackout.txt",
@@ -1058,7 +1107,14 @@
    ],
    "colors": "UR",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0.1,
+   "by7": 15.3,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "finale-of-the-floodborn.txt",
@@ -1202,7 +1258,14 @@
    ],
    "colors": "WR",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0.2,
+   "by7": 15.5,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "mermaids.txt",
@@ -1231,7 +1294,14 @@
    ],
    "colors": "UB",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0.3,
+   "by7": 13.9,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "nuts-to-you.txt",
@@ -1300,7 +1370,14 @@
    ],
    "colors": "WR",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 7,
+   "by5": 8.5,
+   "by7": 56.9,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0.8
   },
   {
    "file": "rules-lawyers.txt",
@@ -1369,7 +1446,14 @@
    ],
    "colors": "WB",
    "cards": 100,
-   "bracket": 2
+   "bracket": 2,
+   "checkedMedian": 10,
+   "by5": 0,
+   "by7": 4,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "soul-brokers.txt",
@@ -1398,7 +1482,14 @@
    ],
    "colors": "BG",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 8,
+   "by5": 0.5,
+   "by7": 21.2,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "tap-water.txt",
@@ -1516,7 +1607,14 @@
    ],
    "colors": "WG",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 7,
+   "by5": 0.6,
+   "by7": 61.7,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "triple-tap.txt",
@@ -1987,7 +2085,14 @@
    ],
    "colors": "B",
    "cards": 100,
-   "bracket": 2
+   "bracket": 3,
+   "checkedMedian": 8,
+   "by5": 0.2,
+   "by7": 25.6,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "eldrazi-unbound.txt",
