@@ -1,0 +1,24 @@
+{
+ "key": "nothing-personal.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 18312,
+  "first": 0,
+  "turn": 5,
+  "round": 5,
+  "interaction": {
+   "blocks": 3,
+   "counters": 0,
+   "removal": 1,
+   "total": 4
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 119,
+   "oneIn": 168
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
