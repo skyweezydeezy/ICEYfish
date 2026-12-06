@@ -1,0 +1,59 @@
+{
+ "file": "enduring-enchantments.txt",
+ "entry": {
+  "file": "enduring-enchantments.txt",
+  "name": "Enduring Enchantments (Anikthea, Hand of Erebos)",
+  "stated": 2,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 8,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "by5": 0,
+   "by6": 1,
+   "by7": 14.9,
+   "by8": 51.6,
+   "byT": 86.7,
+   "earliestKill": 5,
+   "killHist": [
+    0,
+    0,
+    0,
+    0,
+    0.015,
+    1.005,
+    13.85,
+    36.7,
+    25.65,
+    9.485,
+    13.295
+   ],
+   "cmdrMedian": 5,
+   "mana4": 3.91,
+   "winBy": {
+    "damage": 85.7,
+    "commander": 1
+   },
+   "topLine": null
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "twoCardInfinite": 0,
+   "cheapTwoCard": [],
+   "floor": 1,
+   "why": []
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T8); card rules say at least B1",
+  "version": 407,
+  "date": "2026-12-06"
+ }
+}
