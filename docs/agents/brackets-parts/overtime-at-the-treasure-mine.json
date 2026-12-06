@@ -1,0 +1,59 @@
+{
+  "key": "decks.40",
+  "entry": {
+    "file": "overtime-at-the-treasure-mine.txt",
+    "name": "Overtime at the Treasure Mine (Magda, Brazen Outlaw)",
+    "stated": 3,
+    "verified": 3,
+    "commander": true,
+    "goldfish": {
+      "games": 20000,
+      "errors": 0,
+      "medianKill": 7,
+      "by2": 0,
+      "by3": 0,
+      "by4": 0,
+      "by5": 1.3,
+      "by6": 15.7,
+      "by7": 51.8,
+      "by8": 80.5,
+      "byT": 97.1,
+      "earliestKill": 4,
+      "killHist": [
+        0,
+        0,
+        0,
+        0.005,
+        1.29,
+        14.41,
+        36.135,
+        28.67,
+        12.19,
+        4.39,
+        2.91
+      ],
+      "cmdrMedian": 2,
+      "mana4": 5.29,
+      "winBy": {
+        "damage": 97,
+        "commander": 0.1
+      },
+      "topLine": null
+    },
+    "field": null,
+    "rules": {
+      "gameChangers": [],
+      "massLandDenial": [],
+      "extraTurns": [],
+      "twoCardInfinite": 0,
+      "cheapTwoCard": [],
+      "floor": 1,
+      "why": []
+    },
+    "speedBracket": 3,
+    "speedRule": 2,
+    "reason": "speed says B3 (median kill T7); card rules say at least B1",
+    "version": 401,
+    "date": "2026-12-06"
+  }
+}

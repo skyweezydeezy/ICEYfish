@@ -1,0 +1,74 @@
+{
+  "key": "decks.43",
+  "entry": {
+    "file": "plot-twist.txt",
+    "name": "Plot Twist (Muldrotha, the Gravetide)",
+    "stated": 3,
+    "verified": 3,
+    "commander": true,
+    "goldfish": {
+      "games": 20000,
+      "errors": 0,
+      "medianKill": 9,
+      "by2": 0,
+      "by3": 0,
+      "by4": 0,
+      "by5": 0.1,
+      "by6": 0.8,
+      "by7": 7.7,
+      "by8": 39,
+      "byT": 92.7,
+      "earliestKill": 4,
+      "killHist": [
+        0,
+        0,
+        0,
+        0.01,
+        0.085,
+        0.67,
+        6.925,
+        31.345,
+        37.095,
+        16.56,
+        7.31
+      ],
+      "cmdrMedian": 5,
+      "mana4": 4.79,
+      "winBy": {
+        "damage": 69.9,
+        "commander": 18.9,
+        "combo": 5.1
+      },
+      "topLine": {
+        "kind": "combo",
+        "text": "Muldrotha, the Gravetide + Phyrexian Altar + Kaya's Ghostform (Commander Spellbook): a death every time round, and Zulaport Cutthroat turns each one into damage",
+        "share": 0.0292,
+        "avgTurn": 8.356164383561644
+      }
+    },
+    "field": null,
+    "rules": {
+      "gameChangers": [
+        "Demonic Tutor",
+        "Survival of the Fittest",
+        "Rhystic Study"
+      ],
+      "massLandDenial": [],
+      "extraTurns": [
+        "Time Warp"
+      ],
+      "twoCardInfinite": 0,
+      "cheapTwoCard": [],
+      "floor": 3,
+      "why": [
+        "3 Game Changers (B1-B2 allow none)",
+        "1 extra-turn card"
+      ]
+    },
+    "speedBracket": 3,
+    "speedRule": 2,
+    "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card)",
+    "version": 401,
+    "date": "2026-12-06"
+  }
+}
