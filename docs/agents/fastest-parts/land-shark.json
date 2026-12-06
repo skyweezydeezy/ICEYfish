@@ -1,0 +1,24 @@
+{
+ "key": "land-shark.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 14791,
+  "first": 1,
+  "turn": 5,
+  "round": 5,
+  "interaction": {
+   "blocks": 3,
+   "counters": 0,
+   "removal": 0,
+   "total": 3
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 39,
+   "oneIn": 513
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}

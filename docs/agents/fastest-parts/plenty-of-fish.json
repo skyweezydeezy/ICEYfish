@@ -1,0 +1,24 @@
+{
+ "key": "plenty-of-fish.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 5701,
+  "first": 1,
+  "turn": 4,
+  "round": 4,
+  "interaction": {
+   "blocks": 3,
+   "counters": 0,
+   "removal": 0,
+   "total": 3
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 4,
+   "oneIn": 5000
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
