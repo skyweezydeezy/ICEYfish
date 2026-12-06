@@ -4,5 +4,5 @@
 // COMMANDER
 1 Sol Ring
 // MAINBOARD
-1 Hex
-1 Bad Moon
+1 Possibility Storm
+1 Knight of New Alara
