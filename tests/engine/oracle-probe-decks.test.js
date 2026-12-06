@@ -1,2 +1,2 @@
-// r11-06 / R15-04: part 2 of oracle-probe.test.js, first half of the built-in decks (the single file ran 66 s, over the 60 s budget; the second half is oracle-probe-decks2.test.js). Same assertions as before.
-require('../../tools/engine/oracle-probe-decks-part.js')(1);
+// R23-09: slice 1 of 5 of the built-in decks for the oracle-probe deck test (was halves: R11-06 / R15-04; the halves ran ~50 s each alone, over the 30 s budget). Same checks, tools/engine/oracle-probe-decks-part.js.
+require('../../tools/engine/oracle-probe-decks-part.js')(1, 5);
