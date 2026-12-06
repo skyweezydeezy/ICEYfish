@@ -967,3 +967,10 @@ PR #368 merged a2d45db9, deploy success, "Version 329" 9bc4f568. SPLIT-B (claude
 - [R] Owner decisions pending: (1) 9 decks verified B3 vs owner label B4 (Dead Ringers, Death Tax, Double Down, Gnome Improvement, Nothing Personal, Second Breakfast, Ulalek Titanstorm, Value Meal, Void Where Prohibited); verified line ships, owner may overrule. (2) Sunk Cost Drive file (none in folder). (3) Precons: 10 wave-1 decks not yet added; owner's precon thread (session_01K5kL4ZcV4vRbSzYM4hvzo9) waits on "resume", or MAIN runs it on request (not both). Correction: v399 #444 was the precon plan docs, not decks. (4) Tournament format (best of three vs double elimination).
 - [R] Check: first run of default-art.yml (Sundays 11:23 UTC) opens a PR on claude/default-art-refresh.
 - [V] Scheduled tasks remain disabled. No sessions running. INT-R22 and DECK-IMPORT-6 archived (both show unpushed_work true after their deliverables merged; leftovers are local scratch only).
+
+### 2026-12-06 04:30Z (MAIN 12): owner resumed specific work, done again
+- [V] v408 #480 Sunk Cost Drive file uploaded (Magic Commanders/ManaBox, id 1osltnhNGjhZiURDpGU9bDqou3_VqrLsO) and recorded in drive-sync.json.
+- [V] v409 #481 UI-CUP-FMT: Tournament format (single elim bo3 default, or double elimination with single games, grand final + reset); Ladder 25 rungs (weakest -> strongest, varied middle), runs stored per commander (deck edits keep the run, switching commanders never loses one).
+- [V] v410 #482 PRE-DECKS (+10 helpers PRE-DECK-1..10, all archived): 10 wave-1 precons built in, all verified B3 (0 card gaps); verify-brackets combo floor needs the permanent kind a "mana X can produce" combo depends on (Riders of Rohan false B4 -> B3; no other deck changed); 14 precon land specs; LAND_PERSON_GATE storageWorth. Fingerprint 06dacb41 unchanged, sweep bad 0.
+- [R] Open: teach Arcane Lighthouse, Witch's Clinic (neutral, in Eldrazi Unbound / Tramplesaurus Rex), Mirrorpool copy-a-spell mode; precon waves 2+ (docs/teach/precon-queue.md rows 11+); 9 decks B3 vs owner B4 still owner's call.
+- [V] No sessions running; scheduled tasks still disabled.
