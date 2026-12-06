@@ -1,0 +1,76 @@
+{
+ "key": "31",
+ "entry": {
+  "file": "loyalty-program.txt",
+  "name": "Loyalty Program (Atraxa, Praetors' Voice)",
+  "stated": 3,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 9,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "by5": 0.2,
+   "by6": 2.1,
+   "by7": 12.4,
+   "by8": 39.2,
+   "byT": 90.4,
+   "earliestKill": 5,
+   "killHist": [
+    0,
+    0,
+    0,
+    0,
+    0.17,
+    1.93,
+    10.345,
+    26.71,
+    32.1,
+    19.115,
+    9.63
+   ],
+   "cmdrMedian": 4,
+   "mana4": 4.41,
+   "winBy": {
+    "commander": 16.7,
+    "damage": 52.3,
+    "poison": 21.2,
+    "mill": 0.1,
+    "combo": 0
+   },
+   "topLine": {
+    "kind": "combo",
+    "text": "infinite mana (Wrenn and Realmbreaker + Doubling Season + Lotus Petal (Commander Spellbook)) into Walking Ballista",
+    "share": 0.0004,
+    "avgTurn": 10
+   }
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [
+    "Demonic Tutor",
+    "Rhystic Study",
+    "The One Ring"
+   ],
+   "massLandDenial": [],
+   "extraTurns": [
+    "Teferi, Master of Time"
+   ],
+   "twoCardInfinite": 0,
+   "cheapTwoCard": [],
+   "floor": 3,
+   "why": [
+    "3 Game Changers (B1-B2 allow none)",
+    "1 extra-turn card"
+   ]
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card)",
+  "version": 401,
+  "date": "2026-12-06"
+ }
+}

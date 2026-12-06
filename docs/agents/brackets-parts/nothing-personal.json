@@ -1,0 +1,76 @@
+{
+ "key": "36",
+ "entry": {
+  "file": "nothing-personal.txt",
+  "name": "Nothing Personal (Ultima, Origin of Oblivion)",
+  "stated": 4,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 8,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "by5": 0.6,
+   "by6": 7,
+   "by7": 33.7,
+   "by8": 69.4,
+   "byT": 93.7,
+   "earliestKill": 4,
+   "killHist": [
+    0,
+    0,
+    0,
+    0.04,
+    0.585,
+    6.42,
+    26.615,
+    35.765,
+    17.535,
+    6.745,
+    6.295
+   ],
+   "cmdrMedian": 5,
+   "mana4": 5.41,
+   "winBy": {
+    "damage": 82.1,
+    "poison": 6.5,
+    "combo": 1.4,
+    "commander": 3.7
+   },
+   "topLine": {
+    "kind": "combo",
+    "text": "Sensei's Divining Top + Mystic Forge + Glaring Fleshraker: each cast makes a Spawn that pays for the next and deals 1 damage",
+    "share": 0.0084,
+    "avgTurn": 6.857142857142857
+   }
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [
+    "Mana Vault",
+    "Grim Monolith",
+    "The One Ring"
+   ],
+   "massLandDenial": [],
+   "extraTurns": [
+    "Emrakul, the Promised End"
+   ],
+   "twoCardInfinite": 1,
+   "cheapTwoCard": [],
+   "floor": 3,
+   "why": [
+    "3 Game Changers (B1-B2 allow none)",
+    "1 extra-turn card",
+    "1 two-card infinite combo (all over 6 mana)"
+   ]
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
+  "version": 401,
+  "date": "2026-12-06"
+ }
+}
