@@ -1,6 +1,6 @@
 // Void Where Prohibited (Omnath, Locus of the Void)
 // Bracket 3
-// Checked by ICEYfish (v401, 20,000 games): median kill T9, 0.3% by T5, 14.2% by T7; fastest T3: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; was B4 -> B3: card rules B3, speed B3
+// Checked by ICEYfish (v406, 20,000 games): median kill T9, 0.3% by T5, 14.2% by T7; fastest T3: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; was B4 -> B3: card rules B3, speed B3
 // COMMANDER
 1 Omnath, Locus of the Void
 // MAINBOARD

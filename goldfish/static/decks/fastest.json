@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 401,
+ "v": 406,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -615,6 +615,27 @@
    "stage1": 20000,
    "stage2": 400
   },
+  "land-shark.txt": {
+   "opp": "second-draw.txt",
+   "seed": 14791,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 3,
+    "counters": 0,
+    "removal": 0,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 39,
+    "oneIn": 513
+   },
+   "v": 401,
+   "stage1": 20000,
+   "stage2": 400
+  },
   "landslide-victory.txt": {
    "opp": "second-draw.txt",
    "seed": 85,
@@ -827,22 +848,22 @@
   },
   "overtime-at-the-treasure-mine.txt": {
    "opp": "second-draw.txt",
-   "seed": 10701,
-   "first": 1,
+   "seed": 10876,
+   "first": 0,
    "turn": 5,
    "round": 5,
    "interaction": {
-    "blocks": 2,
-    "counters": 0,
-    "removal": 1,
-    "total": 3
+    "blocks": 1,
+    "counters": 1,
+    "removal": 0,
+    "total": 2
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 204,
-    "oneIn": 98
+    "atOrBelow": 197,
+    "oneIn": 102
    },
-   "v": 401,
+   "v": 406,
    "stage1": 20000,
    "stage2": 400
   },
@@ -864,6 +885,27 @@
     "oneIn": 20000
    },
    "v": 308,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "plenty-of-fish.txt": {
+   "opp": "second-draw.txt",
+   "seed": 5701,
+   "first": 1,
+   "turn": 4,
+   "round": 4,
+   "interaction": {
+    "blocks": 3,
+    "counters": 0,
+    "removal": 0,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 4,
+    "oneIn": 5000
+   },
+   "v": 401,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1457,22 +1499,22 @@
   },
   "void-where-prohibited.txt": {
    "opp": "second-draw.txt",
-   "seed": 5196,
+   "seed": 1347,
    "first": 1,
-   "turn": 4,
-   "round": 4,
+   "turn": 5,
+   "round": 5,
    "interaction": {
-    "blocks": 0,
+    "blocks": 1,
     "counters": 1,
-    "removal": 0,
-    "total": 1
+    "removal": 1,
+    "total": 3
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 3,
-    "oneIn": 6667
+    "atOrBelow": 27,
+    "oneIn": 741
    },
-   "v": 401,
+   "v": 406,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1534,48 +1576,6 @@
     "goldfish": 20000,
     "atOrBelow": 46,
     "oneIn": 435
-   },
-   "v": 401,
-   "stage1": 20000,
-   "stage2": 400
-  },
-  "land-shark.txt": {
-   "opp": "second-draw.txt",
-   "seed": 14791,
-   "first": 1,
-   "turn": 5,
-   "round": 5,
-   "interaction": {
-    "blocks": 3,
-    "counters": 0,
-    "removal": 0,
-    "total": 3
-   },
-   "rarity": {
-    "goldfish": 20000,
-    "atOrBelow": 39,
-    "oneIn": 513
-   },
-   "v": 401,
-   "stage1": 20000,
-   "stage2": 400
-  },
-  "plenty-of-fish.txt": {
-   "opp": "second-draw.txt",
-   "seed": 5701,
-   "first": 1,
-   "turn": 4,
-   "round": 4,
-   "interaction": {
-    "blocks": 3,
-    "counters": 0,
-    "removal": 0,
-    "total": 3
-   },
-   "rarity": {
-    "goldfish": 20000,
-    "atOrBelow": 4,
-    "oneIn": 5000
    },
    "v": 401,
    "stage1": 20000,

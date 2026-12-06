@@ -3204,7 +3204,7 @@
    "speedBracket": 3,
    "speedRule": 2,
    "reason": "speed says B3 (median kill T7); card rules say at least B1",
-   "version": 401,
+   "version": 406,
    "date": "2026-12-06"
   },
   {
@@ -5713,7 +5713,7 @@
      "kind": "combo",
      "text": "infinite mana (Basalt Monolith + Forsaken Monument) into Walking Ballista",
      "share": 0.0044,
-     "avgTurn": 7.545454545454546
+     "avgTurn": 7.363636363636363
     }
    },
    "field": null,
@@ -5739,7 +5739,7 @@
    "speedBracket": 3,
    "speedRule": 2,
    "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
-   "version": 401,
+   "version": 406,
    "date": "2026-12-06"
   },
   {
@@ -6736,6 +6736,32 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 104,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "overtime-at-the-treasure-mine.txt"
+   ],
+   "version": 406,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 109,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "void-where-prohibited.txt"
+   ],
+   "version": 406,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 126,
    "jobs": 4
   }
  ]
