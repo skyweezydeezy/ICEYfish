@@ -12,7 +12,7 @@ const OTHER = { 'Joraga Treespeaker': 'level up (checked below)', 'Food Chain': 
 const MANA = /^[^:"]*:\s*add\b/im, seen = new Map();
 for (const d of L.index().decks) for (const c of L.loadDeck(d)) if (!seen.has(c.name)) seen.set(c.name, c);
 const FOD = [['Gigantosaurus', 2], ['Ornithopter', 3], ['Swamp', 3]];
-const EXTRA = { 'Selvala, Heart of the Wilds': ['Forest'], 'Mox Amber': ['Kenrith, the Returned King'], 'Temple of the False God': ['Swamp'] };          // INT-A: Temple needs five or more lands (3 Swamps + this Swamp + the Temple itself)          // Mox Amber (T-140) needs a legendary creature or planeswalker to make mana          // a mana ability that costs {G}: it needs a green source to pay it (net X - 1 mana)
+const EXTRA = { 'Karoo': ['Plains'], 'Selvala, Heart of the Wilds': ['Forest'], 'Mox Amber': ['Kenrith, the Returned King'], 'Temple of the False God': ['Swamp'] };          // PRE-DECKS: Karoo (Angels precon) is sacrificed unless an untapped Plains returns to hand: it needs a Plains          // INT-A: Temple needs five or more lands (3 Swamps + this Swamp + the Temple itself)          // Mox Amber (T-140) needs a legendary creature or planeswalker to make mana          // a mana ability that costs {G}: it needs a green source to pay it (net X - 1 mana)
 const LIB = { 'Millikin': ['Swamp', 'Swamp'] };          // FIX-325: Millikin's {T}, Mill a card needs a card in the library (the bare game has none)
 function bare(c, extra) {
   const deck = G.buildDeck([c].concat(FOD.map(f => by(f[0]))).concat((extra || []).map(n => by(n))).map(x => Object.assign({}, x, { qty: 1 })), []);
