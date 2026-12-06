@@ -1,0 +1,63 @@
+{
+ "file": "eldrazi-unbound.txt",
+ "entry": {
+  "file": "eldrazi-unbound.txt",
+  "name": "Eldrazi Unbound (Zhulodok, Void Gorger)",
+  "stated": 2,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 8,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "by5": 0.8,
+   "by6": 7.4,
+   "by7": 33.4,
+   "by8": 65.5,
+   "byT": 88,
+   "earliestKill": 4,
+   "killHist": [
+    0,
+    0,
+    0,
+    0.02,
+    0.79,
+    6.615,
+    25.985,
+    32.095,
+    16.18,
+    6.325,
+    11.99
+   ],
+   "cmdrMedian": 5,
+   "mana4": 4.44,
+   "winBy": {
+    "damage": 69,
+    "commander": 19.2
+   },
+   "topLine": null
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [],
+   "massLandDenial": [],
+   "extraTurns": [
+    "Rise of the Eldrazi"
+   ],
+   "twoCardInfinite": 0,
+   "cheapTwoCard": [],
+   "floor": 2,
+   "why": [
+    "1 extra-turn card"
+   ]
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T8); card rules say at least B2 (1 extra-turn card)",
+  "version": 407,
+  "date": "2026-12-06"
+ }
+}
