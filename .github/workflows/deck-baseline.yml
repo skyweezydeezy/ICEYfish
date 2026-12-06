@@ -189,4 +189,8 @@ jobs:
             echo "Merged by deck file name (tools/merge-deck-parts.js); docs/DECK-BASELINE.md says how this works."
           } > snap/body.md
           # the PR goes into the live branch; a PR from a different ref than the live branch carries that branch's commits too
-          gh pr create --draft --base "$LIVE" --head "$BRANCH" --title "Deck baseline $GITHUB_RUN_ID ($(echo '${{ needs.plan.outputs.count }}') decks)" --body-file snap/body.md
+          if ! gh pr create --draft --base "$LIVE" --head "$BRANCH" --title "Deck baseline $GITHUB_RUN_ID (${{ needs.plan.outputs.count }} decks)" --body-file snap/body.md; then
+            # the repository setting "Allow GitHub Actions to create and approve pull requests" is off: the branch is pushed, the table is in the summary
+            echo "::warning::Could not open the pull request (Settings > Actions > General > Allow GitHub Actions to create and approve pull requests). Branch $BRANCH is pushed: open a draft PR from it into $LIVE."
+            cat snap/body.md >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -7,7 +7,7 @@
 //                                no merge: the table only, from a --snapshot (before) and the files as they are now (after, with the ratings that came later)
 // Parts are found anywhere under --parts: brackets-*.json (tools/verify-brackets.js --out=...) and fastest-*.json (tools/fastest-kill.js --out=...).
 // MERGED BY DECK FILE NAME, never by position or key: deck-brackets.json "decks" is an array (a shard's array index means nothing in another file),
-// fastest.json's "decks" is an object keyed by file. A part's deck replaces the stored deck of the same file; the other stored decks stay.
+// fastest.json's "decks" is an object keyed by file (its key order is kept). A part's deck replaces the stored deck of the same file; the other stored decks stay.
 // --prune drops stored decks that are no longer in --index (a deck that left the built-ins). Writes the merged files in place (--brackets/--fastest),
 // a markdown table (deck, old bracket, new bracket, median, by5, fastest, rating, changed?) and a JSON summary. Exits 1 when a part is unreadable,
 // two parts carry the same deck, or a fastest part used another standard opponent than the stored file.
@@ -58,9 +58,10 @@ function mergeFastest(base, parts) {
       if (seen.has(f)) throw new Error(f + ' is in two fastest parts (' + seen.get(f) + ' and ' + i + ')');
       seen.set(f, i); doc.decks[f] = e;
     }
-    for (const k of ['v', 'standard', 'fallback', 'stage1', 'stage2Seeds', 'about']) if (p[k] !== undefined) doc[k] = p[k];          // header of the newest search
+    if (Object.keys(p.decks).length) for (const k of ['v', 'standard', 'fallback', 'stage1', 'stage2Seeds', 'about']) if (p[k] !== undefined) doc[k] = p[k];          // header of the newest search (a part with no deck changes nothing)
   }
-  const sorted = {}; Object.keys(doc.decks).sort().forEach(k => { sorted[k] = doc.decks[k]; }); doc.decks = sorted;
+  const old = Object.keys((base && base.decks) || {}), added = Object.keys(doc.decks).filter(k => !old.includes(k)).sort(), ordered = {};          // the stored order stays (no diff noise), new decks go last, sorted
+  old.concat(added).forEach(k => { ordered[k] = doc.decks[k]; }); doc.decks = ordered;
   return doc;
 }
 

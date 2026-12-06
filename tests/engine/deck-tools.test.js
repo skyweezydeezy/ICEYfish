@@ -72,7 +72,7 @@ check('the test deck is really not in index.json', !index.some(d => d.file === '
   check('merge --prune: a stored deck that left the index is dropped', M.mergeBrackets(base, [p2], { index: [{ file: 'a.txt' }, { file: 'c.txt' }] }).doc.decks.map(d => d.file).join() === 'a.txt,c.txt');
   const fb = { v: 400, standard: 's.txt', decks: { 'b.txt': { turn: 5 }, 'a.txt': { turn: 6 } } }, f1 = { v: 412, standard: 's.txt', decks: { 'a.txt': { turn: 4 }, 'z.txt': { none: true } } };
   const fm = M.mergeFastest(fb, [f1]);
-  check('merge fastest: by file name, keys sorted, header from the newest search', JSON.stringify(fm.decks) === JSON.stringify({ 'a.txt': { turn: 4 }, 'b.txt': { turn: 5 }, 'z.txt': { none: true } }) && fm.v === 412);
+  check('merge fastest: by file name, stored key order kept (new decks last), header from the newest search; a part with no deck leaves the header alone', JSON.stringify(fm.decks) === JSON.stringify({ 'b.txt': { turn: 5 }, 'a.txt': { turn: 4 }, 'z.txt': { none: true } }) && fm.v === 412 && M.mergeFastest(fb, [{ v: 999, standard: 's.txt', decks: {} }]).v === 400 && JSON.stringify(M.mergeFastest(fb, [{ v: 999, decks: {} }])) === JSON.stringify(fb));
   err = ''; try { M.mergeFastest(fb, [{ standard: 'other.txt', decks: {} }]); } catch (e) { err = e.message; }
   check('merge fastest: a part searched against another standard opponent is an error', /standard opponent/.test(err), err);
   const rows = M.tableRows(['c.txt', 'd.txt', 'a.txt'], { brackets: base, fastest: fb }, { brackets: m.doc, fastest: fm }, [{ file: 'd.txt', bracket: 3 }], { decks: { 'c.txt': { rating: 1612 } } });
