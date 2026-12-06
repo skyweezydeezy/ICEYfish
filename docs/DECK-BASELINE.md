@@ -63,8 +63,14 @@ workflow is merged into the live branch, no such trick is needed.
 
 ## Time and runner minutes
 
-See the numbers measured on a real run in the TOOL-DECKS report (`docs/agents/TOOL-DECKS.md`). Per deck, `verify-brackets --goldfish-only` at 20,000 games
-costs the same CPU on any machine: measured 263 s wall on 4 threads for 2 decks locally (about 8 CPU-minutes per deck). A GitHub private-repository runner
-has 2 vCPU, so expect about 4-5 minutes per deck per shard plus about 1-2 minutes of setup per shard. 100 decks in 16 shards: 6-7 decks per shard, about
-30-40 minutes of wall time, about 450-550 runner minutes in all (plus the merge job, about 10 minutes without ratings; the full ratings round robin adds
-roughly 30-60 minutes on one runner).
+Measured on the validation run (47655320009, `ubuntu-latest`, 3 decks, 2 shards, `fastest=false`, `ratings=false`): shard of 2 decks 4 min 19 s, shard of 1 deck
+3 min 41 s (about 1 min setup, then about 1.5-2.5 min per deck: 20,000 goldfish games on the runner's cores); plan 10 s; merge job 2 min 53 s (merge, apply,
+index, 18 deck test files: 147 s). Estimate for **100 decks** in 16 shards (6-7 decks each): about 15-18 min per shard, so about 20 min wall time and
+about 16 x 17 = 270 runner minutes for the shards, plus about 5 minutes for plan and merge (about 280 in all). `fastest=true` adds a search per deck
+(20,000 goldfish games + 400 Duels; measured locally about 10 s a deck on 2 threads for a light deck, more for a deck that wins often); the full
+`ratings` round robin runs in the merge job on one runner (about 10 min for 69 decks on 4 processes locally; plan on 30-60 min for 100 decks).
+Locally, 2 decks at 20,000 games took 263 s on 4 threads.
+
+**Repository setting:** the run pushed `claude/deck-baseline-<run id>` but "GitHub Actions is not permitted to create pull requests" (the same setting stops
+`default-art.yml`). The workflow now warns and puts the table in the run summary instead of failing; to get the draft PR automatically, turn on
+Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
