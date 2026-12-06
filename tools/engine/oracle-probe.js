@@ -105,6 +105,7 @@ function probe(card) {
     const extra14 = ptkwMoved(ptkw0, ptkw(g, b)).concat(poolOf(g, b) !== pool0 ? ['pool'] : []);          // R14-01
     let perm = g.battlefield.find(p => p.card === mine || p.inst === inst);
     res.cast = perm || g.graveyard.some(x => x.card === mine) || g.exile.some(x => x.card === mine) ? 'resolved' : 'did-not-resolve';
+    if (!has('--no-legality')) { try { const lg = require('./legality-scene.js').run(module.exports, card, deck, mine, g, perm, refresh); res.legality = lg.rows; res.legalityN = lg.n; res.legalityStats = lg.stats; } catch (e) { /* R23-05: the legality scene never fails a card */ } }          // R23-05: does the engine allow the cast / the ability exactly when the Oracle text does? (rows LEGAL-EARLY / LEGAL-NEVER)
     res.moved = moved.map(k => k === 'ctrSig' || k === 'plrCtr' ? k + ' (changed)' : k + ' ' + before[k] + '->' + after[k]);          // R22-09: a signature is long, the header says only that it changed
     res.movedNew = moved.filter(k => NEWKEYS.includes(k)); res.moved14 = extra14; if (extra14.length) res.moved.push(...extra14.map(k => k + ' (computed)'));
     // phase 2: every activated ability on the menu, then every loyalty ability
@@ -335,6 +336,7 @@ function classify(r) {
   if (r.cast === 'did-not-resolve') row('PROBE-LIMIT', '(the cast)', 'cast did not resolve on the probe board (a mana colour, a target or a restriction the board cannot meet)');
   if (r.permission === 'NOT GRANTED') row('PLAY-PERMISSION', '(cards it exiles for you to play)', 'no play permission granted');
   for (const a of r.abilities || []) if (a.error) row('ERROR', 'ability ' + (a.label || a.i) + ' threw: ' + a.error, r.stack || 'thrown inside useAbility / useLoyalty');
+  for (const x of r.legality || []) rows.push({ card: r.card, verdict: x.verdict, line: x.line, why: (x.kind + ' :: ' + x.why).slice(0, 200), status: '', kind: x.kind });          // R23-05: legality gaps (not in r.lines, so every per-line count and the worst verdict stay as they were)
   const na = l => { const t = norm(l.line, r.card), h = (r.notApplied || []).find(x => same(norm(x.replace(/ \[.*$/, ''), r.card), t)); return h ? (h.match(/\[(.*)\]$/) || [])[1] || '' : ''; };
   for (const l of r.lines) {
     if (l.verdict === 'UNUSED') {
@@ -369,6 +371,7 @@ function worker(o) {
     const t = Date.now(); let r;
     try { r = probe(c); } catch (e) { r = { card: c.name, lines: [], error: String(e && e.message || e).slice(0, 160), stack: String(e && e.stack || '').split('\n').slice(1, 4).join(' < ') }; }
     const out = { i, set: c.set || '', card: c.name, type: c.type_line || '', ms: Date.now() - t, cast: r.cast || null, rows: classify(r), lines: r.lines.length, counts: r.lines.reduce((m, l) => (m[l.verdict] = (m[l.verdict] || 0) + 1, m), {}), cov: c.cov == null ? null : c.cov };
+    if (r.legalityN) { out.legal = r.legalityN; out.legalStats = r.legalityStats; }          // R23-05: how many legality checks were made on this card
     if (r.asks) { out.askCount = r.askCount; out.askTiming = r.askTiming; out.asks = r.asks.slice(0, 8); }          // R22-09: when the engine asked (at cast / at resolution)
     process.stdout.write('R ' + JSON.stringify(out) + '\n');
   }
@@ -411,7 +414,7 @@ function supervise(o) {
     launch();
   }).then(ok => { if (ok) console.log(`shard finished: ${skip.size}/${total} cards, ${hung} hung, ${Math.round((Date.now() - t0) / 1000)}s`); });
 }
-const FAILING = ['SILENT', 'ERROR', 'PLAY-PERMISSION'];          // NO-RESOLVE (a cast the red-only probe board cannot pay for) is only counted
+const FAILING = ['SILENT', 'ERROR', 'PLAY-PERMISSION'];          // LEGAL-EARLY / LEGAL-NEVER (R23-05) are reported like the engine gaps in docs/coverage/PROBE-ALL.md but do not fail a test: nothing in the queue yet          // NO-RESOLVE (a cast the red-only probe board cannot pay for) is only counted
 
 module.exports = { snap, ctrSigOf, base, fillCards, sceneRun, sceneUpgrade, SCENES, modeMatch, classify, cardsList, readJsonl, worst, probe, autopilot, upgrade, runDecks, setup, FAILING, norm, same, G };
 if (require.main === module) {
