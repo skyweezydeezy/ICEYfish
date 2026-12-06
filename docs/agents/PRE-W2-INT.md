@@ -15,7 +15,7 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 | Id | Decks | Branch | Status |
 |---|---|---|---|
 | PRE-W2A | exquisite-invention, wretched-ranks (8) | claude/pre-w2a | Planned |
-| PRE-W2B | mind-flayarrrs, silverquill-statement (10) | claude/pre-w2b | Planned |
+| PRE-W2B | mind-flayarrrs, silverquill-statement (10) | claude/pre-w2b | Integrated aa7dd866 |
 | PRE-W2C | 20-ways-to-win, rebellion-rising (11) | claude/pre-w2c | Integrated a880e9b3 |
 | PRE-W2D | animated-army, squirreled-away (12) | claude/pre-w2d | Planned |
 | PRE-W2E | arm-for-battle, token-triumph (12) | claude/pre-w2e | Planned |
@@ -31,3 +31,4 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 - 13:24Z batch 2: PRE-W2H cba934e2 merged (auto-merge; own block before R16-05, call line before r2102Line, FXH after landsToHand, CAST_LOCK line, one guarded line each in sba / flushLeaves, fxValue after karnPlus; no hunk shared with PRE-W2C) -> 61accd29. node --check ok; pre-w2h 68, pre-w2c 146, builtin-rules 155 pass; matrix-check --strict 6 cards 0/0.
 - 13:25Z batch 3: PRE-W2F 9248c576 merged (auto-merge; own block after r2102NoLife; one-liners addPoison, afterBlocks, declare-attackers after annihilator, fxValue, parse call after r2106Line, 9 FXH lines at table end, CAST_LOCK; no hunk shared with C / H) -> 985360b2. node --check ok; pre-w2f 135, pre-w2h 67 (68 reported; 67 also at cba934e2 itself: a count in the report, no check lost), pre-w2c 146, builtin-rules 155 pass; matrix-check --strict 11 cards 0/0. Note: poison sources must go through addPoison (g.poisonOn) for corrupted.
 - 13:30Z GitHub engine green on 9060dbd4 (batch 1, run 47654783911, all 4 shards). Batch-1 worktree (9f61b8ac): fingerprint --olog byte-identical to v411 (06dacb41); sweep running.
+- 13:31Z batch 4: PRE-W2B aa7dd866 merged (auto-merge; one-liners tapEvent, acting() watch list, abilityGate, castBlocked, lockWorth, castScore, resolveCombatVs, produce parse, countWhat gyCreatures-all) -> c92dfa5a. Hand check: countWhat gyCreatures k.all now sums otherPlayers(g) (live players; 1v1 = g.opp as before; leaving players' cards gone, 800.4a): right; rules-batch57 (the other user) passes. node --check ok; pre-w2b 134, pre-w2c/f/h, builtin-rules, precon-decks pass; matrix-check --strict 10 cards 0/0.
