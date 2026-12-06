@@ -40,6 +40,7 @@ function report(a) {
   const files = a.slice(a.indexOf('--report') + 1).filter((x, i, arr) => !x.startsWith('--') && !['--md', '--csv'].includes(arr[i - 1]));
   const cards = [].concat(...files.map(f => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(JSON.parse))).sort((x, y) => x.i - y.i);
   const lineV = {}, cardV = {}, byType = {}, byCov = {}, shapes = {}, fam = {}, rows = [], crashes = [];
+  const legal = []; let legalMeasured = 0;          // R23-05: legality gaps (LEGAL-EARLY / LEGAL-NEVER), kept apart from the problem lines so every older count is unchanged
   let strict = 0, lines = 0, full = 0, noLines = 0, allMeasured = 0, zeroLineExec = 0;
   const inc = (o, k, n) => { o[k] = (o[k] || 0) + (n == null ? 1 : n); };
   for (const c of cards) {
@@ -57,7 +58,9 @@ function report(a) {
     if (c.lines > 0 && (c.counts.EXECUTED || 0) === c.lines) strict++;
     const t = typeOf(c.type); byType[t] = byType[t] || {}; inc(byType[t], cw); inc(byType[t], 'total');
     const cs = c.cov && c.cov.status || 'none'; byCov[cs] = byCov[cs] || {}; inc(byCov[cs], cw); inc(byCov[cs], 'total');
+    if (c.legal) legalMeasured++;          // R23-05
     for (const r of c.rows) {
+      if (/^LEGAL-/.test(r.verdict)) { legal.push({ set: c.set, card: c.card, type: typeOf(c.type), line: r.line, verdict: r.verdict, why: r.why, kind: r.kind || String(r.why).split(' :: ')[0] }); continue; }
       if (r.verdict === 'ERROR' || r.verdict === 'HANG') crashes.push({ c, r });
       if (PROBLEM.includes(r.verdict) || UNMEAS.includes(r.verdict)) rows.push({ set: c.set, card: c.card, type: t, line: r.line, verdict: r.verdict, why: r.why, status: r.status, fam: area(r.line) });
       if (PROBLEM.includes(r.verdict) && r.verdict !== 'PROBE-LIMIT' || r.verdict === 'PROBE-LIMIT') { inc(shapes, r.verdict + ' :: ' + shape(r.line)); shapes[r.verdict + ' :: ' + shape(r.line) + '#ex'] = shapes[r.verdict + ' :: ' + shape(r.line) + '#ex'] || []; const ex = shapes[r.verdict + ' :: ' + shape(r.line) + '#ex']; if (ex.length < 3 && !ex.includes(c.card + ': ' + r.line.slice(0, 90))) ex.push(c.card + ': ' + r.line.slice(0, 90)); }
@@ -121,9 +124,16 @@ function report(a) {
     '- **Sets, layouts.** Two-faced and split cards are probed under the front face\'s name; the other face\'s lines show as WAIT. Tokens, emblems and non-card objects are not in the 7,374.',
     '- **Crash-hunting is shallow.** Zero crashes means zero on this one board, not zero.',
     '');
+  { // R23-05: the legality scene
+    const lk = {}, lc = new Set(legal.map(x => x.card)); for (const x of legal) { const k = x.verdict + ' :: ' + x.kind; (lk[k] = lk[k] || { n: 0, cards: new Set(), ex: [] }); lk[k].n++; lk[k].cards.add(x.card); if (lk[k].ex.length < 3) lk[k].ex.push(x.card); }
+    md.push('## Legality gaps (R23-05)', '', `The legality scene asks the engine, for each card, whether it can be cast / its abilities activated exactly when the Oracle text allows (instant vs sorcery speed, "activate only as a sorcery", "only during your turn / combat", "cast this spell only during combat"). **${legalMeasured.toLocaleString()}** cards were measured (${pct(legalMeasured, cards.length)}); **${legal.length}** gap lines on **${lc.size}** cards. LEGAL-EARLY = the engine allows it before the text does; LEGAL-NEVER = the engine refuses what the text allows. Not a problem line: it does not change the counts above.`, '');
+    if (legal.length) T(['#', 'verdict :: kind', 'lines', 'cards', 'examples'], Object.entries(lk).sort((x, y) => y[1].n - x[1].n).slice(0, 20).map(([k, v], i) => [i + 1, '`' + k.replace(/\|/g, '/') + '`', v.n, v.cards.size, v.ex.join(', ')]));
+    if (legal.length) { md.push('### The cards (first 20)', ''); T(['card', 'verdict', 'kind', 'line'], legal.slice(0, 20).map(x => [x.card.replace(/\|/g, '/'), x.verdict, x.kind.replace(/\|/g, '/'), x.line.slice(0, 80).replace(/\|/g, '/')])); }
+  }
   md.push('## Re-run', '', 'Full run is about 10 seconds per shard on this machine (4 cores, four shards in parallel, about 15 seconds wall clock), because most cards are cheap. There is a watchdog: a card that gives no result in 60 s (`--card-timeout`) is killed, recorded as HANG, and the shard resumes after it.', '', '```', 'S=$(mktemp -d)', 'for k in 0 1 2 3; do node tools/engine/oracle-probe.js --all-cards --shard $k/4 --out $S/shard$k.jsonl & done; wait', 'node tools/engine/oracle-probe.js --all-cards --report $S/shard*.jsonl --md docs/coverage/PROBE-ALL.md --csv docs/coverage/probe-all-problems.csv', '```', '', 'Other options: `--set CODE` (one set), `--from N --to M` (an index range), `--budget SECONDS` (stop cleanly, re-run the same command to resume: cards already in `--out` are skipped), `--card-timeout SECONDS`. One card: `node tools/engine/oracle-probe.js "Card Name"`.', '');
   fs.writeFileSync(arg(a, '--md'), md.join('\n') + '\n');
   const csv = ['set,card,type,line,verdict,why,coverage_status,family'].concat(rows.map(r => [r.set, esc(r.card), r.type, esc(String(r.line).slice(0, 140)), r.verdict, esc(String(isBlind(r) ? 'NOOP(blind): ' + (r.why || 'applied; the probe snapshot cannot see counters, pumps, attachments') : r.why).slice(0, 100)), r.status, esc(r.fam.slice(0, 40))].join(',')));
+  for (const x of legal) csv.push([x.set, esc(x.card), x.type, esc(String(x.line).slice(0, 140)), x.verdict, esc(x.why), '', 'Legality (' + x.kind + ')'].join(','));          // R23-05
   fs.writeFileSync(arg(a, '--csv'), csv.join('\n') + '\n');
   console.log(`${cards.length} cards, ${lines} lines, ${probCards} problem cards, ${rows.length} csv rows, ${fl.length} families; md ${fs.statSync(arg(a, '--md')).size}B csv ${fs.statSync(arg(a, '--csv')).size}B`);
 }
