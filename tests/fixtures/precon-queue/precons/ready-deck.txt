@@ -1,0 +1,8 @@
+// Ready Deck (Cmdr)
+// Bracket 2
+// Official precon: RDY (2026-01-01), list from MTGJSON X
+// COMMANDER
+1 Sol Ring
+// MAINBOARD
+1 Arcane Signet
+5 Island
