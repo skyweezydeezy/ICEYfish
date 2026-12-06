@@ -1881,6 +1881,7 @@ svg.fa { height: 1em; width: 1em; vertical-align: -0.125em; fill: currentColor; 
 .dp-c-R[aria-pressed="true"] { background: #c9452f; } .dp-c-G[aria-pressed="true"] { background: #2f8f4a; }
 .dp-sep { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
 .dp-list { overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.dp-list > * { flex-shrink: 0; }          /* rows keep their full height: a long deck name wraps instead of being squeezed under the next row (owner, 2026-12-06) */
 .dp-g { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 6px 2px; }
 .dp-row { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 1px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
 .dp-row:hover, .dp-row:focus-visible { background: var(--surface-3); outline: none; }
