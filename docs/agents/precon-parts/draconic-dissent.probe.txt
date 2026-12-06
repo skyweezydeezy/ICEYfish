@@ -1,0 +1,162 @@
+<!-- iceyfish-teach-probe -->
+**ICEYfish Teach probe** (automatic; each card cast and played once in a linked 1v1 on the probe board, see docs/agents/ORACLE-PROBE.md)
+
+Summary: 49 ok, 29 unmeasured.
+
+- **Firkraag, Cunning Instigator**: nothing failed, some lines not exercised
+  - STATIC: Flying, haste
+  - WAIT: Whenever one or more Dragons you control attack an opponent, goad target creature that player controls.
+  - WAIT: Whenever a creature deals combat damage to one of your opponents, if that creature had to attack this combat, you put a +1/+1 counter on ~ and you draw a card.
+- **Will Kenrith**: every line ok
+- **Rowan Kenrith**: every line ok
+- **Keiga, the Tide Star**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: When ~ dies, gain control of target creature.
+- **Pursued Whale**: every line ok
+- **Sly Instigator**: nothing failed, some lines not exercised
+  - PROBE-LIMIT: \{U\}, \{T\}: Until your next turn, target creature an opponent controls can't be blocked. Goad that creature. (ability not usable on the probe board: cost or target not available (or a cast that did not resolve))
+- **Agitator Ant**: nothing failed, some lines not exercised
+  - WAIT: At the beginning of your end step, each player may put two +1/+1 counters on a creature they control. Goad each creature that had counters put on it this way.
+- **Avatar of Slaughter**: every line ok
+- **Brash Taunter**: nothing failed, some lines not exercised
+  - STATIC: Indestructible
+  - WAIT: Whenever ~ is dealt damage, it deals that much damage to target opponent.
+  - EXECUTED: \{2\}\{R\}, \{T\}: ~ fights another target creature.
+- **Chaos Dragon**: nothing failed, some lines not exercised
+  - STATIC: Flying, haste
+  - STATIC: ~ attacks each combat if able.
+  - WAIT: At the beginning of combat on your turn, each player rolls a d20. If one or more opponents had the highest result, ~ can't attack those players or planeswalkers
+- **Drakuseth, Maw of Flames**: every line ok
+- **Geode Rager**: every line ok
+- **Goblin Spymaster**: nothing failed, some lines not exercised
+  - STATIC: First strike
+  - WAIT: At the beginning of each opponent's end step, that player creates a 1/1 red Goblin creature token with "Creatures you control attack each combat if able."
+- **Kazuul, Tyrant of the Cliffs**: nothing failed, some lines not exercised
+  - WAIT: Whenever a creature an opponent controls attacks, if you're the defending player, create a 3/3 red Ogre creature token unless that creature's controller pays \{3
+- **Ryusei, the Falling Star**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: When ~ dies, it deals 5 damage to each creature without flying.
+- **Territorial Hellkite**: nothing failed, some lines not exercised
+  - STATIC: Flying, haste
+  - WAIT: At the beginning of combat on your turn, choose an opponent at random that ~ didn't attack during your last combat. ~ attacks that player this combat if able. I
+- **Thunder Dragon**: every line ok
+- **Vengeful Ancestor**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: Whenever a goaded creature attacks, it deals 1 damage to its controller.
+  - EXECUTED: Whenever ~ enters or attacks, goad target creature.
+- **Warmonger Hellkite**: every line ok
+- **Niv-Mizzet, Parun**: every line ok
+- **Solemn Simulacrum**: every line ok
+- **Steel Hellkite**: every line ok
+- **Stuffy Doll**: nothing failed, some lines not exercised
+  - STATIC: Indestructible
+  - STATIC: As ~ enters, choose a player.
+  - WAIT: Whenever ~ is dealt damage, it deals that much damage to the chosen player.
+  - PROBE-LIMIT: \{T\}: ~ deals 1 damage to itself. (ability not usable on the probe board: cost or target not available (or a cast that did not resolve))
+- **Burnished Hart**: every line ok
+- **Sprite Dragon**: nothing failed, some lines not exercised
+  - STATIC: Flying, haste
+  - WAIT: Whenever you cast a noncreature spell, put a +1/+1 counter on ~.
+- **Aether Gale**: every line ok
+- **Curse of the Swine**: every line ok
+- **Blasphemous Act**: nothing failed, some lines not exercised
+  - WAIT: ~ costs \{1\} less to cast for each creature on the battlefield.
+  - EXECUTED: ~ deals 13 damage to each creature.
+- **Chain Reaction**: every line ok
+- **Disrupt Decorum**: every line ok
+- **Compulsive Research**: every line ok
+- **Domineering Will**: every line ok
+- **Reins of Power**: every line ok
+- **Chaos Warp**: every line ok
+- **Midnight Clock**: nothing failed, some lines not exercised
+  - MANA: \{T\}: Add \{U\}.
+  - WAIT: When the twelfth hour counter is put on ~, shuffle your hand and graveyard into your library, then draw seven cards. Exile ~.
+  - EXECUTED: \{2\}\{U\}: Put an hour counter on ~.
+  - EXECUTED(scene): At the beginning of each upkeep, put an hour counter on ~.
+- **Dragon's Hoard**: nothing failed, some lines not exercised
+  - WAIT: Whenever a Dragon you control enters, put a gold counter on ~.
+  - PROBE-LIMIT: \{T\}, Remove a gold counter from ~: Draw a card. (ability not usable on the probe board: it has no gold counter)
+  - MANA: \{T\}: Add one mana of any color.
+- **Arcane Signet**: every line ok
+- **Mind Stone**: every line ok
+- **Wayfarer's Bauble**: every line ok
+- **Bloodthirsty Blade**: nothing failed, some lines not exercised
+  - STATIC: Equipped creature gets +2/+0 and is goaded.
+  - PROBE-LIMIT: \{1\}: Attach ~ to target creature an opponent controls. Activate only as a sorcery. (ability not usable on the probe board: cost or target not available (or a cast that did not resolve))
+- **Fellwar Stone**: every line ok
+- **Hedron Archive**: every line ok
+- **Izzet Signet**: every line ok
+- **Sol Ring**: every line ok
+- **Talisman of Creativity**: every line ok
+- **Dissipation Field**: nothing failed, some lines not exercised
+  - WAIT: Whenever a permanent deals damage to you, return it to its owner's hand.
+- **The Akroan War**: every line ok
+- **Psychic Impetus**: nothing failed, some lines not exercised
+  - STATIC: Enchant creature
+  - STATIC: Enchanted creature gets +2/+2 and is goaded.
+  - WAIT: Whenever enchanted creature attacks, you scry 2.
+- **Shiny Impetus**: nothing failed, some lines not exercised
+  - STATIC: Enchant creature
+  - STATIC: Enchanted creature gets +2/+2 and is goaded.
+  - WAIT: Whenever enchanted creature attacks, you create a Treasure token.
+- **Curse of Verbosity**: nothing failed, some lines not exercised
+  - STATIC: Enchant player
+  - WAIT: Whenever enchanted player is attacked, you draw a card. Each opponent attacking that player does the same.
+- **Propaganda**: every line ok
+- **Curse of Opulence**: nothing failed, some lines not exercised
+  - STATIC: Enchant player
+  - WAIT: Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same.
+- **Castle Vantress**: every line ok
+- **Desolate Lighthouse**: every line ok
+- **Kher Keep**: every line ok
+- **Temple of Epiphany**: every line ok
+- **Wandering Fumarole**: every line ok
+- **Command Tower**: every line ok
+- **Ash Barrens**: every line ok
+- **Izzet Boilerworks**: every line ok
+- **Myriad Landscape**: every line ok
+- **Path of Ancestry**: every line ok
+- **Prismari Campus**: every line ok
+- **Reliquary Tower**: every line ok
+- **Temple of the False God**: every line ok
+- **Terrain Generator**: nothing failed, some lines not exercised
+  - MANA: \{T\}: Add \{C\}.
+  - PROBE-LIMIT: \{2\}, \{T\}: You may put a basic land card from your hand onto the battlefield tapped. (ability not usable on the probe board: no basic land card in your hand)
+- **Island**: every line ok
+- **Mountain**: every line ok
+- **Baeloth Barrityl, Entertainer**: nothing failed, some lines not exercised
+  - STATIC: Creatures your opponents control with power less than ~'s power are goaded.
+  - WAIT: Whenever a goaded attacking or blocking creature dies, you create a Treasure token.
+  - WAIT: Choose a Background
+- **Clan Crafter**: every line ok
+- **Artificer Class**: nothing failed, some lines not exercised
+  - STATIC: The first artifact spell you cast each turn costs \{1\} less to cast.
+  - WAIT: When ~ becomes level 2, reveal cards from the top of your library until you reveal an artifact card. Put that card into your hand and the rest on the bottom of 
+  - WAIT: At the beginning of your end step, create a token that's a copy of target artifact you control.
+  - EXECUTED(scene): \{1\}\{U\}: Level 2
+  - EXECUTED(scene): \{5\}\{U\}: Level 3
+- **Astral Dragon**: every line ok
+- **Mocking Doppelganger**: nothing failed, some lines not exercised
+  - STATIC: Flash
+  - WAIT: You may have ~ enter as a copy of a creature an opponent controls, except it has "Other creatures with the same name as ~ are goaded."
+- **Bothersome Quasit**: nothing failed, some lines not exercised
+  - STATIC: Menace
+  - STATIC: Goaded creatures your opponents control can't block.
+  - WAIT: Whenever you cast a noncreature spell, goad target creature an opponent controls.
+- **Death Kiss**: nothing failed, some lines not exercised
+  - WAIT: Whenever a creature an opponent controls attacks one of your opponents, double its power until end of turn.
+  - PROBE-LIMIT: \{X\}\{X\}\{R\}: Monstrosity X. (ability not usable on the probe board: cost or target not available (or a cast that did not resolve))
+  - WAIT: When ~ becomes monstrous, goad up to X target creatures your opponents control.
+- **Loot Dispute**: nothing failed, some lines not exercised
+  - WAIT: Whenever you attack the player who has the initiative, create a Treasure token.
+  - STATIC: Loud Ruckus — Whenever you complete a dungeon, create a 5/5 red Dragon creature token with flying.
+  - EXECUTED: When ~ enters, you take the initiative and create a Treasure token.
+- **Spectacular Showdown**: every line ok
+- **Angler Turtle**: every line ok
+
+No line failed, but some are not exercised by the probe (waits and limits): re-test those cards in the app before a Teach session.
+
+**How to start a Teach session** (writes the six-mode test skeleton for the cards above; fill in each SPEC, then `VERBOSE=1 node tools/matrix-check.js` on the file):
+```
+node tools/new-card-test.js "Firkraag, Cunning Instigator" "Keiga, the Tide Star" "Sly Instigator" "Agitator Ant" "Brash Taunter" "Chaos Dragon" "Goblin Spymaster" "Kazuul, Tyrant of the Cliffs" "Ryusei, the Falling Star" "Territorial Hellkite" "Vengeful Ancestor" "Stuffy Doll" "Sprite Dragon" "Blasphemous Act" "Midnight Clock" "Dragon's Hoard" "Bloodthirsty Blade" "Dissipation Field" "Psychic Impetus" "Shiny Impetus" "Curse of Verbosity" "Curse of Opulence" "Terrain Generator" "Baeloth Barrityl, Entertainer" "Artificer Class" "Mocking Doppelganger" "Bothersome Quasit" "Death Kiss" "Loot Dispute" --task teach-NNN
+```
