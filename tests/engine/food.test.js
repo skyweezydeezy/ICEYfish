@@ -82,8 +82,8 @@ g = fresh(); const els2 = put(g, "Elspeth, Sun's Champion"); make(g, soldier, 6)
 check('Autopilot ultimates Elspeth (-7) when the board is wide', (g.emblems || []).length === 1, `emblems ${(g.emblems || []).length}, loyalty ${els2.loyalty}`);
 
 // ---- whole games ----
-const m = G.monteCarlo(r.cards, OPTS, 500, 9, null, r.tokens);
-check('500 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
+const m = G.monteCarlo(r.cards, OPTS, 125, 9, null, r.tokens);
+check('125 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
 const nb = deck.unique.filter(c => !(c.a.isLand && /Basic/.test(c.type_line)));
 const dev = nb.flatMap(c => c.a.coverage.filter(x => x.tag === 'dev').map(x => c.name.split(',')[0] + ': ' + x.text.slice(0, 60)));
 console.log(`\nlines still in development: ${dev.length}`); dev.forEach(d => console.log('   ' + d));

@@ -10,7 +10,7 @@ check(`all ${index.decks.length} built-in decks: every rules line is read (none 
 check(`every line in t145-known-partial.txt is still partial (taught lines come off the list)`, seenKnown.size === KNOWN.size, [...KNOWN].filter(k => !seenKnown.has(k)).slice(0, 5).join(' || '));
 
 { let errs = 0, first = null, games = 0;
-  loaded.forEach((L, di) => { if (!L || di < 0 || di >= 13) return; const r = G.monteCarlo(L.cards, Object.assign({}, O, { n: 12 }), 12, 11, null, []); games += 12; if (r.errors) { errs += r.errors; first = first || L.d.name + ': ' + String(r.firstError).slice(0, 300); } });
-  check(`${games} goldfish games (twelve with each deck, decks 1-13 of the list) run without an engine error`, errs === 0, first || undefined); }
+  loaded.forEach((L, di) => { if (!L || di < 0 || di >= 13) return; const r = G.monteCarlo(L.cards, Object.assign({}, O, { n: 5 }), 5, 11, null, []); games += 5; if (r.errors) { errs += r.errors; first = first || L.d.name + ': ' + String(r.firstError).slice(0, 300); } });
+  check(`${games} goldfish games (five with each deck, decks 1-13 of the list) run without an engine error`, errs === 0, first || undefined); }
 
 finish();

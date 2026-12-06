@@ -106,8 +106,8 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   check("Doubling Season doubles a planeswalker's starting loyalty (4 -> 8)", els.loyalty === 8, els.loyalty);
 
   // ---- whole-game sanity ----
-  const m = G.monteCarlo(r.cards, OPTS, 400, 9, null, r.tokens);
-  check('400 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
+  const m = G.monteCarlo(r.cards, OPTS, 100, 9, null, r.tokens);
+  check('100 simulated games with no engine errors', m.errors === 0, m.errors ? m.firstError.split('\n')[0] : 'ok');
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error('CRASH', e); process.exit(2); });

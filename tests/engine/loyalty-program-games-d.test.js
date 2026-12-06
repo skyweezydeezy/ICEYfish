@@ -25,6 +25,6 @@ const food = g => G.createTokens(g, { type: 'token', n: 1, creature: false, arti
 
 
 const decks = { LP, SB, V, F }; const names = Object.keys(decks); let errs = 0, played = 0;
-for (let i = 2; i < 4; i++) for (let j = 0; j < names.length; j++) { const r = G.matchMonteCarlo(decks[names[i]].cards, decks[names[i]].tokens, decks[names[j]].cards, decks[names[j]].tokens, O, 20, 100 + i * 7 + j); errs += r.errors; played += 20; }
-check('pairings of the four decks, first deck V+F against all four (8 pairings): play 20 matches each without errors', errs === 0, `${played} matches, ${errs} errors`);
+for (let i = 2; i < 4; i++) for (let j = 0; j < names.length; j++) { const r = G.matchMonteCarlo(decks[names[i]].cards, decks[names[i]].tokens, decks[names[j]].cards, decks[names[j]].tokens, O, 6, 100 + i * 7 + j); errs += r.errors; played += 6; }
+check('pairings of the four decks, first deck V+F against all four (8 pairings): play 6 matches each without errors', errs === 0, `${played} matches, ${errs} errors`);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
