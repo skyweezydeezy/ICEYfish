@@ -1,0 +1,70 @@
+{
+ "key": "69",
+ "entry": {
+  "file": "value-meal.txt",
+  "name": "Value Meal (The Cabbage Merchant)",
+  "stated": 4,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 9,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "by5": 0.3,
+   "by6": 1.7,
+   "by7": 10.2,
+   "by8": 34.7,
+   "byT": 88,
+   "earliestKill": 4,
+   "killHist": [
+    0,
+    0,
+    0,
+    0.01,
+    0.245,
+    1.43,
+    8.55,
+    24.495,
+    32.635,
+    20.67,
+    11.965
+   ],
+   "cmdrMedian": 3,
+   "mana4": 4.58,
+   "winBy": {
+    "damage": 78.5,
+    "combo": 7.8,
+    "commander": 1.7
+   },
+   "topLine": {
+    "kind": "combo",
+    "text": "Chrome Dome + Bag End Banquet (Commander Spellbook): infinite creature etb; infinite food tokens",
+    "share": 0.0712,
+    "avgTurn": 7.915730337078652
+   }
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [
+    "Crop Rotation"
+   ],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "twoCardInfinite": 1,
+   "cheapTwoCard": [],
+   "floor": 3,
+   "why": [
+    "1 Game Changer (B1-B2 allow none)",
+    "1 two-card infinite combo (all over 6 mana)"
+   ]
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T9); card rules say at least B3 (1 Game Changer (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))",
+  "version": 401,
+  "date": "2026-12-06"
+ }
+}

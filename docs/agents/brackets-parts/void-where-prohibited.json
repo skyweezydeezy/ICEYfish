@@ -1,0 +1,76 @@
+{
+ "key": "71",
+ "entry": {
+  "file": "void-where-prohibited.txt",
+  "name": "Void Where Prohibited (Omnath, Locus of the Void)",
+  "stated": 4,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 9,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "by5": 0.3,
+   "by6": 2.7,
+   "by7": 14.2,
+   "by8": 39.6,
+   "byT": 80.1,
+   "earliestKill": 3,
+   "killHist": [
+    0,
+    0,
+    0.005,
+    0.005,
+    0.265,
+    2.385,
+    11.49,
+    25.43,
+    24.465,
+    16.03,
+    19.925
+   ],
+   "cmdrMedian": 6,
+   "mana4": 4.66,
+   "winBy": {
+    "commander": 16.4,
+    "damage": 58.9,
+    "poison": 3.7,
+    "combo": 1.1
+   },
+   "topLine": {
+    "kind": "combo",
+    "text": "infinite mana (Basalt Monolith + Forsaken Monument) into Walking Ballista",
+    "share": 0.0044,
+    "avgTurn": 7.545454545454546
+   }
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [
+    "Field of the Dead",
+    "Grim Monolith",
+    "The One Ring"
+   ],
+   "massLandDenial": [],
+   "extraTurns": [
+    "Emrakul, the Promised End"
+   ],
+   "twoCardInfinite": 1,
+   "cheapTwoCard": [],
+   "floor": 3,
+   "why": [
+    "3 Game Changers (B1-B2 allow none)",
+    "1 extra-turn card",
+    "1 two-card infinite combo (all over 6 mana)"
+   ]
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
+  "version": 401,
+  "date": "2026-12-06"
+ }
+}
