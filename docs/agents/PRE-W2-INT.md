@@ -17,10 +17,10 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 | PRE-W2A | exquisite-invention, wretched-ranks (8) | claude/pre-w2a | Planned |
 | PRE-W2B | mind-flayarrrs, silverquill-statement (10) | claude/pre-w2b | Integrated aa7dd866 |
 | PRE-W2C | 20-ways-to-win, rebellion-rising (11) | claude/pre-w2c | Integrated a880e9b3 |
-| PRE-W2D | animated-army, squirreled-away (12) | claude/pre-w2d | Planned |
+| PRE-W2D | animated-army, squirreled-away (12) | claude/pre-w2d | Integrated f02163e5 |
 | PRE-W2E | arm-for-battle, token-triumph (12) | claude/pre-w2e | Planned |
 | PRE-W2F | corrupting-influence, dance-of-the-elements (11) | claude/pre-w2f | Integrated 9248c576 |
-| PRE-W2G | jeskai-striker, scions-spellcraft (12) | claude/pre-w2g | Planned |
+| PRE-W2G | jeskai-striker, scions-spellcraft (12) | claude/pre-w2g | Integrated 3123140f |
 | PRE-W2H | lorehold-legacies (6) | claude/pre-w2h | Integrated cba934e2 |
 
 ## Test status
@@ -33,3 +33,4 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 - 13:30Z GitHub engine green on 9060dbd4 (batch 1, run 47654783911, all 4 shards). Batch-1 worktree (9f61b8ac): fingerprint --olog byte-identical to v411 (06dacb41); sweep running.
 - 13:31Z batch 4: PRE-W2B aa7dd866 merged (auto-merge; one-liners tapEvent, acting() watch list, abilityGate, castBlocked, lockWorth, castScore, resolveCombatVs, produce parse, countWhat gyCreatures-all) -> c92dfa5a. Hand check: countWhat gyCreatures k.all now sums otherPlayers(g) (live players; 1v1 = g.opp as before; leaving players' cards gone, 800.4a): right; rules-batch57 (the other user) passes. node --check ok; pre-w2b 134, pre-w2c/f/h, builtin-rules, precon-decks pass; matrix-check --strict 10 cards 0/0.
 - 13:36Z GitHub engine green on 2339d56a (batches 2-3, run 47655432424, all 4 shards). Batch-3 worktree (985360b2 = C + H + F): fingerprint --olog byte-identical to v411 (06dacb41); sweep bad 0, 3213 turns, 10739 questions (= v411).
+- 13:37Z batch 5: PRE-W2D f02163e5 then PRE-W2G 3123140f merged (both auto-merge) -> 0235aa36. Hand checks: abilityGate (B, G: separate gate names), TU_KIND (H 'artifact creature', G pool artOrCre: separate keys), Food sacrifice now fires sacEvent (D; combo-more passes), Magma Opus Treasure only from its discard line, Demonstrate read for Transforming Flourish only (G). node --check ok; pre-w2b/c/d/f/g/h, builtin-rules, precon-decks, rules-batch57, combo-more pass; matrix-check --strict d 12, g 12 cards 0/0.
