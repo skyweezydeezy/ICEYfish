@@ -1,0 +1,146 @@
+<!-- iceyfish-teach-probe -->
+**ICEYfish Teach probe** (automatic; each card cast and played once in a linked 1v1 on the probe board, see docs/agents/ORACLE-PROBE.md)
+
+Summary: 61 ok, 23 unmeasured.
+
+- **Éowyn, Shieldmaiden**: every line ok
+- **Aragorn, King of Gondor**: nothing failed, some lines not exercised
+  - STATIC: Vigilance, lifelink
+  - WAIT: Whenever ~ attacks, up to one target creature can't block this turn. If you're the monarch, creatures can't block this turn.
+  - EXECUTED: When ~ enters, you become the monarch.
+- **Beregond of the Guard**: every line ok
+- **Champions of Minas Tirith**: nothing failed, some lines not exercised
+  - WAIT: At the beginning of combat on each opponent's turn, if you're the monarch, that opponent may pay \{X\}, where X is the number of cards in their hand. If they don'
+  - EXECUTED: When ~ enters, you become the monarch.
+- **Gilraen, Dúnedain Protector**: nothing failed, some lines not exercised
+  - PROBE-LIMIT: \{2\}, \{T\}: Exile another target creature you control. You may return that card to the battlefield under its owner's control. If you don't, at the beginning of th (ability not usable on the probe board: not now)
+- **Grey Host Reinforcements**: every line ok
+- **Lossarnach Captain**: every line ok
+- **Archivist of Gondor**: nothing failed, some lines not exercised
+  - WAIT: When your commander deals combat damage to a player, if there is no monarch, you become the monarch.
+  - WAIT: At the beginning of the monarch's end step, that player draws a card.
+- **Denethor, Stone Seer**: every line ok
+- **Fealty to the Realm**: every line ok
+- **Call for Aid**: every line ok
+- **Gimli of the Glittering Caves**: nothing failed, some lines not exercised
+  - STATIC: Double strike
+  - WAIT: Whenever another legendary creature you control enters, put a +1/+1 counter on ~.
+  - WAIT: Whenever ~ deals combat damage to a player, create a Treasure token.
+- **Boromir, Gondor's Hope**: every line ok
+- **Éomer, King of Rohan**: nothing failed, some lines not exercised
+  - STATIC: Double strike
+  - NOOP: ~ enters with a +1/+1 counter on it for each other Human you control.
+  - EXECUTED: When ~ enters, target player becomes the monarch. ~ deals damage equal to its power to any target.
+- **Faramir, Steward of Gondor**: nothing failed, some lines not exercised
+  - WAIT: Whenever a legendary creature you control with mana value 4 or greater enters, you become the monarch.
+  - WAIT: At the beginning of your end step, if you're the monarch, create two 1/1 white Human Soldier creature tokens.
+- **Forth Eorlingas!**: every line ok
+- **Oath of Eorl**: every line ok
+- **Riders of Rohan**: every line ok
+- **Taunt from the Rampart**: every line ok
+- **Crown of Gondor**: nothing failed, some lines not exercised
+  - STATIC: Equipped creature gets +1/+1 for each creature you control.
+  - WAIT: When a legendary creature you control enters, if there is no monarch, you become the monarch.
+  - STATIC: Equip \{4\}. This ability costs \{3\} less to activate if you're the monarch.
+- **Bastion Protector**: every line ok
+- **Dearly Departed**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: As long as ~ is in your graveyard, each Human creature you control enters with an additional +1/+1 counter on it.
+- **Frontline Medic**: every line ok
+- **Increasing Devotion**: every line ok
+- **Marshal's Anthem**: nothing failed, some lines not exercised
+  - WAIT: Multikicker \{1\}\{W\}
+  - STATIC: Creatures you control get +1/+1.
+  - NOOP: When ~ enters, return up to X target creature cards from your graveyard to the battlefield, where X is the number of times ~ was kicked.
+- **Selfless Squire**: nothing failed, some lines not exercised
+  - STATIC: Flash
+  - WAIT: Whenever damage that would be dealt to you is prevented, put that many +1/+1 counters on ~.
+  - EXECUTED: When ~ enters, prevent all damage that would be dealt to you this turn.
+- **Unbreakable Formation**: every line ok
+- **Verge Rangers**: nothing failed, some lines not exercised
+  - STATIC: First strike
+  - WAIT: You may look at the top card of your library any time.
+  - WAIT: As long as an opponent controls more lands than you, you may play lands from the top of your library.
+- **Visions of Glory**: every line ok
+- **Weathered Wayfarer**: every line ok
+- **Combat Celebrant**: every line ok
+- **Court of Ire**: every line ok
+- **Earthquake**: every line ok
+- **Flamerush Rider**: every line ok
+- **Frontier Warmonger**: nothing failed, some lines not exercised
+  - WAIT: Whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn.
+- **Harsh Mentor**: nothing failed, some lines not exercised
+  - WAIT: Whenever an opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability, ~ deals 2 damage to that player.
+- **Shared Animosity**: nothing failed, some lines not exercised
+  - WAIT: Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.
+- **Zealous Conscripts**: every line ok
+- **Supreme Verdict**: every line ok
+- **Door of Destinies**: nothing failed, some lines not exercised
+  - STATIC: As ~ enters, choose a creature type.
+  - WAIT: Whenever you cast a Pirate spell, put a charge counter on ~.
+  - STATIC: Pirate creatures you control get +1/+1 for each charge counter on ~.
+- **Vanquisher's Banner**: every line ok
+- **Battlefield Forge**: every line ok
+- **Clifftop Retreat**: every line ok
+- **Exotic Orchard**: every line ok
+- **Furycalm Snarl**: every line ok
+- **Glacial Fortress**: every line ok
+- **Port Town**: every line ok
+- **Prairie Stream**: every line ok
+- **Sulfur Falls**: every line ok
+- **Throne of the High City**: every line ok
+- **Windbrisk Heights**: nothing failed, some lines not exercised
+  - STATIC: ~ enters tapped.
+  - MANA: \{T\}: Add \{W\}.
+  - PROBE-LIMIT: \{W\}, \{T\}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn. (ability not usable on the probe board: not enough mana)
+  - EXECUTED(scene): Hideaway 4
+- **Lost to Legend**: every line ok
+- **Erkenbrand, Lord of Westfold**: every line ok
+- **Banishing Light**: every line ok
+- **Fiend Hunter**: nothing failed, some lines not exercised
+  - WAIT: When ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control.
+  - EXECUTED: When ~ enters, you may exile another target creature.
+- **Palace Jailer**: every line ok
+- **Path to Exile**: every line ok
+- **Sunset Revelry**: every line ok
+- **Swords to Plowshares**: every line ok
+- **Village Bell-Ringer**: every line ok
+- **Prince Imrahil the Fair**: nothing failed, some lines not exercised
+  - WAIT: Whenever you draw your second card each turn, create a 1/1 white Human Soldier creature token.
+- **Humble Defector**: every line ok
+- **Théoden, King of Rohan**: every line ok
+- **Arcane Signet**: every line ok
+- **Commander's Sphere**: every line ok
+- **Heirloom Blade**: nothing failed, some lines not exercised
+  - STATIC: Equipped creature gets +3/+1.
+  - WAIT: Whenever equipped creature dies, you may reveal cards from the top of your library until you reveal a creature card that shares a creature type with it. Put tha
+  - STATIC: Equip \{1\}
+- **Herald's Horn**: every line ok
+- **Sol Ring**: every line ok
+- **Talisman of Conviction**: every line ok
+- **Talisman of Progress**: every line ok
+- **Thought Vessel**: every line ok
+- **Wayfarer's Bauble**: every line ok
+- **Command Tower**: every line ok
+- **Evolving Wilds**: nothing failed, some lines not exercised
+  - PROBE-LIMIT: \{T\}, Sacrifice ~: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. (ability not usable on the probe board: cost or target not available (or a cast that did not resolve))
+- **Field of Ruin**: every line ok
+- **Path of Ancestry**: every line ok
+- **Rogue's Passage**: nothing failed, some lines not exercised
+  - MANA: \{T\}: Add \{C\}.
+  - NOOP: \{4\}, \{T\}: Target creature can't be blocked this turn.
+- **Secluded Courtyard**: every line ok
+- **Terramorphic Expanse**: nothing failed, some lines not exercised
+  - PROBE-LIMIT: \{T\}, Sacrifice ~: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. (ability not usable on the probe board: cost or target not available (or a cast that did not resolve))
+- **Tranquil Cove**: every line ok
+- **Wind-Scarred Crag**: every line ok
+- **Plains**: every line ok
+- **Island**: every line ok
+- **Mountain**: every line ok
+
+No line failed, but some are not exercised by the probe (waits and limits): re-test those cards in the app before a Teach session.
+
+**How to start a Teach session** (writes the six-mode test skeleton for the cards above; fill in each SPEC, then `VERBOSE=1 node tools/matrix-check.js` on the file):
+```
+node tools/new-card-test.js "Aragorn, King of Gondor" "Champions of Minas Tirith" "Gilraen, Dúnedain Protector" "Archivist of Gondor" "Gimli of the Glittering Caves" "Éomer, King of Rohan" "Faramir, Steward of Gondor" "Crown of Gondor" "Dearly Departed" "Marshal's Anthem" "Selfless Squire" "Verge Rangers" "Frontier Warmonger" "Harsh Mentor" "Shared Animosity" "Door of Destinies" "Windbrisk Heights" "Fiend Hunter" "Prince Imrahil the Fair" "Heirloom Blade" "Evolving Wilds" "Rogue's Passage" "Terramorphic Expanse" --task teach-NNN
+```
