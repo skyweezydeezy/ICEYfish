@@ -22544,7 +22544,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
       for (const t of q.card.a.triggers) {
         if (!t.kinds.includes('cast') || (isCopy && !a.isInstantSorcery)) continue;
         if (t.ownTurn && g.activeTurn === false) continue;          // TC4 Ral, Monsoon Mage: during your turn
-        if (t.pre2gFirstIS && (isCopy || g.isN !== 1)) continue;          // PRE-W2G Baral and Kari Zev: your first instant or sorcery spell each turn (a copy is not cast)
+        if (t.pre2gFirstIS && (isCopy || !g.castKinds || g.castKinds.i + g.castKinds.s !== 1)) continue;          // PRE-W2G Baral and Kari Zev: your first instant or sorcery spell each turn (a copy is not cast)
         if (t.tc2FirstInst && (isCopy || g.tc2InstN !== 1 || !q.tapped || !/\bInstant\b/.test(inst.card.type_line || ''))) continue;
         if (t.tc2FromHand && (isCopy || inst._yardCast || inst.fbCast || inst.escaping || inst.freeCast || inst.temp != null || inst.castYardNow)) continue;          // Gale: cast from your hand          // Kalamax: your first instant spell each turn, if it is tapped
         if (t.firstX === undefined) t.firstX = /your first spell with \{x\} in its mana cost each turn/i.test(t.text || '');
