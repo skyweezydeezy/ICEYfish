@@ -1,4 +1,5 @@
 // PRECON-QUEUE: tools/engine/precon-queue.js. Ordering, skipping and the gap / timing / not-found split on a stubbed verdicts result (exact, no probe),
+// Fixture cards must be gap cards on live: PRE-W2 taught the first ones (Bad Moon, Hex, Plague Spitter), so they were swapped for untaught cards.
 // then the real probe through the CLI on tests/fixtures/precon-queue (8 tiny lists). Modes: not applicable (a repository tool, no card behaviour).
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const Q = require('../../tools/engine/precon-queue.js');
@@ -40,9 +41,9 @@ let r = run(['--top=2', '--brief', '--prefix=T-', '--brief-out=' + br]);
 const j = r.status === 0 ? JSON.parse(fs.readFileSync(js, 'utf8')) : null, m = r.status === 0 ? fs.readFileSync(out, 'utf8') : '', b = r.status === 0 ? fs.readFileSync(br, 'utf8') : '';
 check('CLI: exit 0 and 8 lists read', r.status === 0 && j && j.built.join() === 'built-deck' && j.clash.join() === 'clash-deck' && j.inprogress.join() === 'wave-deck', r.stderr);
 check('CLI: ready-deck is ready now, the skipped lists are not queued', !!j && j.ready.join() === 'ready-deck' && !j.queue.some(d => ['built-deck', 'clash-deck', 'wave-deck'].includes(d.stem)), j && JSON.stringify(j.ready));
-check('CLI: Plague Spitter is the one card to teach (Bad Moon / Hex belong to the wave in progress); Zzyzx is not found', !!j && j.queue.find(d => d.stem === 'gap-one').new.join() === 'Plague Spitter' && j.queue.find(d => d.stem === 'missing-deck').notFound.length === 1);
+check('CLI: Widespread Panic is the one card to teach (Knight of New Alara / Possibility Storm belong to the wave in progress); Zzyzx is not found', !!j && j.queue.find(d => d.stem === 'gap-one').new.join() === 'Widespread Panic' && j.queue.find(d => d.stem === 'missing-deck').notFound.length === 1);
 check('CLI: the queue file names the clash and the wave', /clash-deck: Clash Deck/.test(m) && /Wave 2, in progress/.test(m) && /engine version v\d+/.test(m));
-check('CLI: --top=2 --brief hands the decks with cards to teach to brief-gaps (the real probe lines, one card in one area)', /^# Precons next wave/.test(b) && /### Plague Spitter\n  [A-Z-]+:/.test(b) && !/### Bad Moon/.test(b) && /## T-A: gap-one/.test(b), b.slice(0, 300));
+check('CLI: --top=2 --brief hands the decks with cards to teach to brief-gaps (the real probe lines, one card in one area)', /^# Precons next wave/.test(b) && /### Widespread Panic\n  [A-Z-]+:/.test(b) && !/### Knight of New Alara/.test(b) && /## T-A: gap-one/.test(b), b.slice(0, 300));
 check('CLI: --brief without --top is a usage error (exit 2)', run(['--brief']).status === 2);
 check('CLI: an unknown option is an error (exit 2)', run(['--nope=1']).status === 2);
 

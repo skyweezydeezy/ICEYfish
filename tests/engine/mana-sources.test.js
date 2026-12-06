@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 const by = n => L.db().byName.get(n);
 const NO_MANA = ['Three Tree Mascot', 'Abyssal Lotus'];          // Abyssal Lotus: "Descend 8 -- {T}, Exile this artifact: add three mana of one color. Activate only if there are eight or more permanent cards in your graveyard": no mana until then (Plenty of Fish, Ignoble Gases)
-const OTHER = { 'Joraga Treespeaker': 'level up (checked below)', 'Food Chain': 'exile a creature', 'Krark-Clan Ironworks': 'sacrifice', 'Phyrexian Altar': 'sacrifice', "Ashnod's Altar": 'sacrifice', 'Skirk Prospector': 'sacrifice', 'Elvish Spirit Guide': 'from hand', 'Simian Spirit Guide': 'from hand', "Lion's Eye Diamond": 'discard', 'Chrome Mox': 'imprint', 'Vivi Ornitier': 'X mana', 'Gilded Goose': 'Food', 'Pili-Pala': 'untap cost', 'Grand Architect': 'restricted', 'Gyre Sage': 'counters', 'The Cabbage Merchant': 'Foods', 'Mox Opal': 'metalcraft', 'Mishra\'s Workshop': 'restricted', 'Giada, Font of Hope': 'restricted', 'Master of Dark Rites': 'sacrifice, restricted', 'Gwenna, Eyes of Gaea': 'restricted', 'Bag End Banquet': 'per Food' };
+const OTHER = { 'Ancient Ziggurat': 'restricted', 'Perilous Landscape': 'sacrifice fetch (checked below)', 'Joraga Treespeaker': 'level up (checked below)', 'Food Chain': 'exile a creature', 'Krark-Clan Ironworks': 'sacrifice', 'Phyrexian Altar': 'sacrifice', "Ashnod's Altar": 'sacrifice', 'Skirk Prospector': 'sacrifice', 'Elvish Spirit Guide': 'from hand', 'Simian Spirit Guide': 'from hand', "Lion's Eye Diamond": 'discard', 'Chrome Mox': 'imprint', 'Vivi Ornitier': 'X mana', 'Gilded Goose': 'Food', 'Pili-Pala': 'untap cost', 'Grand Architect': 'restricted', 'Gyre Sage': 'counters', 'The Cabbage Merchant': 'Foods', 'Mox Opal': 'metalcraft', 'Mishra\'s Workshop': 'restricted', 'Giada, Font of Hope': 'restricted', 'Master of Dark Rites': 'sacrifice, restricted', 'Gwenna, Eyes of Gaea': 'restricted', 'Bag End Banquet': 'per Food' };
 const MANA = /^[^:"]*:\s*add\b/im, seen = new Map();
 for (const d of L.index().decks) for (const c of L.loadDeck(d)) if (!seen.has(c.name)) seen.set(c.name, c);
 const FOD = [['Gigantosaurus', 2], ['Ornithopter', 3], ['Swamp', 3]];
@@ -37,6 +37,14 @@ for (const [name, c] of seen) {
   } catch (e) { bad.push(name + ' (threw: ' + e.message + ')'); }
 }
 check(`${n} plain mana sources in the built-in decks: each one makes mana (allUnits sees it)`, !bad.length, bad.join(' | '));
+// PRE-W2-LANDS: Ancient Ziggurat ("{T}: Add one mana of any color. Spend this mana only to cast a creature spell.") makes mana for a creature spell and none otherwise;
+// Perilous Landscape ("{T}: Add {C}" and a sacrifice fetch) is a mana source until it is sacrificed.
+{ const { g, put, deck } = bare(by('Ancient Ziggurat'), ['Sol Ring']); const z = put('Ancient Ziggurat'); G.touch(g); const inst = n => ({ iid: g.nextIid++, card: deck.unique.find(c => c.name === n) || (() => { throw new Error(n); })() });
+  const forSpell = i => { g._payFor = i; try { return G.allUnits(g).filter(u => u.src === z).length; } finally { g._payFor = null; } };
+  check('Ancient Ziggurat: no mana with no spell in mind', G.allUnits(g).filter(u => u.src === z).length === 0, '');
+  check('Ancient Ziggurat: one mana for a creature spell, none for a noncreature artifact spell', forSpell(inst('Gigantosaurus')) === 1 && forSpell(inst('Sol Ring')) === 0, forSpell(inst('Gigantosaurus')) + '/' + forSpell(inst('Sol Ring'))); }
+{ const { g, put } = bare(by('Perilous Landscape')); const p = put('Perilous Landscape'); G.touch(g); const us = G.allUnits(g).filter(u => u.src === p);
+  check('Perilous Landscape: {T}: Add {C} (one colorless mana) while it is on the battlefield', g.battlefield.includes(p) && us.length === 1 && us[0].colors.size === 1 && us[0].colors.has('C'), us.map(u => [...u.colors].join('')).join()); }
 // SEAT-PARITY (Cheap Thrills brought it in): Joraga Treespeaker has no mana ability at level 0; LEVEL 1-4 {T}: Add {G}{G}; LEVEL 5+ it is gone and Elves you control have it (Joraga is an Elf)
 { const c = by('Joraga Treespeaker'), gg = lv => { const { g, put } = bare(c); const p = put('Joraga Treespeaker'); p.level = lv; G.flushLeaves(g, []); G.touch(g); return G.allUnits(g).filter(u => u.src === p || (u.src && u.src.perm === p) || (u.src && u.src.fodderOf === p)).length; };
   const l0 = gg(0), l1 = gg(1), l5 = gg(5);
