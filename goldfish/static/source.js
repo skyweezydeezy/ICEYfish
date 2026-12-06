@@ -162,17 +162,51 @@
   }
   const nameKey = n => 'n:' + norm(n).replace(/ \/ /g, ' // ');
 
+  // ---------- default art (ART-PRICE) ----------
+  // A line with no "(SET) number" shows the printing in data/default-art.json (built by tools/default-art.js): the priciest non-foil printing of
+  // the last 15 years, or the card's original printing when it is older. The table is fetched once, on first need; where it cannot be read
+  // (offline before the first visit, Node tools) a name-only line is looked up by name, as before. Printings you pick are written on the line
+  // itself, so they never reach this table.
+  let artTable = null, artLoad = null;
+  // a two-faced card is stored under "front // back"; its front name answers too (unless another card owns that name)
+  function withFronts(t) {
+    if (!t || !t.c) return null;
+    if (!t.fronts) { t.fronts = {}; for (const k in t.c) { const i = k.indexOf(' // '); if (i > 0) { const f = k.slice(0, i); if (!(f in t.c) && !(f in t.fronts)) t.fronts[f] = t.c[k]; } } }
+    return t;
+  }
+  function setDefaultArt(t) { artTable = withFronts(t); artLoad = Promise.resolve(artTable); }
+  function loadDefaultArt() {
+    if (!artLoad) artLoad = (typeof location === 'undefined' ? Promise.resolve(null)
+      : fetch('data/default-art.json').then(r => r.ok ? r.json() : null)).then(t => (artTable = withFronts(t))).catch(() => null);
+    return artLoad;
+  }
+  // {set, cn} of the table's printing for a card name, or null
+  function defaultPrinting(name) {
+    if (!artTable) return null;
+    const k = norm(name).replace(/ \/ /g, ' // '), v = artTable.c[k] || artTable.fronts[k];
+    const i = v ? v.indexOf('/') : -1;
+    return i > 0 ? { set: v.slice(0, i), cn: v.slice(i + 1) } : null;
+  }
+  // the key a line is looked up under: its own printing, else the table's, else its name
+  function lineKey(e) {
+    if (e.set && e.cn) return `sc:${e.set.toLowerCase()}|${e.cn.toLowerCase()}`;
+    const d = defaultPrinting(e.name);
+    return d ? `sc:${d.set.toLowerCase()}|${d.cn.toLowerCase()}` : nameKey(e.name);
+  }
+
   // ---------- public: resolve a pasted decklist ----------
   async function loadDeck(text, onStatus) {
     const say = m => onStatus && onStatus(m);
     const entries = parseDecklist(text);
     const cards = [], missing = [];
+    if (entries.some(e => !(e.set && e.cn))) await loadDefaultArt();
     const found = new Map();       // lookup key -> slim card
     const rawCards = new Map();    // lookup key -> raw card (for token refs)
 
     const wanted = new Map();      // unique identifier key -> identifier
     for (const e of entries) {
-      if (e.set && e.cn) wanted.set(`sc:${e.set.toLowerCase()}|${e.cn.toLowerCase()}`, { set: e.set.toLowerCase(), collector_number: e.cn, name: e.name });
+      const d = e.set && e.cn ? e : defaultPrinting(e.name);
+      if (d) wanted.set(lineKey(e), { set: d.set.toLowerCase(), collector_number: d.cn, name: e.name });
       else wanted.set(nameKey(e.name), { name: e.name.replace(/ \/ /g, ' // ') });
     }
     // cached?
@@ -197,7 +231,7 @@
     // second chance: a set+number that failed -> try by name; then fuzzy
     const retry = [];
     for (const e of entries) {
-      const key = e.set && e.cn ? `sc:${e.set.toLowerCase()}|${e.cn.toLowerCase()}` : nameKey(e.name);
+      const key = lineKey(e);
       if (!found.has(key) && !found.has(nameKey(e.name))) retry.push(e);
     }
     if (retry.length) {
@@ -215,7 +249,7 @@
       }
     }
     for (const e of entries) {
-      const s = found.get(e.set && e.cn ? `sc:${e.set.toLowerCase()}|${e.cn.toLowerCase()}` : nameKey(e.name)) || found.get(nameKey(e.name));
+      const s = found.get(lineKey(e)) || found.get(nameKey(e.name));
       if (!s) { missing.push(e); continue; }
       cards.push(Object.assign({}, s, { qty: e.qty, commander: e.commander, input_name: e.name }));
     }
@@ -285,7 +319,7 @@
       return out.slice(0, max || 12);
     } catch (e) { return []; }
   }
-  const api = { init, loadDeck, parseDecklist, slim, state, searchCards, setHeaders };
+  const api = { init, loadDeck, parseDecklist, slim, state, searchCards, setHeaders, setDefaultArt, loadDefaultArt, defaultPrinting };
   (typeof window !== 'undefined' ? window : globalThis).Source = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();
