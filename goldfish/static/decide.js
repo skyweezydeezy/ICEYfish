@@ -230,6 +230,9 @@
     landFromHand: ['put which land onto the battlefield?', 'Choose the land card from your hand that is put onto the battlefield (tapped if the ability says so).'],
     korHaven: ['prevent the damage of which attacker?', 'Choose an attacking creature: all combat damage it would deal this turn is prevented. It costs {1}{W} and tapping Kor Haven.'],
     maze: ['untap which attacking creature?', 'Choose an attacking creature: it untaps and all combat damage dealt to and by it is prevented this turn. Tapping the land is the cost (none to keep it untapped).'],
+    pre2eHit: ['target which attacking or blocking creature?', 'Choose the creature the spell is aimed at: only attacking (Condemn) or attacking and blocking (Devouring Light) creatures are listed.'],          // PRE-W2E
+    warAttack: ['attack with which creatures?', 'Master Warcraft: you choose which of the active player\'s creatures attack this turn (none is allowed, unless one must attack). They still pick which player each attacks.'],          // PRE-W2E
+    warBlock: ['block which attacker with this creature?', 'Master Warcraft: you choose how this creature blocks: which attacker it blocks, or none.'],          // PRE-W2E
     ctlAttack: ['attack with which creatures?', "You control this player during this turn: choose which of their creatures attack (none is allowed, unless one must attack)."],
     recon: ['remove which attackers from combat?', 'Choose attacking creatures you control (none is allowed): each is removed from combat and untaps, for {0} each.'],
     evidence: ['collect evidence: exile which cards?', 'Choose cards from your graveyard with total mana value equal to or greater than the number shown: they are exiled as the cost.'],

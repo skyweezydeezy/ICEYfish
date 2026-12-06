@@ -1675,6 +1675,195 @@
     if (/^when (?:~|this creature) dies, you may cast it from your graveyard as an adventure until the end of your next turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'pre2gHildi' }], text: raw }); return ok(); }          // Hildibrand Manderville
     return false;
   }
+  // ---- PRE-W2E (own block): precon wave 2, arm-for-battle + token-triumph. pre2eLine returns true when the line is read.
+  // Condemn / Devouring Light ('pre2eHit': target attacking [or blocking] creature, picked as the spell goes on the stack (CAST_LOCK) and checked again as it resolves, 608.2b; pre2eAnswer lets the defending
+  // autopilot or person answer an attack with them from answerAttack); Sylvan Reclamation (two 'removal' exiles, the Force of Vigor / Angel of the Ruins shape).
+  function pre2eLine(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    line = line.replace(/ \([^)]*\)$/, '');
+    if (/^put target attacking creature on the bottom of its owner's library\. its controller gains life equal to its toughness\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2eHit', how: 'bottom', need: 'attacking', gain: true }); a.attackHit = { how: 'bottom', need: 'attacking', gain: true }; return ok(); }          // Condemn
+    if (/^exile target attacking or blocking creature\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2eHit', how: 'exile', need: 'combat' }); a.attackHit = { how: 'exile', need: 'combat' }; return ok(); }          // Devouring Light
+    if (pre2eLine2(line, raw, rec, a)) return true;          // part 2 (below)
+    if (/^exile up to two target artifacts and\/or enchantments\.?$/i.test(line) && a.isInstantSorcery) { a.spellFx.push({ type: 'removal', how: 'exile', what: 'artOrEnch' }, { type: 'removal', how: 'exile', what: 'artOrEnch' }); return ok(); }          // Sylvan Reclamation
+    return false;
+  }
+  // the creatures an attacking / blocking removal can aim at: every seat's, your own too (r1901Pool with any)
+  const pre2ePool = (g, f) => r1901Pool(g, { need: f.need === 'attacking' ? 'attacking' : 'combat', any: true });
+  const pre2eCan = (g, f) => pre2ePool(g, f).length > 0;
+  function pre2ePick(g, f, pool, source) {
+    const own = p => holderOf(g, p) === g, val = p => threat(holderOf(g, p) || g, g, p);
+    let best = pool.filter(p => !own(p)).sort((x, y) => val(y) - val(x))[0] || pool.slice().sort((x, y) => val(x) - val(y))[0] || null;
+    if (g.ask && !g.dry && pool.length) { const r = decide(g, { kind: 'target', what: 'pre2eHit', options: pool.slice(), def: best, source }); if (r && pool.includes(r)) best = r; }
+    return best;
+  }
+  // the effect on one creature: Condemn puts it on the bottom of its OWNER's library (leavePerm sends a stolen one home) and its controller gains life equal to its toughness (as it last existed on the battlefield); Devouring Light exiles it
+  function pre2eApply(g, f, t, source, ev) {
+    const h = holderOf(g, t); if (!h || !h.battlefield.includes(t)) return;
+    const nm = source && source.card ? source.card.name + ': ' : '', tough = Math.max(0, toughnessOf(h, t));
+    ev.push({ type: 'note', text: f.how === 'bottom' ? `${nm}${t.card.name} is put on the bottom of its owner's library` : `${nm}${t.card.name} is exiled`, source });
+    leavePerm(h, t, ev, f.how === 'bottom' ? 'libraryBottom' : 'exile'); flushLeaves(h, ev);
+    if (f.gain && tough > 0) gainLife(h, tough, ev, source);
+  }
+  function fxc_pre2eHit(g, fx, f, n, source, ev, subject) { // case 'pre2eHit'
+          {          // Condemn, Devouring Light: the target is picked as the spell goes on the stack (CAST_LOCK) and must still be an attacking / blocking creature as it resolves
+          if (g.dry) return;
+          const pool = pre2ePool(g, f);
+          if (lockRec) { const t0 = pool.length ? pre2ePick(g, f, pool, source) : null; lockRec.map.set(f, { t: t0 }); if (t0) lockRec.taken.add(t0); return; }
+          const L = tgtLock(g, f); let t;
+          if (L) { t = L.t; if (!t || !pool.includes(t)) { ev.push({ type: 'note', text: `${t ? t.card.name + ' is no longer a legal target' : 'No target'}: ${source && source.card ? source.card.name : 'the spell'} does nothing`, source }); return; } }
+          else t = pool.length ? pre2ePick(g, f, pool, source) : null;
+          if (!t) return;
+          pre2eApply(g, f, t, source, ev); return; }
+  }
+  // the defender answers an attack: the first Condemn / Devouring Light in hand that can be paid, aimed at the attacker worth most (the autopilot only at one worth 4+; a person is asked and may decline). Returns the attackers still attacking.
+  function pre2eAnswer(g, d, attackers, ev) {
+    if (!d || g.dry || !d.hand.some(i => i.card.a.attackHit)) return attackers;
+    for (const ci of d.hand.slice()) {
+      const h = ci.card.a.attackHit; if (!h || !d.hand.includes(ci) || !canPay(effectiveCost(d, ci), allUnits(d)) || castBlocked(d, ci)) continue;
+      const cand = attackers.filter(q => g.battlefield.includes(q) && isCreaturePerm(q) && q.attacking && !q.phased && targetable(g, q));
+      if (!cand.length) return attackers;
+      const sorted = cand.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x)); let t = sorted[0], go = creatureValue(g, t) >= 4;
+      if (d.ask) { const pk = decide(d, { kind: 'target', what: 'pre2eHit', options: cand, def: go ? t : null, optional: true, source: ci }); t = pk && cand.includes(pk) ? pk : null; go = !!t; }
+      if (!go || !t) continue;
+      pay(d, effectiveCost(d, ci)); d.hand.splice(d.hand.indexOf(ci), 1); d.graveyard.push(ci); d.spellsCast = (d.spellsCast || 0) + 1; if (d.castTurn && d.castTurn[ci.card.uid] == null) d.castTurn[ci.card.uid] = d.turn; fireCastTriggers(d, ci, ev);
+      ev.push({ type: 'note', text: `The other player casts ${ci.card.name} on ${t.card.name}`, source: null });
+      targeted(g, ci, [t], ev, { kind: 'other' });
+      if (g.battlefield.includes(t) && t.attacking) pre2eApply(d, h, t, ci, ev);
+      attackers = attackers.filter(q => g.battlefield.includes(q));
+      if (!attackers.length) return attackers;
+    }
+    return attackers;
+  }
+  // ---- PRE-W2E part 2: Blazing Sunsteel (a.sunsteel + per 'opps'), On Serra's Wings (a.legendGrant: the legend rule and layer 4 read pre2eLegend), Karametra's Favor (a.auraMana: manaUnits),
+  // Presence of Gond (a.auraTap: the enchanted creature's {T} ability; deckAbilities and the menu), Relic Seeker (a.renown / a.renownFx: the combat damage step), Slate of Ancestry (an activated ability with a discardCost fx),
+  // Tiana (a.tiana: leavePerm0 queues the card, endTurn0 returns it at the next end step), Trostani Discordant (an 'end' trigger: pre2eTrostani).
+  const PRE2E_ELF = { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Elf', 'Warrior'], keywords: [], artifact: false, name: 'Elf Warrior' };
+  function pre2eLine2(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    if (/^equipped creature gets \+1\/\+0 for each opponent you have\.?$/i.test(line)) { a.attachBonus = Object.assign({ p: 0, t: 0, keywords: [] }, a.attachBonus || {}, { p: 1, t: 0, per: 'opps' }); return ok(); }          // Blazing Sunsteel (a goldfish has no opponent: +0/+0; a Pod's seats that are still in the game each count)
+    if (/^whenever equipped creature is dealt damage, it deals that much damage to any target\.?$/i.test(line)) { a.sunsteel = true; return ok(); }          // Blazing Sunsteel (dealtDamageHooks)
+    if (/^enchanted creature is legendary, gets \+1\/\+1, and has flying, vigilance, and lifelink\.?$/i.test(line)) { a.attachBonus = { p: 1, t: 1, keywords: ['flying', 'vigilance', 'lifelink'] }; a.legendGrant = true; return ok(); }          // On Serra's Wings
+    if (/^enchanted creature has "\{t\}: add one mana of any color\."$/i.test(line)) { a.auraMana = true; return ok(); }          // Karametra's Favor (manaUnits)
+    if (/^enchanted creature has "\{t\}: create a 1\/1 green elf warrior creature token\."$/i.test(line)) { a.auraTap = { fx: [PRE2E_ELF], text: 'Create a 1/1 green Elf Warrior creature token.' }; return ok(); }          // Presence of Gond
+    if ((m = line.match(/^renown (\d+)$/i))) { a.renown = +m[1]; return ok(); }          // Relic Seeker (the combat damage step: pre2eRenown)
+    if (/^when ~ becomes renowned, you may search your library for an equipment card, reveal it, put it into your hand, then shuffle\.?$/i.test(line)) { const r = parseEffects('You may search your library for an Equipment card, reveal it, put it into your hand, then shuffle.'); if (!r.fx.length) return false; a.triggers.push({ kinds: ['renowned'], fx: r.fx, text: raw }); return ok(); }
+    if (/^\{4\}, \{t\}, discard your hand: draw a card for each creature you control\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{4}'), tap: true, autoGate: 'pre2eSlate', fx: [{ type: 'discardCost', all: true }, { type: 'draw', n: 1, count: { other: false, what: 'creature', zone: 'you control' }, mult: true }], text: raw }); return ok(); }          // Slate of Ancestry
+    if (/^cast ~ only before attackers are declared\.?$/i.test(line)) { a.warcraft = true; return ok(); }          // Master Warcraft (castBlocked)
+    if (/^you choose which creatures attack this turn\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2eWar' }); return ok(); }          // Master Warcraft (chooseAttackers)
+    if (/^you choose which creatures block this turn and how those creatures block\.?$/i.test(line)) return ok();          // Master Warcraft (the blocks line in combat: pre2eWarBlocks)
+    if (/^whenever an aura or equipment you control is put into a graveyard from the battlefield, you may return that card to its owner's hand at the beginning of the next end step\.?$/i.test(line)) { a.tiana = true; return ok(); }          // Tiana, Ship's Caretaker (leavePerm0, endTurn0)
+    if (/^at the beginning of your end step, each player gains control of all creatures they own\.?$/i.test(line)) { a.triggers.push({ kinds: ['end'], fx: [{ type: 'pre2eTrostani' }], text: raw }); return ok(); }          // Trostani Discordant
+    return false;
+  }
+  // On Serra's Wings: the enchanted creature is legendary (layer 4); read by the legend rule, typesOf / permTypeLine
+  function pre2eLegend(g, p) {
+    if (!p || !isCreaturePerm(p) || p.card.a.isLegendary) return false;
+    for (const o of [g].concat(otherPlayers(g))) { if (!tableHas(o, 'legendGrant')) continue; if (o.battlefield.some(q => q.card.a.legendGrant && q.attachedTo === p.iid && !q.phased)) return true; }
+    return false;
+  }
+  const pre2eLegendOn = (g, p) => tableHas(g, 'legendGrant') && pre2eLegend(g, p);
+  // Blazing Sunsteel: the equipped creature was dealt n damage; it deals that much damage to any target (the controller's pick, at resolution here)
+  function pre2eSunsteel(x, q, n, ev) {
+    if (x.dry || !(n > 0)) return;
+    ev.push({ type: 'note', text: `Blazing Sunsteel: ${q.card.name} was dealt ${n} damage, it deals ${n} damage to any target`, source: q });
+    olDone(x, ev, 'Whenever equipped creature is dealt damage, it deals that much damage to any target.', `${q.card.name} was dealt ${n}: it deals ${n} damage to any target`, q);
+    applyEffects(x, [{ type: 'damage', n, any: true }], q, ev, null);
+  }
+  // Karametra's Favor: the enchanted creature taps for one mana of any color (a summoning-sick creature cannot pay {T}); a creature with its own mana ability keeps one tap, widened to any color
+  function pre2eAuraMana(g, units) {
+    const hosts = []; for (const o of [g].concat(otherPlayers(g))) { if (!tableHas(o, 'auraMana')) continue; for (const q of o.battlefield) if (q.card.a.auraMana && q.attachedTo != null && !q.phased) { const h = g.battlefield.find(x => x.iid === q.attachedTo); if (h && !hosts.includes(h)) hosts.push(h); } }
+    for (const h of hosts) {
+      if (!isCreaturePerm(h) || h.tapped || h.phased || h.held || (h.sick && !hasKw(g, h, 'haste'))) continue;
+      const own = units.find(u => u.src === h);
+      if (own) { own.colors = ANY_COLOR; continue; }
+      units.push({ src: h, colors: ANY_COLOR });
+    }
+  }
+  // Presence of Gond: the enchanted creature's {T}: a 1/1 Elf Warrior (the creature's controller gets it); the autopilot taps it after combat, as Squirrel Nest does
+  function pre2eAuraHost(g, au) { const h = au && au.attachedTo != null ? g.battlefield.find(x => x.iid === au.attachedTo) : null; return h && isCreaturePerm(h) && !h.phased ? h : null; }
+  const pre2eHostWhy = (g, h) => !h ? 'it enchants no creature of yours' : h.tapped ? 'the enchanted creature is tapped' : h.sick && !hasKw(g, h, 'haste') ? 'the enchanted creature has summoning sickness' : null;
+  function pre2eGondAuto(g, p, ev) {
+    if (g.dry || !g.combatDone || g.activeTurn === false) return false;
+    const h = pre2eAuraHost(g, p); if (pre2eHostWhy(g, h)) return false;
+    h.tapped = true; stackRun(g, h, '{T}: Create a 1/1 green Elf Warrior creature token.', ev, e => { createTokens(g, PRE2E_ELF, 1, e, h); }); ev.push({ type: 'note', text: `${p.card.name}: ${h.card.name} taps for a 1/1 Elf Warrior`, source: p }); return true;
+  }
+  // Relic Seeker: renown N, as it deals combat damage to a player (hitters = the creatures that dealt it); then its renowned trigger
+  function pre2eRenown(g, h, ev) {
+    const a = h.card.a; if (!a.renown || h.renowned || !g.battlefield.includes(h)) return;
+    h.renowned = true; addCounters(g, h, '+1/+1', a.renown, ev, h); ev.push({ type: 'note', text: `${h.card.name} becomes renowned`, source: h });
+    if (g.battlefield.includes(h)) for (const t of a.triggers) if (t.kinds.includes('renowned')) fire(g, t, h, ev, h);          // "when it becomes renowned"
+  }
+  // Slate of Ancestry (the autopilot): after combat, when the hand is small and the creatures are many
+  const pre2eSlateWorth = g => { if (g.dry || !g.combatDone || g.activeTurn === false) return false; const n = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length; return n >= 3 && n >= g.hand.length + 2 && g.library.length > n; };
+  // Tiana: an Aura or Equipment of yours went from the battlefield to a graveyard: its card is returned to its owner's hand at the next end step, if it is still there and you say yes
+  function pre2eTiana(g, p, ev) {
+    if (g.dry || p.token || !p.inst || !tableHas(g, 'tiana') || !g.battlefield.some(q => q.card.a.tiana && !q.phased && q !== p)) return;
+    (g.pre2eTiana = g.pre2eTiana || []).push({ inst: p.inst, owner: p.owner || g });
+    ev.push({ type: 'note', text: `Tiana: ${p.card.name} will return to its owner's hand at the beginning of the next end step`, source: null });
+    olDone(g, ev, "Whenever an Aura or Equipment you control is put into a graveyard from the battlefield, you may return that card to its owner's hand at the beginning of the next end step.", `${p.card.name} is put into a graveyard: it returns to its owner's hand at the next end step`, p);
+  }
+  function pre2eTianaEnd(g, ev) {
+    for (const x of [g].concat(otherPlayers(g))) for (const r of (x.pre2eTiana || []).splice(0)) {
+      const h = r.owner || x, at = h.graveyard.indexOf(r.inst); if (at < 0) continue;
+      if (x.ask && !askUse(x, `return ${r.inst.card.name} to its owner's hand`, `Tiana, Ship's Caretaker: return ${r.inst.card.name} to its owner's hand?`, null, null)) continue;
+      h.graveyard.splice(at, 1); h.hand.push(r.inst); ev.push({ type: 'note', text: `Tiana: ${r.inst.card.name} returns to its owner's hand`, source: null });
+    }
+  }
+  // Trostani Discordant: each player gains control of all creatures they own (every creature on any table that its owner does not control goes home)
+  function fxc_pre2eTrostani(g, fx, f, n, source, ev, subject) { // case 'pre2eTrostani'
+          {
+          if (g.dry) return;
+          let k = 0;
+          for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield.slice()) if (q.owner && q.owner !== x && isCreaturePerm(q) && !q.owner.dead) { const own = q.owner; sendHome(x, q, null); if (own.battlefield.includes(q)) { k++; ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${q.card.name} goes back to its owner`, source }); } }
+          touch(g); if (!k) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}every creature is already controlled by its owner`, source }); return; }
+  }
+  // ---- PRE-W2E part 3: Master Warcraft. The spell is an instant "only before attackers are declared" (castBlocked: pre2eLate); it opens a window on the match (m.warcraft = { by, seq }) for this turn: its caster chooses
+  // which of the active player's creatures attack (chooseAttackers: pre2eWarAttackers; the active player still picks WHICH player each one attacks) and how the other players' creatures block (the blocks line in combat: pre2eWarBlocks).
+  // A person who casts it is asked on their own device (pre2eAs routes the sheet like a controlled turn); the autopilot casts it at the beginning of combat (pre2eWarAuto): on its own turn when the other player has untapped
+  // blockers (they then block nothing), on the other player's turn when the attack is big (nothing attacks).
+  const pre2eWar = g => { const w = (g.match || g).warcraft; return w && w.seq === turnSeq(g) && !w.by.dead ? w : null; };
+  const pre2eLate = g => [g].concat(otherPlayers(g)).some(x => x.activeTurn !== false && x.atkCountTurn === x.turn);
+  function pre2eAs(g, c, fn) {          // c answers the questions fn asks of g (the sheets reach c's device, like a turn c controls)
+    if (!c || c === g || !c.ask || g.dry) return fn();
+    const sv = [g.controlledBy, g.ask, g._ctrlAsk, g._ctrlOpts]; g.controlledBy = c; g._ctrlAsk = g.ask || null; g._ctrlOpts = g.opts; g.ask = ctrlAsk;
+    try { return fn(); } finally { [g.controlledBy, g.ask, g._ctrlAsk, g._ctrlOpts] = sv; }
+  }
+  function pre2eWarAttackers(g, cands, w) {
+    const c = w.by, must = cands.filter(a => mustAttackNow(g, a)), auto = c === g ? chooseAttackers0(g, cands) : must;
+    if (g.dry || !c.ask) return auto;
+    const pk = pre2eAs(g, c, () => decide(g, { kind: 'target', what: 'warAttack', multi: true, pick: cands.length, upTo: true, min: 0, options: cands, def: auto, source: null }));
+    return cands.filter(a => must.includes(a) || (Array.isArray(pk) ? pk : auto).includes(a));
+  }
+  // the blocks of defender d when someone else (c) chose them: the autopilot c lets nothing block; a person c is asked blocker by blocker (the default is no block, the autopilot's choice)
+  function pre2eWarBlocks(d, g, attackers) {
+    const w = pre2eWar(g); if (!w || w.by === d) return null;
+    d.forcedBlocks = null; const res = new Map(), c = w.by; if (g.dry || !c.ask) return res;
+    const used = new Set();
+    for (const b of d.battlefield.filter(p => isCreaturePerm(p) && !p.tapped && !p.card.a.cantBlock && !p.decayed)) {
+      const opts = attackers.filter(a => !(res.get(a) || []).includes(b) && canBlock(g, a, d, b)); if (!opts.length || used.has(b)) continue;
+      const pk = pre2eAs(d, c, () => decide(d, { kind: 'target', what: 'warBlock', options: opts, def: null, optional: true, source: b }));
+      if (pk && opts.includes(pk)) { used.add(b); res.set(pk, (res.get(pk) || []).concat(b)); }
+    }
+    for (const [a, bl] of [...res]) if (needBlockers(g, a) > 1 && bl.length < needBlockers(g, a)) res.delete(a);
+    return res;
+  }
+  function fxc_pre2eWar(g, fx, f, n, source, ev, subject) { // case 'pre2eWar'
+          { if (g.dry) return; (g.match || g).warcraft = { by: g, seq: turnSeq(g) };
+          ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Master Warcraft'}: you choose which creatures attack this turn, and which creatures block and how`, source: source || null });
+          olDone(g, ev, 'Cast ~ only before attackers are declared.', 'cast before attackers were declared', source); olDone(g, ev, 'You choose which creatures block this turn and how those creatures block.', 'the other players\' creatures block as you choose this turn', source); return; }
+  }
+  // the autopilot at the beginning of combat (called from combat0): its Master Warcraft, if the spot is right
+  function pre2eWarAuto(g, ev) {
+    if (g.dry || !g.opp || !tableHas(g, 'warcraft') || pre2eWar(g)) return;
+    for (const d of [g].concat(otherPlayers(g))) {
+      if (d.dead) continue; const ci = d.hand.find(i => i.card.a.warcraft && !castBlocked(d, i) && canPay(effectiveCost(d, i), allUnits(d))); if (!ci) continue;
+      const mine = d === g, foes = otherPlayers(d).filter(o => !o.dead);
+      const worth = mine ? g.battlefield.some(q => isCreaturePerm(q) && canAttack(g, q)) && foes.some(o => o.battlefield.some(q => isCreaturePerm(q) && !q.tapped && !q.phased))
+        : g.battlefield.filter(q => isCreaturePerm(q) && canAttack(g, q)).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0) >= Math.max(4, Math.ceil(d.life / 3));
+      if (!worth || (d.ask && !askUse(d, 'Cast Master Warcraft', 'Master Warcraft: you choose which creatures attack and how creatures block this turn. Cast it now, before attackers are declared?', ci, null))) continue;          // a seated person is asked (the default is the autopilot's cast)
+      const e = castCard(d, ci); if (e) ev.push(...e); if (pre2eWar(g)) return;
+    }
+  }
   // ---- PRE-W1A (own block): ten precon cards. Returns true when the line is read.
   // Angelic Sleuth (another permanent with counters leaves: investigate), Tributary Instructor (a creature with a +1/+1 counter dies: draw), Sage of Fables (Wizards enter with a counter; remove a +1/+1 counter from a creature: draw),
   // Omarthis (dies: manifest as many cards as it had counters), Investigator's Journal (enters with suspect counters; remove one to draw), Clan Crafter (a.cmdrGrant: granted to your commander creatures, see thranGrants),
@@ -2501,6 +2690,7 @@
       }
       { const el = line.match(/^equip abilities you activate cost \{(\d+)\} less to activate\.?$/i); if (el) { a.statics.equipLess = +el[1]; rec.status = 'ok'; continue; } }          // R8-09: Fighter Class, level 2 (eqBase)
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
+      if (pre2eLine(line, raw, rec, a)) continue;          // PRE-W2E: precon wave 2, arm-for-battle + token-triumph (own block)
       if (r2005Line(line, raw, rec, a)) continue;          // R20-05: Adventure / Omen second halves (own block)
       if (r2106Line(line, raw, rec, a)) continue;          // R21-06: block-time reach abilities (own block)
       if (p2fLine(line, raw, rec, a)) continue;          // PRE-W2F: Cavalier of Thorns ... Phyrexian Atlas (own block)
@@ -7764,7 +7954,7 @@
     if (!att) return { dp, dt, kw };
     for (const b of att) {
       const k = !b.per ? 1 : b.per === 'pre2dSqueak' ? pre2dSqueakN(g, p) : b.per === 'attached' ? ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) ? g.battlefield.filter(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)) : []).length : b.per === 'srcCounters' ? Math.max(0, b.src.counters || 0) : b.per === 'srcCharge' ? ((b.src.other && b.src.other.charge) || 0)
-        : b.per === 'auraOnCreature' ? (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.card.a.isAura && q.attachedTo != null && g.battlefield.some(x => x.iid === q.attachedTo && isCreaturePerm(x))) : []).length : b.per === 'otherEnch' ? bothSides(g).filter(q => q !== b.src && enchOn(g, q)).length : b.per === 'ygrave' ? ((b.src.hostile2 && b.src.hostile2.hg && b.src.hostile2.hg.graveyard.length) || 0) : b.per === 'srcOther' ? ((b.src.other && b.src.other[b.counter]) || 0) : b.per === 'cmdrMv' ? cmdrMvMax(g) : b.per === 'landType' ? g.battlefield.filter(q => q.asLand && new RegExp('\\b' + b.landType + '\\b', 'i').test(q.card.type_line || '')).length : countWhat(g, b.per, null); dp += b.p * k; dt += b.t * k; b.keywords.forEach(x => kw.add(x)); if (b.legendKw && p.card.a.isLegendary) b.legendKw.forEach(x => kw.add(x)); }          // Champion's Helm: hexproof for a legendary creature; a "for each" bonus counts now
+        : b.per === 'auraOnCreature' ? (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.card.a.isAura && q.attachedTo != null && g.battlefield.some(x => x.iid === q.attachedTo && isCreaturePerm(x))) : []).length : b.per === 'otherEnch' ? bothSides(g).filter(q => q !== b.src && enchOn(g, q)).length : b.per === 'ygrave' ? ((b.src.hostile2 && b.src.hostile2.hg && b.src.hostile2.hg.graveyard.length) || 0) : b.per === 'srcOther' ? ((b.src.other && b.src.other[b.counter]) || 0) : b.per === 'opps' ? otherPlayers(g).length : b.per === 'cmdrMv' ? cmdrMvMax(g) : b.per === 'landType' ? g.battlefield.filter(q => q.asLand && new RegExp('\\b' + b.landType + '\\b', 'i').test(q.card.type_line || '')).length : countWhat(g, b.per, null); dp += b.p * k; dt += b.t * k; b.keywords.forEach(x => kw.add(x)); if (b.legendKw && p.card.a.isLegendary) b.legendKw.forEach(x => kw.add(x)); }          // Champion's Helm: hexproof for a legendary creature; a "for each" bonus counts now
     return { dp, dt, kw };
   }
   // ---- R4-10 (family 5): conditional and counted statics. One spec shape for the "gets +A/+B as long as ..." / "for each ..." / "all Xs get ..." lines:
@@ -8566,6 +8756,7 @@
       if (!isCreaturePerm(q) || q.tapped || q.produce || q.phased || (q.sick && !hasKw(g, q, 'haste'))) continue;
       units.push({ src: q, colors: new Set(['G']) }, { src: q, colors: new Set(['G']) });
     }
+    if (tableHas(g, 'auraMana')) pre2eAuraMana(g, units);          // PRE-W2E Karametra's Favor (the table's facts are shared by every seat of a match)
     { let gc = null; for (const q of g.battlefield) if (q.grantsCreatureMana && !q.phased) gc = new Set([...(gc || []), ...q.grantsCreatureMana]);          // GAPS8: Roar of the Fifth People: every creature taps for one of those colours
       if (gc && !info.creatureMana) for (const q of g.battlefield) { if (!isCreaturePerm(q) || q.tapped || q.produce || (q.sick && !hasKw(g, q, 'haste')) || (g.tempCreatureMana && g.tempCreatureMana >= g.turn)) continue; units.push({ src: q, colors: gc }); } }
     if (info.blueTap && g._payFor && restrictOk(g, { k: 'artifact', abil: true }, g._payFor)) for (const q of g.battlefield) { if (isCreaturePerm(q) && !q.tapped && !q.produce && colorsOf(g, q.card).includes('U')) units.push({ src: q, colors: new Set(['C']) }, { src: q, colors: new Set(['C']) }); }          // Grand Architect: a blue creature taps for {C}{C}, for artifacts only (no {T}: summoning sickness does not matter)
@@ -8725,6 +8916,7 @@
     if (p.asLand && !c.a.isLand) rec(p.ts, p, 'is a land', () => types.add('Land'));
     if (p.addTypes) for (const w of p.addTypes) rec(p.ts, p, 'is also a ' + w, () => subtypes.add(w));
     if (tableHas(g, 'pre2gSub') && isCreaturePerm(p)) for (const q of g.battlefield) if (q.card.a.pre2gSub && q.attachedTo === p.iid && !q.phased) rec(q.ts, q, 'is a ' + q.card.a.pre2gSub + ' in addition to its other types (' + q.card.name + ')', () => subtypes.add(q.card.a.pre2gSub));          // PRE-W2G Astrologian's Planisphere (Wizard), Reaper's Scythe (Assassin)
+    if (pre2eLegendOn(g, p)) rec(p.ts, null, "is legendary (On Serra's Wings)", () => supertypes.add('Legendary'));          // PRE-W2E On Serra's Wings (layer 4)
     if (tableHas(g, 'graaz') && graazOn(g, p)) rec(p.ts, null, 'is a Juggernaut in addition to its other creature types (Graaz)', () => subtypes.add('Juggernaut'));          // PRE-W1B Graaz (layer 4)
     if (p.typeSwap) rec(p.typeSwap.ts || p.ts, p, 'its creature type ' + p.typeSwap.from + ' becomes ' + p.typeSwap.to, () => { if (subtypes.delete(p.typeSwap.from) || true) subtypes.add(p.typeSwap.to); });          // R8-05 New Blood: change the text, replacing one creature type
     if (p.eotTypes && p.eotTypes.turn === turnSeq(g)) for (const w of p.eotTypes.list) rec(p.eotTypes.ts || p.ts, p, 'is also a ' + w + ' until end of turn', () => subtypes.add(w));          // Teach commanders slice 3: Minsc, Beloved Ranger (becomes a Giant)
@@ -8746,7 +8938,7 @@
   function permTypeLine(g, p) {
     const an = p.animated && p.animated.sub;
     const eg = p.eotTypes && p.eotTypes.turn === turnSeq(g);          // Minsc, Beloved Ranger: a type until end of turn
-    const gj = tableHas(g, 'graaz') && graazOn(g, p);          // PRE-W1B Graaz
+    const gj = (tableHas(g, 'graaz') && graazOn(g, p)) || pre2eLegendOn(g, p);          // PRE-W1B Graaz; PRE-W2E On Serra's Wings
     if (!p.addTypes && !p.typeSwap && !p.eotArt && !an && !eg && !gj && !fxTable(g)) return undefined;
     const ver = fxVer(g) * 32 + (p.addTypes ? 1 : 0) + (p.typeSwap ? 64 : 0) + (p.eotArt ? 2 : 0) + (p.asLand ? 4 : 0) + (an ? 8 : 0) + (eg ? 16 : 0) + (gj ? 128 : 0), c = PTL.get(p);
     if (c && c.ver === ver && c.card === p.card) return c.s;
@@ -8897,6 +9089,7 @@
     if (!g.dry && g.opp) linkLeave(g, p, ev || []);          // Oblivion Ring, Oubliette, Darksteel Mutation, Thief of Existence
     if (!g.dry) g.leftSeq = turnSeq(g);          // revolt: a permanent left the battlefield under your control this turn
     if (!g.dry && (dest == null || dest === 'graveyard') && isCreaturePerm(p)) r1403Died(g);          // R14-03 Massacre Girl: a creature died while her chain is armed
+    if (!g.dry && (dest == null || dest === 'graveyard') && !p.token && p.inst && (p.card.a.isAura || p.card.a.isEquipment) && tableHas(g, 'tiana')) pre2eTiana(g, p, ev || []);          // PRE-W2E Tiana, Ship's Caretaker
     if (!g.dry && g.darettiEmblem && dest == null && !p.token && p.inst && artOn(g, p) && !p.card.commander) (g.endReturn = g.endReturn || []).push(p.inst);          // Daretti's emblem
     if (!g.dry && p.card.a.revivalReturn && dest == null && p.inst && p.other && p.other.revival > 0) { p.inst.revivalLeft = p.other.revival - 1; (g.endReturn = g.endReturn || []).push(p.inst); }          // Nine-Lives Familiar: back at the next end step
     if (!g.dry && isCreaturePerm(p)) {
@@ -11379,6 +11572,7 @@
         const l = g.battlefield.find(q => q.iid === p.attachedTo && q.asLand && !q.phased);
         if (l && !l.tapped && !(isCreaturePerm(l) && l.sick && !hasKw(g, l, 'haste'))) { l.tapped = true; stackRun(g, l, '{T}: Create a 1/1 green Squirrel creature token.', ev, e => { createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Squirrel'], keywords: [], artifact: false, name: 'Squirrel' }, 1, e, l); }); note(p, 'a 1/1 Squirrel from the enchanted land'); }
       }
+      if (a.auraTap && p.attachedTo != null && pre2eGondAuto(g, p, ev)) return true;          // PRE-W2E Presence of Gond: the enchanted creature taps for an Elf Warrior after combat
       if (a.twinAura && p.attachedTo != null && !g.combatDone) {          // Splinter Twin: the enchanted creature's {T}: a hasty token copy of itself, exiled at the beginning of the next end step
         const c = g.battlefield.find(q => q.iid === p.attachedTo && isCreaturePerm(q));
         if (c && !c.tapped && !c.phased && !(c.sick && !hasKw(g, c, 'haste'))) {
@@ -11868,7 +12062,7 @@
           if (!(tableHas(x, 'statics.noLegendRule') && x.battlefield.some(q => q.card.a.statics.noLegendRule))) {          // Mirror Box, Mirror Gallery
             const byName = new Map();
             const tokOk = tableHas(x, 'statics.noLegendTokens') && x.battlefield.some(q => q.card.a.statics.noLegendTokens);          // The Master, Multiplied: creature tokens are left alone
-            for (const p of x.battlefield) if (p.card.a.isLegendary && !gone.some(o => o.p === p) && !(tokOk && p.token && isCreaturePerm(p))) { const l = byName.get(p.card.name); if (l) l.push(p); else byName.set(p.card.name, [p]); }
+            for (const p of x.battlefield) if ((p.card.a.isLegendary || pre2eLegendOn(x, p)) && !gone.some(o => o.p === p) && !(tokOk && p.token && isCreaturePerm(p))) { const l = byName.get(p.card.name); if (l) l.push(p); else byName.set(p.card.name, [p]); }
             for (const [name, ps] of byName) {
               if (ps.length < 2) continue;
               let keep = legendKeep(x, ps);
@@ -21438,6 +21632,9 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["r1802Vox", fxc_r1802Vox],
     ["exploreSelf", fxc_exploreSelf],
     ["pre2dGroth", fxc_pre2dGroth], ["pre2dFirst", fxc_pre2dFirst], ["pre2dSteal", fxc_pre2dSteal], ["pre2dCache", fxc_pre2dCache], ["pre2dFrug", fxc_pre2dFrug], ["pre2dAttach", fxc_pre2dAttach], ["pre2dHide", fxc_pre2dHide], ["pre2dPlayHid", fxc_pre2dPlayHid],
+    ["pre2eHit", fxc_pre2eHit],          // PRE-W2E
+    ["pre2eTrostani", fxc_pre2eTrostani],          // PRE-W2E
+    ["pre2eWar", fxc_pre2eWar],          // PRE-W2E
     ["pre1aManifestCtr", fxc_pre1aManifestCtr],
     ["pre1aColorlessMay", fxc_pre1aColorlessMay],
     ["pre2gCharge", fxc_pre2gCharge],
@@ -24793,6 +24990,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
       if (a.spellFx.some(f => f.type === 'r2002Trib') && g.battlefield.filter(q => !q.phased).length < 2) return -1;          // R20-02: two target permanents you control
       { const m1 = a.spellFx.find(f => f.type === 'modal' && f.modes.some(m => m.some(x => x.type === 'r1901Hit'))); if (m1 ? m1.modes.every(m => r608Dead(g, m)) : a.spellFx.some(f => f.type === 'r1901Goal' && !r1901Can(g, f))) return -1; }          // R19-01: Common Goal needs a creature of yours and one of theirs; Set Phasers needs a creature to tap or an attacker to hit
       if (a.counter && !a.spellFx.some(f => f.type === 'removal')) return -1;
+      if (a.spellFx.some(f => f.type === 'pre2eHit' && !pre2eCan(g, f))) return -1;          // PRE-W2E: Condemn / Devouring Light need an attacking (or blocking) creature
       if (a.stackOnly && !g.inWindow) return -1;          // Redirect Lightning: only in answer to a spell
       if (a.emperor && !g.inWindow && !g.dry && pol(g, 'instantTiming') !== 'off') return -1;          // TEACH-356: The Wandering Emperor waits for the other player's turn (flash)
       if (!g.inWindow && !g.dry && pol(g, 'instantTiming') === 'hold' && isInstantInteraction(c.card)) return -1;     // the Policy lab: keep it for the other player's turn
@@ -26335,6 +26533,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       resolveAs(ev, 'Exile the top card of your library face down.', e => { const c = g.library.shift(); if (c) { g.exile.push(c); (g.necroHold = g.necroHold || []).push(c); } e.push({ type: 'note', text: `Necropotence: paid 1 life, a card is exiled face down; it goes to your hand at the beginning of your next end step (life ${g.life})`, source: p }); checkDeath(g, e); });          // CT49: not in the hand until the end step (endTurn0)
     });
     if (a.foundry && onBf && p.imprinted) { const fc = pre1cFoundryCost(p); add(`Create a token that's a copy of ${p.imprinted.card.name}`, { generic: fc.generic, pips: [], x: 0, tap: true }, blocked || (p.tapped ? 'it is tapped' : null) || payWhy(fc), ev => { if (pre1cFoundryUse(g, p, ev)) touch(g); }); }          // PRE-W1C Soul Foundry
+    if (a.auraTap && onBf) { const h = pre2eAuraHost(g, p); add(`Enchanted creature: {T}: ${a.auraTap.text}`, '{T}', pre2eHostWhy(g, h), ev => { h.tapped = true; touch(g); resolveAs(ev, a.auraTap.text, e => { applyEffects(g, a.auraTap.fx, h, e, null); }); }); }          // PRE-W2E Presence of Gond: the creature's ability, listed on the Aura
     if (a.switch0 && onBf) add("{0}: switch this creature's power and toughness", '{0}', (isCreaturePerm(p) ? null : 'it is not a creature'), ev => { resolveAs(ev, "Switch this creature's power and toughness until end of turn.", e => switchPT(g, p, e)); });          // PRE-W1C Wandering Fumarole (animated by its own {2}{U}{R} line)
     if (a.switchSelf && onBf) {          // T-146 7d, Aeromoeba: "Discard a card: Switch this creature's power and toughness until end of turn."
       add("Discard a card: switch this creature's power and toughness", '', (isCreaturePerm(p) ? null : 'not a creature') || (g.hand.length ? null : 'no card in your hand'), ev => {
@@ -27516,6 +27715,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   }
   function abilityGate(g, p, ab) {
     if (ab.gate === 'r2010Seq') { const xs = allUnits(g).length; return !g.dry && !!seqBest(g, xs); }          // R20-10 Sequence Engine: only with a creature card (mana value 1 or more) it can pay for in a graveyard
+    if (ab.gate === 'pre2eSlate') return pre2eSlateWorth(g);          // PRE-W2E Slate of Ancestry
     if (ab.gate === 'atkStepOnly') return false;          // PRE-W1B Warmonger Hellkite: only when attackers are declared (attackStepAbilities), never in the main-phase loop
     if (ab.gate === 'pumpOtherWorth') return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && g.battlefield.some(q => q !== p && isCreaturePerm(q) && !q.tapped && canAttack(g, q));          // PRE-W1B Rhonas: before combat, when another creature can attack
     if (ab.gate === 'r1502FlutterOk') return !ponyWinReady(g);          // R15-02 Fluttershy: the autopilot keeps its mana for Twilight's win when all five friends are here
@@ -29176,6 +29376,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (isPod(g) && g.opp && !g.dry && tableHas(g, 'pramikon')) { const pn = pramNear(g); if (pn && pn !== g.opp) podFocus(g, pn); }          // R7-01 Pramikon: the nearest opponent is the one in front of you
     if (g.combatPre === g.turn) { g.combatPre = null; g.combatDone = true; } else { combatStart(g, ev); settle(g, ev); }          // beginning of combat: its triggers resolve before attackers are declared
     priorityRound(g, 'beginCombat', ev);
+    pre2eWarAuto(g, ev);          // PRE-W2E Master Warcraft (the autopilot's cast, before attackers are declared)
     let phases = 1;
     for (let ph = 0; ph < phases && ph < 6; ph++) {
       if (ph > 0 && !g.dry) { eachTrigger(g, 'combat', ev); settle(g, ev); }          // CR 506.1, 507.1: every combat phase has its own beginning of combat step (the first one ran above)
@@ -29184,6 +29385,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       const landOnly = ph > 0 && g.landOnlyNext; if (ph > 0) g.landOnlyNext = false;          // T-145 Bumi, Unleashed: only land creatures can attack during that extra combat
       let attackers = g.battlefield.filter(p => canAttack(g, p) && (!landOnly || p.card.a.isLand));
       if (g.opp && !g.dry && !g.forceAttackers && attackers.length) preAttack(g, attackers, ev);          // Rogue's Passage, Kumena, Endbringer, Pemmin's Aura
+      if (g.forceAttackers && pre2eWar(g) && pre2eWar(g).by !== g) g.forceAttackers = null;          // PRE-W2E Master Warcraft: someone else chooses the attackers
       if (g.forceAttackers) attackers = attackers.filter(p => g.forceAttackers.includes(p.iid) || mustAttackNow(g, p));          // a human chose the attackers; a creature that attacks each combat if able (Alexios, goaded, Rabblemaster's Goblins) goes anyway (CR 508.1d)
       else if (g.opp) attackers = chooseAttackers(g, attackers);              // mirror match: the autopilot weighs the other player's blockers
       if (!attackers.length) break;
@@ -29375,6 +29577,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (!g.dry && hitters.length) for (const w of g.battlefield.slice()) if (w.siegeMode === 'frostJeskai' && g.library.length) { draw(g, 1, ev); ev.push({ type: 'note', text: `${w.card.name} (Jeskai): combat damage to a player, draw a card`, source: w }); }
         if (!g.dry && isPod(g) && (tableHas(g, 'kediss') && g.battlefield.some(q => q.card.a.kediss))) for (const h of hitters.filter(x => x.card.commander)) { const amt = Math.max(0, powerOf(g, h)); for (const o of otherPlayers(g)) if (o !== g.opp) o.life -= amt; ev.push({ type: 'note', text: `Kediss: ${amt} damage to each other opponent`, source: h }); checkKill(g, ev); }
         for (const q of (tableHas(g, 'soulbondDraw') ? g.battlefield.slice() : NONE)) if (q.card.a.soulbondDraw && q.pairedWith != null) { const mate = g.battlefield.find(x => x.iid === q.pairedWith); if (mate) for (const h of [q, mate]) if (hitters.includes(h) && g.library.length) { draw(g, 1, ev); ev.push({ type: 'note', text: `${q.card.name}: ${h.card.name} dealt damage, draw a card`, source: q }); } }          // Tandem Lookout
+        if (!g.dry) for (const h of hitters) if (h.card.a.renown && !h.renowned) pre2eRenown(g, h, ev);          // PRE-W2E Relic Seeker: renown 1
         if (!g.dry) for (const h of hitters) if (h.cipher && h.cipher.length && g.battlefield.includes(h)) for (const ci of h.cipher.slice()) { ev.push({ type: 'note', text: `${h.card.name} dealt combat damage to a player: a copy of ${ci.card.name} is cast without paying its mana cost (cipher)`, source: h }); applyEffects(g, ci.card.a.spellFx.filter(f => f.type !== 'cipherEncode'), null, ev, null); }          // Cipher
         for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) {
           if (!t.kinds.includes('combatDamage')) continue;
@@ -29649,6 +29852,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry && g.fortuneEnd === g.turn) { g.fortuneEnd = null; ev.push({ type: 'note', text: 'Final Fortune: you lose the game at the end of this extra turn', source: null }); loseGame(g, ev, 'fortune'); }          // T-145
     for (const i of ownDue) { const at = g.exile.indexOf(i); if (at < 0) continue; g.exile.splice(at, 1); enterWithTriggers(g, i, {}, ev); ev.push({ type: 'note', text: `${i.card.name} returns to the battlefield (The Eternal Wanderer)`, source: null }); }
     if (!g.dry) for (const x of [g].concat(otherPlayers(g))) if (endDue.get(x).flick.length) for (const i of endDue.get(x).flick) { const at = x.exile.indexOf(i); if (at < 0) continue; x.exile.splice(at, 1); const bt = !!i.backTapped; i.backTapped = false; const np0 = enterWithTriggers(x, i, bt ? { tapped: true } : {}, ev); if (i.backCounter) { i.backCounter = 0; if (x.battlefield.includes(np0)) addCounters(x, np0, '+1/+1', 1, ev, np0); } if (i.pheliaOf) { const ph = i.pheliaOf; i.pheliaOf = null; if (x === g && g.battlefield.includes(ph) && g.battlefield.includes(np0)) addCounters(g, ph, '+1/+1', 1, ev, ph); } ev.push({ type: 'note', text: `${i.card.name} returns to the battlefield${bt ? ' tapped' : ''} at the end step`, source: null }); }          // Flickerwisp
+    if (!g.dry) pre2eTianaEnd(g, ev);          // PRE-W2E Tiana, Ship's Caretaker: back to hand at the beginning of the next end step
     if (!g.dry) for (const x of [g].concat(otherPlayers(g))) if (endDue.get(x).ret.length) for (const i of endDue.get(x).ret) { const at = x.graveyard.indexOf(i); if (at < 0) continue; x.graveyard.splice(at, 1); enterWithTriggers(x, i, {}, ev); ev.push({ type: 'note', text: `Daretti's emblem: ${i.card.name} returns to the battlefield`, source: null }); }
     if (!g.dry && g.opp && (g.poisonDealt || 0) >= 3) for (const q of (tableHas(g, 'ixhel') ? g.battlefield.filter(x => x.card.a.ixhel) : [])) thiefLook(g, g.opp, 1, ev, q, false);          // Ixhel, Scion of Atraxa (corrupted)
     if (!g.dry && g.opp) for (const q of (tableHas(g, 'dawnbreak') ? g.battlefield.filter(x => x.card.a.dawnbreak) : [])) {          // Dawnbreak Reclaimer: I choose a creature card in their graveyard, THEY choose one in mine; I may return both, each under its owner's control (NL-DH: a seated person makes both choices)
@@ -30367,7 +30571,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     return errs;
   }
   function holdForCombo(g, c) {
-    if (c.card.a.combatAnswer) return true;          // Aetherize, Settle the Wreckage: kept for the other player's attack
+    if (c.card.a.combatAnswer || c.card.a.warcraft || c.card.a.attackHit) return true;          // Aetherize, Settle the Wreckage: kept for the other player's attack; PRE-W2E Master Warcraft (pre2eWarAuto), Condemn / Devouring Light (pre2eAnswer)
     if (c.card.a.silence) return true;          // Silence is cast just before a spell it protects (silenceFirst)
     if ((c.card.a.flashBlink || c.card.a.abilityCounterEtb || (c.card.a.counter && (c.card.a.counter.etbCreature || c.card.a.counter.creature))) && g.opp) return true;          // ENG-RESP1: Restoration Angel, Tishana's Tidebinder: held for a response; cast at the other player's end step (instantPick) if none came
     if (c.card.a.prot && c.card.a.prot !== 'indOne' && (g.opp || !c.card.a.spellFx.some(f => f.type === 'draw'))) return true;          // Teferi's Protection, Heroic Intervention, Angel's Grace, Shelter: kept for the response step (against a goldfish Shelter is a cantrip)
@@ -30645,6 +30849,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         targeted(g, ei, [t], ev, { kind: 'damage' }); if (g.battlefield.includes(t) && targetable(g, t)) { hurtCreature(g, t, ca.n, d, ei, ev); try { sba(g, ev); } catch (e) { /* none */ } } flushLeaves(g, ev);
         attackers = attackers.filter(q => g.battlefield.includes(q)); if (!attackers.length) return attackers;
       } } }
+    attackers = pre2eAnswer(g, d, attackers, ev); if (!attackers.length) return attackers;          // PRE-W2E: Condemn, Devouring Light
     const tot = attackers.reduce((t, a) => t + Math.max(0, powerOf(g, a)) * (hasKw(g, a, 'double strike') ? 2 : 1), 0); if (!d.ask && (tot < Math.max(6, d.life / 2) || attackers.length < 2)) return attackers;          // CT53: a person is offered the answer for any attack
     const c = d.hand.find(i => i.card.a.combatAnswer && canPay(effectiveCost(d, i), allUnits(d)) && !castBlocked(d, i)); if (!c || !ok(`Cast ${c.card.name}`)) return attackers;
     pay(d, effectiveCost(d, c)); d.hand.splice(d.hand.indexOf(c), 1); d.graveyard.push(c); d.spellsCast = (d.spellsCast || 0) + 1; if (d.castTurn && d.castTurn[c.card.uid] == null) d.castTurn[c.card.uid] = d.turn; fireCastTriggers(d, c, ev);          // CT53: cast bookkeeping (spells cast this turn, storm)
@@ -31379,7 +31584,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     const pk = decide(g, { kind: 'target', what: 'ctlAttack', multi: true, pick: cands.length, upTo: true, min: 0, options: cands, def: auto, source: null });
     return cands.filter(a => must.includes(a) || (pk || []).includes(a));
   }
-  function chooseAttackers(g, cands) { return g.controlledBy && !g.dry && cands.length ? controlledAttackers(g, cands, g.controlledBy) : chooseAttackers0(g, cands); }
+  function chooseAttackers(g, cands) { { const w = !g.dry && cands.length ? pre2eWar(g) : null; if (w) return pre2eWarAttackers(g, cands, w); }          // PRE-W2E Master Warcraft
+    return g.controlledBy && !g.dry && cands.length ? controlledAttackers(g, cands, g.controlledBy) : chooseAttackers0(g, cands); }
   function chooseAttackers0(g, cands) {
     const d = g.opp;
     if (!cands.length || !d) return cands;
@@ -31468,11 +31674,14 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
   }
   // Combat damage between the attackers of game g and the blockers of game d. Returns what reached the player.
-  function resolveCombatVs(g, attackers, ev) {
+  function resolveCombatVs(g, attackers, ev) {          // PRE-W2E: the blockers are flagged (b.blocking = the attacker's iid) while combat is on, for Devouring Light
+    try { return resolveCombatVs0(g, attackers, ev); } finally { if (!g.dry) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (q.blocking) q.blocking = null; }
+  }
+  function resolveCombatVs0(g, attackers, ev) {
     const d = g.opp;
     if (!g.dry && d) r2106BlockAbs(g, d, attackers, ev);          // R21-06: the defender's reach abilities, before blockers are declared
     if (!g.dry && d && tableHas(d, 'pre2bLeonin')) pre2bLeoninUse(g, d, attackers, ev);          // PRE-W2B Stalking Leonin
-    const blocks = d.forcedBlocks ? forcedBlockMap(d, g, attackers) : chooseBlocks(d, g, attackers);
+    const blocks = pre2eWarBlocks(d, g, attackers) || (d.forcedBlocks ? forcedBlockMap(d, g, attackers) : chooseBlocks(d, g, attackers));          // PRE-W2E Master Warcraft: its caster chose them
     if (!g.dry && (tableHas(g, 'fighterLure') && g.battlefield.some(q => q.card.a.fighterLure && (q.level || 1) >= 3))) { const used = new Set([].concat(...[...blocks.values()])); for (const a of attackers) { const cands = d.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && !used.has(x) && canBlock(g, a, d, x)); let b = cands.filter(x => (hasKw(g, a, 'deathtouch') || powerOf(g, a) >= toughnessOf(d, x)) && !(hasKw(d, x, 'deathtouch') || powerOf(d, x) >= toughnessOf(g, a))).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0];
       if (g.ask && cands.length) { const ans = decide(g, { kind: 'target', what: 'lure', options: cands, def: b || null, optional: true, n: 1, source: g.battlefield.find(q => q.card.a.fighterLure && (q.level || 1) >= 3), text: `Fighter Class: up to one target creature blocks ${a.card.name} this combat if able` }); b = ans || null; }          // R12-08: the person chooses (up to one: none is a choice); the autopilot's pick is the default
       if (b) { used.add(b); blocks.set(a, (blocks.get(a) || []).concat(b)); ev.push({ type: 'note', text: `Fighter Class: ${b.card.name} must block ${a.card.name}`, source: null }); } } }          // Fighter Class, level 3
@@ -31480,6 +31689,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) for (const az of attackers.filter(x => x.card.a.anzrag)) if ((blocks.get(az) || []).length && g.anzragTurn !== g.turn) { g.anzragTurn = g.turn; g.battlefield.forEach(q => { if (isCreaturePerm(q)) q.tapped = false; }); g.extraCombats = (g.extraCombats || 0) + 1; ev.push({ type: 'note', text: `${az.card.name} is blocked: your creatures untap, one more combat`, source: az }); }          // Anzrag
     if (!g.dry && attackers.some(x => x.card.a.odric) && attackers.length >= 4 && blocks.size) { blocks.clear(); ev.push({ type: 'note', text: 'Odric: you choose the blocks (none)', source: null }); }          // Odric, Master Tactician
     afterBlocks(g, d, attackers, blocks, ev);
+    if (!g.dry) blocks.forEach((bl, a) => bl.forEach(b => { b.blocking = a.iid; }));          // PRE-W2E Devouring Light: "attacking or blocking"
     priorityRound(g, 'blockers', ev);          // T-127 stage 1: after blockers (off unless opts.priority)
       if (!g.dry) for (const [a0, bl0] of blocks) for (const b0 of bl0.slice()) if (b0.card.a.blocksToken && !b0._blockToken) { b0._blockToken = true; createTokens(d, b0.card.a.blocksToken, 1, ev, b0); if (d._lastTok) bl0.push(d._lastTok); }          // Brimaz: the token enters already blocking
     attackers = attackers.filter(a => !a.outOfCombat);
@@ -31824,6 +32034,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   // ---- R19-02 ----
   CAST_LOCK.push(f => f.type === 'r1902Boost' || f.type === 'r1902Yard' || f.type === 'r1902Salt');          // R19-02: Test of Identity's Klingon, Raffi's graveyard card, Salt Vampire's opponent are chosen as the spell is cast / the trigger goes on the stack
   // ---- R19-01 ----
+  CAST_LOCK.push(f => f.type === 'pre2eHit');          // PRE-W2E: Condemn, Devouring Light: the target is chosen as the spell goes on the stack
   CAST_LOCK.push(f => f.type === 'r1901Hit' || f.type === 'r1901Goal' || f.type === 'r1901Yard');          // R19-01: Set Phasers, Shuttle Crew, Saavik, Common Goal, Dr. McCoy: every target is chosen as the spell / trigger goes on the stack
   // ---- R20-02 ----
   CAST_LOCK.push(f => f.type === 'r2002Yard' || f.type === 'r2002Opp' || f.type === 'r2002Trib');          // R20-02: Test of Courage / Loyalty's graveyard card, Tea's opponent, Temporal Tribulation's two permanents are chosen as the spell / ability goes on the stack
@@ -32875,6 +33086,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (q.card.a.enrage) applyEffects(x, q.card.a.enrage, q, ev, null);          // enrage (Ripjaw Raptor)
     if (q.card.a.enrageFight && x.battlefield.includes(q) && (q.dmg || 0) < toughnessOf(x, q) && (x._enrageN || 0) < 12) { x._enrageN = (x._enrageN || 0) + 1; try { applyEffects(x, [q.card.a.enrageFight], q, ev, null); } finally { x._enrageN--; } }          // R17-05 Apex Altisaur: it fights up to one target creature you don't control; the loop ends when it has lethal damage (it is gone: nothing to fight with), there is no target (or the person picks none), or the autopilot cannot win
     if ((tableHas(x, 'painAll') && x.battlefield.some(au => au.card.a.painAll && au.attachedTo === q.iid))) damageOpp(x, n, ev, q);          // Pain for All
+    if (tableHas(x, 'sunsteel') && x.battlefield.some(au => au.card.a.sunsteel && au.attachedTo === q.iid)) pre2eSunsteel(x, q, n, ev);          // PRE-W2E Blazing Sunsteel
     if (matchesFilter(q.card, 'dinosaur') && (tableHas(x, 'wrathfulRaptors') && x.battlefield.some(w => w.card.a.wrathfulRaptors))) { const t = x.opp && x.opp.battlefield.filter(c => isCreaturePerm(c) && !matchesFilter(c.card, 'dinosaur') && targetable(x.opp, c) && toughnessOf(x.opp, c) - (c.dmg || 0) - (swept ? n : 0) <= n).sort((y, z) => threat(x.opp, x, z) - threat(x.opp, x, y))[0];          // Wrathful Raptors
       if (t && threat(x.opp, x, t) >= 3) { leavePerm(x.opp, t, ev); flushLeaves(x.opp, ev); ev.push({ type: 'note', text: `Wrathful Raptors: ${n} damage kills ${t.card.name}`, source: q }); } else damageOpp(x, n, ev, q); }
     if (matchesFilter(q.card, 'dragon') && (wr != null ? wr : (tableHas(x, 'wrathfulRed') && x.battlefield.some(w => w.card.a.wrathfulRed)))) { const t = x.opp && x.opp.battlefield.filter(c => isCreaturePerm(c) && !matchesFilter(c.card, 'dragon') && targetable(x.opp, c) && toughnessOf(x.opp, c) - (c.dmg || 0) - (swept ? n : 0) <= n).sort((y, z) => threat(x.opp, x, z) - threat(x.opp, x, y))[0];
@@ -33339,6 +33551,8 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (inst.exCtr && g.exile.includes(inst) && !permitMatch(g, inst, inst.card.a.isLand ? 'land' : 'spell', 'exile')) return blk(W, permitWhy(g, inst, inst.card.a.isLand ? 'land' : 'spell') || 'the permanent that lets you play it is gone');          // R7-04: Grolnok, Haldan, Evelyn, Tinybones: a card exiled with a counter needs its permission (a.permits)
     const a = inst.card.a; if (a.isLand) return false;
     if (a.pre2bHex && pre2bHexPool(g).length < 6) return blk(W, 'Hex needs six target creatures');          // PRE-W2B
+    if (a.warcraft && !g.dry && pre2eLate(g)) return blk(W, 'Master Warcraft: only before attackers are declared');          // PRE-W2E
+    if (a.attackHit && !g.dry && !pre2eCan(g, a.attackHit)) return blk(W, a.attackHit.need === 'attacking' ? 'no attacking creature to target' : 'no attacking or blocking creature to target');          // PRE-W2E
     if (g.graveyard.includes(inst) && !g.dry && !permitMatch(g, inst, 'spell', 'graveyard')) { const pw = permitWhy(g, inst, 'spell'); if (pw && /life to pay/.test(pw)) return blk(W, pw); }          // R8-04: Noctis: the 3 life is checked for every cast (a permit that needs more life than you have is not a permit)
     if (g.nameBan && g.nameBan.length && g.nameBan.some(x => x.name === inst.card.name && x.by.turn === x.turn)) return blk(W, 'Reflector Mage: not that name until its controller\'s next turn');          // Reflector Mage: not that name until its controller's next turn
     if (g.hand.includes(inst) && handBan(g)) return blk(W, 'you cannot cast spells from your hand');
