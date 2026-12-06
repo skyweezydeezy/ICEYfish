@@ -989,3 +989,9 @@ PR #368 merged a2d45db9, deploy success, "Version 329" 9bc4f568. SPLIT-B (claude
 - [V] Owner 2026-12-06 13:35Z: "Merge the tools. And confirm the next tools upgrade": #486 (TOOL-SHIP) merging via tools/ship.sh itself (dry-run ok, first real use); TOOL-DECKS (deck-baseline + file-path deck tools) pre-approved to merge when green and reviewed.
 - [V] v413 #486 tools/ship.sh + tools/engine/brief-gaps.js (shipped by ship.sh itself, first real run: ready, merge at head sha, deploy watched, Version 413 printed). MAIN uses tools/ship.sh <PR> [--whatsnew ...] from now on instead of the scratchpad merge.sh.
 - [V] v414 #488 TOOL-DECKS: deck tools take --deck=<path|stem>; .github/workflows/deck-baseline.yml (dispatch-only matrix deck check, ~20 min / ~280 runner min for 100 decks) + tools/merge-deck-parts.js. Owner to do: enable "Allow GitHub Actions to create and approve pull requests"; delete branches claude/tool-decks-register, claude/deck-baseline-47655320009 (proxy cannot delete).
+- [V] 2026-12-06 14:05Z owner "Implement your recommendations" (tools + test speed). Sessions (Sonnet medium), merged by MAIN with tools/ship.sh when green (owner pre-approved tool merges):
+  TEST-FAST session_01K5kL4XhBnhHUK6wmpydQN4 (8 engine shards; split the ~12 slowest files; claude/test-fast; owns tests.yml + those files + timings.json).
+  TOOL-REGRESS session_01K5kL4Y6B9Hq5NTXJPYhWPz (parallel sweep/fingerprint, tools/engine/regress.js, tools/merge-batch.js, tests/run.js --changed; claude/tool-regress; owns tests/run.js).
+  TOOL-QUEUE session_01K5kL4ZCCaay7TTnbbW9Vcx (tools/engine/precon-queue.js refresh + tools/engine/timing-brief.js; claude/tool-queue).
+  Not started: startup cache (measure first, later); automatic timings refresh (optional, owner not asked).
+- PRE-W2-INT phase 2 uses deck-baseline.yml (first real use) instead of helper sessions.
