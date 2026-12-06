@@ -7,217 +7,217 @@
   "compleat-contagion.txt": {
    "rating": 1723,
    "rank": 1,
-   "games": 1160,
-   "wins": 891,
-   "losses": 269,
-   "draws": 0
+   "games": 888,
+   "wins": 682,
+   "losses": 205,
+   "draws": 1
   },
   "rules-lawyers.txt": {
    "rating": 1714,
    "rank": 2,
-   "games": 1160,
-   "wins": 880,
-   "losses": 279,
+   "games": 1152,
+   "wins": 875,
+   "losses": 276,
    "draws": 1
   },
   "winota.txt": {
-   "rating": 1703,
+   "rating": 1706,
    "rank": 3,
-   "games": 1160,
-   "wins": 866,
-   "losses": 292,
+   "games": 1152,
+   "wins": 865,
+   "losses": 285,
    "draws": 2
   },
   "gnome-alone.txt": {
-   "rating": 1697,
+   "rating": 1696,
    "rank": 4,
-   "games": 1160,
-   "wins": 860,
-   "losses": 299,
+   "games": 1152,
+   "wins": 853,
+   "losses": 298,
    "draws": 1
   },
   "red-rum-raiders.txt": {
-   "rating": 1689,
+   "rating": 1688,
    "rank": 5,
-   "games": 1160,
-   "wins": 849,
-   "losses": 309,
-   "draws": 2
-  },
-  "finale-of-the-floodborn.txt": {
-   "rating": 1679,
-   "rank": 6,
-   "games": 1160,
-   "wins": 837,
-   "losses": 321,
+   "games": 1152,
+   "wins": 843,
+   "losses": 307,
    "draws": 2
   },
   "mob-storm.txt": {
-   "rating": 1675,
-   "rank": 7,
-   "games": 1160,
-   "wins": 832,
-   "losses": 328,
+   "rating": 1677,
+   "rank": 6,
+   "games": 1152,
+   "wins": 831,
+   "losses": 321,
    "draws": 0
   },
+  "finale-of-the-floodborn.txt": {
+   "rating": 1675,
+   "rank": 7,
+   "games": 1152,
+   "wins": 827,
+   "losses": 323,
+   "draws": 2
+  },
   "blood-bank.txt": {
-   "rating": 1672,
+   "rating": 1671,
    "rank": 8,
-   "games": 1160,
-   "wins": 828,
-   "losses": 331,
+   "games": 1152,
+   "wins": 822,
+   "losses": 329,
    "draws": 1
   },
   "sodium-seraphim.txt": {
    "rating": 1664,
    "rank": 9,
-   "games": 1160,
-   "wins": 808,
-   "losses": 330,
-   "draws": 22
+   "games": 1152,
+   "wins": 802,
+   "losses": 327,
+   "draws": 23
   },
   "compound-interest.txt": {
-   "rating": 1649,
+   "rating": 1645,
    "rank": 10,
-   "games": 1160,
-   "wins": 799,
-   "losses": 361,
+   "games": 1152,
+   "wins": 789,
+   "losses": 363,
    "draws": 0
   },
   "tookens.txt": {
-   "rating": 1639,
+   "rating": 1641,
    "rank": 11,
-   "games": 1160,
-   "wins": 783,
-   "losses": 373,
+   "games": 1152,
+   "wins": 781,
+   "losses": 367,
    "draws": 4
   },
   "mermaids.txt": {
-   "rating": 1629,
+   "rating": 1627,
    "rank": 12,
-   "games": 1160,
-   "wins": 769,
+   "games": 1152,
+   "wins": 761,
    "losses": 386,
    "draws": 5
   },
   "loyalty-program.txt": {
-   "rating": 1610,
+   "rating": 1608,
    "rank": 13,
-   "games": 1160,
-   "wins": 745,
+   "games": 1152,
+   "wins": 737,
    "losses": 415,
    "draws": 0
   },
   "unified-misery.txt": {
-   "rating": 1603,
+   "rating": 1601,
    "rank": 14,
-   "games": 1160,
-   "wins": 735,
+   "games": 1152,
+   "wins": 727,
    "losses": 425,
    "draws": 0
   },
   "nights-curfew.txt": {
-   "rating": 1602,
+   "rating": 1601,
    "rank": 15,
-   "games": 1160,
-   "wins": 732,
-   "losses": 427,
+   "games": 1152,
+   "wins": 727,
+   "losses": 424,
    "draws": 1
   },
   "the-shoal-must-go-on.txt": {
    "rating": 1595,
    "rank": 16,
-   "games": 1160,
-   "wins": 722,
-   "losses": 437,
+   "games": 1152,
+   "wins": 718,
+   "losses": 433,
    "draws": 1
   },
   "odds-and-ends.txt": {
-   "rating": 1593,
+   "rating": 1590,
    "rank": 17,
-   "games": 1160,
-   "wins": 720,
-   "losses": 440,
+   "games": 1152,
+   "wins": 711,
+   "losses": 441,
    "draws": 0
   },
   "otk.txt": {
    "rating": 1589,
    "rank": 18,
-   "games": 1160,
-   "wins": 712,
-   "losses": 445,
+   "games": 1152,
+   "wins": 709,
+   "losses": 440,
    "draws": 3
   },
   "nothing-personal.txt": {
-   "rating": 1589,
+   "rating": 1588,
    "rank": 19,
-   "games": 1160,
-   "wins": 714,
-   "losses": 446,
-   "draws": 0
-  },
-  "landslide-victory.txt": {
-   "rating": 1566,
-   "rank": 20,
-   "games": 1160,
-   "wins": 680,
-   "losses": 480,
+   "games": 1152,
+   "wins": 708,
+   "losses": 444,
    "draws": 0
   },
   "blinking-bridge.txt": {
    "rating": 1565,
-   "rank": 21,
+   "rank": 20,
    "games": 888,
    "wins": 520,
    "losses": 367,
    "draws": 1
   },
-  "final-heaven.txt": {
-   "rating": 1558,
-   "rank": 22,
-   "games": 1160,
-   "wins": 668,
-   "losses": 492,
+  "landslide-victory.txt": {
+   "rating": 1564,
+   "rank": 21,
+   "games": 1152,
+   "wins": 673,
+   "losses": 479,
    "draws": 0
   },
   "undead-witches.txt": {
    "rating": 1558,
-   "rank": 23,
-   "games": 1160,
-   "wins": 666,
-   "losses": 491,
+   "rank": 22,
+   "games": 1152,
+   "wins": 662,
+   "losses": 487,
    "draws": 3
   },
-  "captains-lockdown.txt": {
-   "rating": 1549,
-   "rank": 24,
-   "games": 1160,
-   "wins": 654,
-   "losses": 505,
-   "draws": 1
+  "final-heaven.txt": {
+   "rating": 1557,
+   "rank": 23,
+   "games": 1152,
+   "wins": 662,
+   "losses": 490,
+   "draws": 0
   },
   "scorched-sky.txt": {
    "rating": 1549,
-   "rank": 25,
-   "games": 1160,
-   "wins": 653,
-   "losses": 505,
+   "rank": 24,
+   "games": 1152,
+   "wins": 649,
+   "losses": 501,
    "draws": 2
   },
   "spectrum-of-extinction.txt": {
-   "rating": 1546,
-   "rank": 26,
-   "games": 1160,
-   "wins": 649,
-   "losses": 511,
+   "rating": 1547,
+   "rank": 25,
+   "games": 1152,
+   "wins": 648,
+   "losses": 504,
    "draws": 0
   },
+  "captains-lockdown.txt": {
+   "rating": 1545,
+   "rank": 26,
+   "games": 1152,
+   "wins": 644,
+   "losses": 507,
+   "draws": 1
+  },
   "tidewoven.txt": {
-   "rating": 1543,
+   "rating": 1541,
    "rank": 27,
-   "games": 1160,
-   "wins": 645,
-   "losses": 515,
+   "games": 1152,
+   "wins": 638,
+   "losses": 514,
    "draws": 0
   },
   "plenty-of-fish.txt": {
@@ -229,48 +229,40 @@
    "draws": 0
   },
   "court-of-ruin.txt": {
-   "rating": 1535,
+   "rating": 1536,
    "rank": 29,
-   "games": 1160,
-   "wins": 632,
-   "losses": 527,
+   "games": 1152,
+   "wins": 631,
+   "losses": 520,
+   "draws": 1
+  },
+  "fine-print-fatal-clause.txt": {
+   "rating": 1525,
+   "rank": 30,
+   "games": 1152,
+   "wins": 613,
+   "losses": 538,
    "draws": 1
   },
   "tap-water.txt": {
-   "rating": 1527,
-   "rank": 30,
-   "games": 1160,
-   "wins": 621,
-   "losses": 539,
+   "rating": 1523,
+   "rank": 31,
+   "games": 1152,
+   "wins": 611,
+   "losses": 541,
    "draws": 0
   },
-  "fine-print-fatal-clause.txt": {
-   "rating": 1524,
-   "rank": 31,
-   "games": 1160,
-   "wins": 616,
-   "losses": 543,
-   "draws": 1
-  },
   "second-draw.txt": {
-   "rating": 1520,
+   "rating": 1517,
    "rank": 32,
-   "games": 1160,
-   "wins": 609,
+   "games": 1152,
+   "wins": 601,
    "losses": 550,
-   "draws": 1
-  },
-  "ulalek-titanstorm.txt": {
-   "rating": 1513,
-   "rank": 33,
-   "games": 1160,
-   "wins": 598,
-   "losses": 561,
    "draws": 1
   },
   "sunk-cost.txt": {
    "rating": 1513,
-   "rank": 34,
+   "rank": 33,
    "games": 888,
    "wins": 459,
    "losses": 428,
@@ -278,7 +270,7 @@
   },
   "ignoble-gases.txt": {
    "rating": 1511,
-   "rank": 35,
+   "rank": 34,
    "games": 888,
    "wins": 457,
    "losses": 431,
@@ -286,82 +278,90 @@
   },
   "fae-accompli.txt": {
    "rating": 1510,
-   "rank": 36,
-   "games": 1160,
-   "wins": 594,
-   "losses": 566,
+   "rank": 35,
+   "games": 1152,
+   "wins": 591,
+   "losses": 561,
    "draws": 0
   },
+  "ulalek-titanstorm.txt": {
+   "rating": 1508,
+   "rank": 36,
+   "games": 1152,
+   "wins": 588,
+   "losses": 563,
+   "draws": 1
+  },
   "zimone-infinite-analyst.txt": {
-   "rating": 1504,
+   "rating": 1505,
    "rank": 37,
-   "games": 1160,
-   "wins": 584,
-   "losses": 574,
+   "games": 1152,
+   "wins": 583,
+   "losses": 567,
    "draws": 2
   },
   "nuts-to-you.txt": {
    "rating": 1503,
    "rank": 38,
-   "games": 1160,
-   "wins": 583,
-   "losses": 575,
+   "games": 1152,
+   "wins": 580,
+   "losses": 570,
    "draws": 2
   },
   "tidal-loop.txt": {
-   "rating": 1491,
+   "rating": 1492,
    "rank": 39,
-   "games": 1160,
-   "wins": 566,
-   "losses": 594,
+   "games": 1152,
+   "wins": 564,
+   "losses": 588,
    "draws": 0
-  },
-  "hatsune-miku.txt": {
-   "rating": 1485,
-   "rank": 40,
-   "games": 1160,
-   "wins": 555,
-   "losses": 603,
-   "draws": 2
   },
   "the-kings-gambit.txt": {
    "rating": 1482,
-   "rank": 41,
-   "games": 1160,
-   "wins": 552,
-   "losses": 608,
+   "rank": 40,
+   "games": 1152,
+   "wins": 549,
+   "losses": 603,
    "draws": 0
+  },
+  "hatsune-miku.txt": {
+   "rating": 1481,
+   "rank": 41,
+   "games": 1152,
+   "wins": 545,
+   "losses": 605,
+   "draws": 2
   },
   "moving-parts.txt": {
    "rating": 1481,
    "rank": 42,
-   "games": 1160,
-   "wins": 549,
-   "losses": 608,
+   "games": 1152,
+   "wins": 545,
+   "losses": 604,
    "draws": 3
   },
   "dead-ringers.txt": {
-   "rating": 1476,
+   "rating": 1475,
    "rank": 43,
-   "games": 1160,
-   "wins": 542,
-   "losses": 618,
+   "games": 1152,
+   "wins": 537,
+   "losses": 615,
    "draws": 0
   },
   "soul-brokers.txt": {
-   "rating": 1476,
+   "rating": 1475,
    "rank": 44,
-   "games": 1160,
-   "wins": 541,
-   "losses": 618,
+   "games": 1152,
+   "wins": 537,
+   "losses": 614,
    "draws": 1
   },
   "second-helpings.txt": {
-   "rating": 1465,
+   "rating": 1468,
    "rank": 45,
-   "games": 1160,
-   "wins": 524,
-   "losses": 633,
+   "games": 1152,
+   "wins": 525,
+   "losses": 624,
    "draws": 3
   },
   "land-shark.txt": {
@@ -372,232 +372,232 @@
    "losses": 485,
    "draws": 2
   },
-  "heavy-metal-landfall.txt": {
-   "rating": 1458,
+  "q-a.txt": {
+   "rating": 1456,
    "rank": 47,
-   "games": 1160,
-   "wins": 514,
+   "games": 1152,
+   "wins": 507,
+   "losses": 643,
+   "draws": 2
+  },
+  "heavy-metal-landfall.txt": {
+   "rating": 1455,
+   "rank": 48,
+   "games": 1152,
+   "wins": 506,
    "losses": 645,
    "draws": 1
   },
-  "q-a.txt": {
-   "rating": 1455,
-   "rank": 48,
-   "games": 1160,
-   "wins": 509,
-   "losses": 649,
-   "draws": 2
-  },
-  "permafrost-prodigy.txt": {
-   "rating": 1453,
-   "rank": 49,
-   "games": 1160,
-   "wins": 506,
-   "losses": 652,
-   "draws": 2
-  },
   "second-breakfast.txt": {
-   "rating": 1449,
-   "rank": 50,
-   "games": 1160,
+   "rating": 1451,
+   "rank": 49,
+   "games": 1152,
    "wins": 497,
-   "losses": 655,
+   "losses": 647,
    "draws": 8
   },
-  "void-tax.txt": {
-   "rating": 1444,
-   "rank": 51,
-   "games": 1160,
-   "wins": 479,
-   "losses": 653,
-   "draws": 28
+  "permafrost-prodigy.txt": {
+   "rating": 1451,
+   "rank": 50,
+   "games": 1152,
+   "wins": 499,
+   "losses": 650,
+   "draws": 3
   },
   "salt-mine.txt": {
    "rating": 1442,
-   "rank": 52,
-   "games": 1160,
-   "wins": 488,
-   "losses": 667,
+   "rank": 51,
+   "games": 1152,
+   "wins": 485,
+   "losses": 662,
    "draws": 5
   },
-  "double-down.txt": {
-   "rating": 1439,
-   "rank": 53,
-   "games": 1160,
-   "wins": 485,
-   "losses": 674,
-   "draws": 1
+  "void-tax.txt": {
+   "rating": 1440,
+   "rank": 52,
+   "games": 1152,
+   "wins": 470,
+   "losses": 654,
+   "draws": 28
   },
   "friendship-is-magic.txt": {
-   "rating": 1435,
-   "rank": 54,
-   "games": 1160,
-   "wins": 478,
-   "losses": 679,
+   "rating": 1439,
+   "rank": 53,
+   "games": 1152,
+   "wins": 481,
+   "losses": 668,
    "draws": 3
+  },
+  "double-down.txt": {
+   "rating": 1434,
+   "rank": 54,
+   "games": 1152,
+   "wins": 475,
+   "losses": 676,
+   "draws": 1
+  },
+  "bridge-to-the-inevitable-abyss.txt": {
+   "rating": 1428,
+   "rank": 55,
+   "games": 888,
+   "wins": 359,
+   "losses": 528,
+   "draws": 1
   },
   "overtime-at-the-treasure-mine.txt": {
-   "rating": 1427,
-   "rank": 55,
-   "games": 1160,
-   "wins": 466,
-   "losses": 690,
+   "rating": 1426,
+   "rank": 56,
+   "games": 1152,
+   "wins": 462,
+   "losses": 686,
    "draws": 4
   },
-  "void-where-prohibited.txt": {
-   "rating": 1420,
-   "rank": 56,
-   "games": 1160,
-   "wins": 456,
-   "losses": 701,
-   "draws": 3
-  },
   "five-golden-rings.txt": {
-   "rating": 1419,
+   "rating": 1422,
    "rank": 57,
-   "games": 1160,
-   "wins": 453,
-   "losses": 702,
+   "games": 1152,
+   "wins": 455,
+   "losses": 692,
    "draws": 5
   },
   "death-tax.txt": {
-   "rating": 1417,
+   "rating": 1418,
    "rank": 58,
-   "games": 1160,
-   "wins": 452,
-   "losses": 705,
+   "games": 1152,
+   "wins": 450,
+   "losses": 699,
    "draws": 3
   },
-  "counter-culture.txt": {
-   "rating": 1415,
+  "void-where-prohibited.txt": {
+   "rating": 1418,
    "rank": 59,
-   "games": 1160,
-   "wins": 449,
-   "losses": 709,
-   "draws": 2
+   "games": 1152,
+   "wins": 451,
+   "losses": 698,
+   "draws": 3
   },
   "current-without-end.txt": {
-   "rating": 1414,
+   "rating": 1413,
    "rank": 60,
-   "games": 1160,
-   "wins": 448,
-   "losses": 712,
+   "games": 1152,
+   "wins": 444,
+   "losses": 708,
    "draws": 0
   },
-  "plot-twist.txt": {
-   "rating": 1394,
+  "counter-culture.txt": {
+   "rating": 1413,
    "rank": 61,
-   "games": 1160,
-   "wins": 418,
-   "losses": 740,
+   "games": 1152,
+   "wins": 444,
+   "losses": 706,
+   "draws": 2
+  },
+  "plot-twist.txt": {
+   "rating": 1393,
+   "rank": 62,
+   "games": 1152,
+   "wins": 414,
+   "losses": 736,
    "draws": 2
   },
   "triple-tap.txt": {
-   "rating": 1390,
-   "rank": 62,
-   "games": 1160,
-   "wins": 414,
-   "losses": 746,
+   "rating": 1386,
+   "rank": 63,
+   "games": 1152,
+   "wins": 405,
+   "losses": 747,
    "draws": 0
   },
   "samut-haz-samut-ty-mamacusa.txt": {
    "rating": 1383,
-   "rank": 63,
-   "games": 1160,
-   "wins": 403,
-   "losses": 755,
+   "rank": 64,
+   "games": 1152,
+   "wins": 401,
+   "losses": 749,
    "draws": 2
   },
-  "tidecaller.txt": {
-   "rating": 1382,
-   "rank": 64,
-   "games": 1160,
-   "wins": 403,
-   "losses": 757,
+  "gnome-improvement.txt": {
+   "rating": 1376,
+   "rank": 65,
+   "games": 1152,
+   "wins": 392,
+   "losses": 760,
    "draws": 0
   },
   "dead-sea.txt": {
-   "rating": 1377,
-   "rank": 65,
-   "games": 1160,
-   "wins": 392,
-   "losses": 760,
+   "rating": 1376,
+   "rank": 66,
+   "games": 1152,
+   "wins": 388,
+   "losses": 756,
    "draws": 8
   },
-  "gnome-improvement.txt": {
-   "rating": 1375,
-   "rank": 66,
-   "games": 1160,
-   "wins": 393,
-   "losses": 767,
+  "tidecaller.txt": {
+   "rating": 1376,
+   "rank": 67,
+   "games": 1152,
+   "wins": 391,
+   "losses": 761,
    "draws": 0
   },
   "welcome-to-the-darkside.txt": {
-   "rating": 1367,
-   "rank": 67,
-   "games": 1160,
-   "wins": 381,
-   "losses": 779,
+   "rating": 1366,
+   "rank": 68,
+   "games": 1152,
+   "wins": 378,
+   "losses": 774,
    "draws": 0
   },
   "ice-age-engine.txt": {
-   "rating": 1366,
-   "rank": 68,
-   "games": 1160,
-   "wins": 369,
-   "losses": 770,
-   "draws": 21
-  },
-  "bridge-to-the-inevitable-abyss.txt": {
-   "rating": 1349,
+   "rating": 1362,
    "rank": 69,
-   "games": 1160,
-   "wins": 356,
-   "losses": 801,
-   "draws": 3
-  },
-  "cheap-thrills.txt": {
-   "rating": 1342,
-   "rank": 70,
-   "games": 1160,
-   "wins": 347,
-   "losses": 812,
-   "draws": 1
+   "games": 1152,
+   "wins": 364,
+   "losses": 770,
+   "draws": 18
   },
   "value-meal.txt": {
-   "rating": 1339,
+   "rating": 1337,
+   "rank": 70,
+   "games": 1152,
+   "wins": 338,
+   "losses": 813,
+   "draws": 1
+  },
+  "cheap-thrills.txt": {
+   "rating": 1336,
    "rank": 71,
-   "games": 1160,
-   "wins": 344,
-   "losses": 815,
+   "games": 1152,
+   "wins": 337,
+   "losses": 814,
    "draws": 1
   },
   "short-circuit.txt": {
-   "rating": 1331,
+   "rating": 1326,
    "rank": 72,
-   "games": 1160,
-   "wins": 332,
+   "games": 1152,
+   "wins": 324,
    "losses": 826,
    "draws": 2
   },
   "black-mage-blackout.txt": {
-   "rating": 1271,
+   "rating": 1269,
    "rank": 73,
-   "games": 1160,
-   "wins": 252,
-   "losses": 889,
+   "games": 1152,
+   "wins": 248,
+   "losses": 885,
    "draws": 19
   },
   "humble-reflections.txt": {
-   "rating": 1265,
+   "rating": 1266,
    "rank": 74,
-   "games": 1160,
-   "wins": 255,
-   "losses": 905,
+   "games": 1152,
+   "wins": 254,
+   "losses": 898,
    "draws": 0
   },
   "deep-cuts.txt": {
-   "rating": 1213,
+   "rating": 1214,
    "rank": 75,
    "games": 888,
    "wins": 154,
