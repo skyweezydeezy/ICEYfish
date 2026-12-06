@@ -1,0 +1,8 @@
+// Fixture A (Bad Moon)
+// COMMANDER
+1 Sol Ring
+// MAINBOARD
+1 Bad Moon
+1 Hex
+1 Arcane Signet
+10 Swamp

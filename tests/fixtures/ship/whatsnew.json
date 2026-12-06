@@ -1,0 +1,7 @@
+{
+  "about": "What's new fixture. Newest first.",
+  "entries": [
+    {"v":412,"lines":["Second fixture entry with \"quotes\"."]},
+    {"v":411,"lines":["First fixture entry."]}
+  ]
+}
