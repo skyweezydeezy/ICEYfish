@@ -3,6 +3,8 @@
 //   node tools/verify-brackets.js [--games=20000] [--jobs=4] [--only=death-tax]    simulate, write docs/agents/deck-brackets.json
 //   node tools/verify-brackets.js --goldfish-only                                  the goldfish games and the card floor only, no round robin 
 //   node tools/verify-brackets.js --matches-only                                   the round robin only (no longer used: there is no internal ranking for now, the user 2026-11-26), added to the goldfish results already in docs/agents/deck-brackets.json
+//   node tools/verify-brackets.js --deck=path/to/new.txt                          a deck that is not in decks/index.json (a path to a .txt, or a stem); several: --deck=a.txt,b.txt (exact)
+//   node tools/verify-brackets.js --out=file.json                                  write the results there instead of docs/agents/deck-brackets.json (a scratch run, or a part of a sharded run)
 //   node tools/verify-brackets.js --apply                                         write the verified bracket and a check line into each deck
 //   node tools/verify-brackets.js --report                                        the table in docs/agents/DECK-BRACKETS.md
 // Offline: the cards come from the set data (goldfish/static/data/sets), the combos from data/combos.json.
@@ -18,7 +20,9 @@
 const fs = require('fs'), path = require('path'), os = require('os');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const ROOT = path.join(__dirname, '..'), STATIC = path.join(ROOT, 'goldfish', 'static'), DECKS = path.join(STATIC, 'decks');
-const OUT = path.join(ROOT, 'docs', 'agents', 'deck-brackets.json');
+const DF = require('./lib/deck-files.js');
+const outArg = (process.argv.find(x => x.startsWith('--out=')) || '').slice(6);
+const OUT = outArg ? path.resolve(outArg) : path.join(ROOT, 'docs', 'agents', 'deck-brackets.json');
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // RULES: the official Commander Brackets (beta), as Wizards of the Coast wrote them, and the speed thresholds. Written once, used for all.
@@ -69,7 +73,8 @@ const BRACKET_NAME = { 1: 'Exhibition', 2: 'Core', 3: 'Upgraded', 4: 'Optimized'
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const GAMES = +arg('games', 20000), JOBS = +arg('jobs', os.cpus().length), ONLY = arg('only', ''), SEED = 20261123;
+const GAMES = +arg('games', 20000), JOBS = +arg('jobs', os.cpus().length), ONLY = arg('only', ''), DECK_ARGS = DF.csv(arg('deck', '')), SEED = 20261123;
+const SELECTED = DF.selector({ deck: arg('deck', ''), only: ONLY }), PARTIAL = DF.hasSelection({ deck: arg('deck', ''), only: ONLY });
 const GF_ONLY = process.argv.includes('--goldfish-only'), MATCH_ONLY = process.argv.includes('--matches-only'), CHUNK = 2500, MATCH_TURNS = 25;
 
 function loadAll() {
@@ -77,9 +82,10 @@ function loadAll() {
   const D = path.join(STATIC, 'data', 'sets'), idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), byName = new Map();
   idx.sets.forEach(s => { for (const c of JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')).cards) if (!c.ref) { byName.set(c.name, c); const f = c.name.split(' // ')[0]; if (!byName.has(f)) byName.set(f, c); } });
   const db = JSON.parse(fs.readFileSync(path.join(STATIC, 'data', 'combos.json'), 'utf8'));
-  const index = JSON.parse(fs.readFileSync(path.join(DECKS, 'index.json'), 'utf8')).decks;
+  let index = DF.withExtras(DECKS, JSON.parse(fs.readFileSync(path.join(DECKS, 'index.json'), 'utf8')).decks, { deck: arg('deck', ''), only: ONLY });
+  if (GF_ONLY && PARTIAL) index = index.filter(d => SELECTED(d.file));          // goldfish only: build just the decks asked for (the round robin needs the whole field)
   const decks = index.map(d => {
-    const text = fs.readFileSync(path.join(DECKS, d.file), 'utf8'), cards = [];
+    const text = fs.readFileSync(DF.pathOf(DECKS, d), 'utf8'), cards = [];
     for (const e of Source.parseDecklist(text)) {
       const c = byName.get(e.name) || byName.get(e.name.split(' // ')[0]); if (!c) throw new Error(d.file + ': not in the set data: ' + e.name);
       const hit = cards.find(x => x.name === c.name); if (hit) { hit.qty += e.qty; hit.commander = hit.commander || e.commander; } else cards.push(Object.assign({}, c, { qty: e.qty, commander: e.commander }));
@@ -192,7 +198,7 @@ function reason(v) {
 
 async function simulate() {
   const t0 = Date.now(), { decks } = loadAll();
-  const pick = decks.map((L, i) => i).filter(i => !ONLY || decks[i].d.file.includes(ONLY));
+  const pick = decks.map((L, i) => i).filter(i => SELECTED(decks[i].d.file));
   const cmd = decks.map((L, i) => i).filter(i => decks[i].cmdr), perPair = Math.ceil(GAMES / Math.max(1, cmd.length - 1));
   const jobs = [];
   if (!MATCH_ONLY) for (const i of pick) for (let k = 0; k * CHUNK < GAMES; k++) { const n = Math.min(CHUNK, GAMES - k * CHUNK); jobs.push({ kind: 'goldfish', i, n, seed: (SEED + k * CHUNK * 7919) >>> 0 }); }
@@ -206,7 +212,7 @@ async function simulate() {
   // Checkpoint: every finished job is appended to a file, so a run that is killed (this container is restarted while idle) resumes where it stopped.
   // The file is named by mode, games, engine version and seed; a different engine version starts afresh.
   const verNow = (fs.readFileSync(path.join(STATIC, 'version.js'), 'utf8').match(/ISF_VERSION\s*=\s*(\d+)/) || [])[1];
-  const CK_DIR = process.env.ISF_CKPT_DIR || path.join(os.tmpdir(), 'isf-verify'), CK = path.join(CK_DIR, `${MATCH_ONLY ? 'match' : GF_ONLY ? 'gf' : 'full'}-${GAMES}-v${verNow}-s${SEED}${ONLY ? '-' + ONLY : ''}.jsonl`);
+  const CK_DIR = process.env.ISF_CKPT_DIR || path.join(os.tmpdir(), 'isf-verify'), CK = path.join(CK_DIR, `${MATCH_ONLY ? 'match' : GF_ONLY ? 'gf' : 'full'}-${GAMES}-v${verNow}-s${SEED}${ONLY ? '-' + ONLY : ''}${DECK_ARGS.length ? '-deck-' + DECK_ARGS.map(DF.stemOf).join('+').slice(0, 80) : ''}.jsonl`);
   fs.mkdirSync(CK_DIR, { recursive: true });
   const keyOf = j => [j.kind, decks[j.i].d.file, j.j != null ? decks[j.j].d.file : '', j.n, j.seed].join('|'), finished = new Set();
   const absorb = r => {
@@ -267,7 +273,7 @@ async function simulate() {
   const doc = { about: 'Bracket check of the built-in decks. Re-run: node tools/verify-brackets.js; then --apply. Method: docs/agents/DECK-BRACKETS.md',
     version: +version, date: new Date().toISOString().slice(0, 10), gamesPerDeck: GAMES, matchesPerPair: perPair, matchTurns: MATCH_TURNS, seed: SEED,
     seconds: Math.round((Date.now() - t0) / 1000), jobs: JOBS, rules: RULES, decks: keep.concat(results).sort((a, b) => a.file.localeCompare(b.file)) };
-  if (ONLY && old.decks) {          // a run for some decks only: the full run's details stay at the top, this run is listed under "runs"
+  if (PARTIAL && old.decks) {          // a run for some decks only: the full run's details stay at the top, this run is listed under "runs"
     const run = { only: results.map(r => r.file), version: doc.version, date: doc.date, gamesPerDeck: GAMES, matchesPerPair: perPair, matchTurns: MATCH_TURNS, seed: SEED, seconds: doc.seconds, jobs: JOBS };
     results.forEach(r => { r.version = doc.version; r.date = doc.date; });
     Object.assign(doc, { version: old.version, date: old.date, gamesPerDeck: old.gamesPerDeck, matchesPerPair: old.matchesPerPair, seconds: old.seconds, jobs: old.jobs, runs: (old.runs || []).concat([run]) });
@@ -280,10 +286,10 @@ async function simulate() {
 // ---------- --apply: the bracket line and one check line in each deck file ----------
 // The check line starts "// Checked" (not "// Bracket", which tools/import-decks.js replaces); the deck parser skips every "//" line.
 function apply() {
-  const doc = JSON.parse(fs.readFileSync(OUT, 'utf8'));
+  const doc = JSON.parse(fs.readFileSync(OUT, 'utf8')), EXTRA = new Map(DF.withExtras(DECKS, [], { deck: arg('deck', ''), only: ONLY }).map(d => [d.file, d]));          // a deck outside index.json is written where it is
   for (const v of doc.decks) {
-    if (ONLY && !v.file.includes(ONLY)) continue;          // --apply --only=<deck>: only that deck is written
-    const file = path.join(DECKS, v.file), lines = fs.readFileSync(file, 'utf8').replace(/\r/g, '').split('\n').filter(l => !/^\/\/\s*Checked\b/i.test(l));
+    if (PARTIAL && !SELECTED(v.file)) continue;          // --apply --only=<deck> / --deck=<deck>: only that deck is written
+    const file = DF.pathOf(DECKS, EXTRA.get(v.file) || { file: v.file }), lines = fs.readFileSync(file, 'utf8').replace(/\r/g, '').split('\n').filter(l => !/^\/\/\s*Checked\b/i.test(l));
     const g = v.goldfish, f = v.field;
     let line = `// Checked by ICEYfish (v${v.version || doc.version}, ${g.games.toLocaleString('en-US')} games): median kill T${g.medianKill}, ${g.by5}% by T5, ${g.by7}% by T7; fastest ${g.earliestKill ? 'T' + g.earliestKill : 'none by T' + (g.byT != null ? 10 : '')}: ${g.by2}% by T2, ${g.by3}% by T3, ${g.by4}% by T4; ${v.rules.gameChangers.length} Game Changers`;
     if (v.commander) line += v.verified === v.stated ? `; B${v.verified} confirmed` : (v.stated ? `; was B${v.stated} -> B${v.verified}: card rules B${v.rules.floor}, speed B${v.speedBracket}` + (v.stated === 5 ? '; B5 needs a median kill before T4' : v.verified > v.stated ? `; the rules rule out B${v.stated}` : '') : `; B${v.verified}: card rules B${v.rules.floor}, speed B${v.speedBracket} (no Drive bracket given)`);
@@ -297,19 +303,19 @@ function apply() {
   // index.json: the ranking fields the deck menus sort by (T-077). bracket = the verified one (the higher of floor and speedBracket).
   const IDX = path.join(DECKS, 'index.json'), idx = JSON.parse(fs.readFileSync(IDX, 'utf8'));
   for (const d of idx.decks) {
-    const v = doc.decks.find(x => x.file === d.file); if (!v || (ONLY && !v.file.includes(ONLY))) continue;
+    const v = doc.decks.find(x => x.file === d.file); if (!v || (PARTIAL && !SELECTED(v.file))) continue;
     d.medianKill = v.goldfish.medianKill; d.by5 = v.goldfish.by5; d.by7 = v.goldfish.by7;
     if (v.commander) { d.floor = v.rules.floor; d.speedBracket = v.speedBracket; d.bracket = v.verified; if (v.speedRule) d.speedRule = v.speedRule; }
     d.checkedAt = v.date || doc.date;
   }
   for (const d of idx.decks) {            // the kill-turn ceiling: share of games won by turn 2, 3 and 4, and the earliest turn a game was won (T-077)
-    const v = doc.decks.find(x => x.file === d.file); if (!v || (ONLY && !v.file.includes(ONLY)) || v.goldfish.by2 == null) continue;
+    const v = doc.decks.find(x => x.file === d.file); if (!v || (PARTIAL && !SELECTED(v.file)) || v.goldfish.by2 == null) continue;
     d.by2 = v.goldfish.by2; d.by3 = v.goldfish.by3; d.by4 = v.goldfish.by4; d.earliestKill = v.goldfish.earliestKill;
   }
   fs.writeFileSync(IDX, JSON.stringify(idx, null, 1) + '\n');
   // drive-sync.json: "bracket" stays what the Drive file name says (the user's claim); "verified" is ICEYfish's (tools/import-decks.js keeps it)
   const SYNC = path.join(DECKS, 'drive-sync.json'), sync = JSON.parse(fs.readFileSync(SYNC, 'utf8'));
-  for (const rec of Object.values(sync.files)) { const v = doc.decks.find(x => x.file === rec.deck); if (v && v.commander && (!ONLY || v.file.includes(ONLY))) { rec.verified = v.verified; rec.verifiedAt = v.date || doc.date; } }
+  for (const rec of Object.values(sync.files)) { const v = doc.decks.find(x => x.file === rec.deck); if (v && v.commander && (!PARTIAL || SELECTED(v.file))) { rec.verified = v.verified; rec.verifiedAt = v.date || doc.date; } }
   fs.writeFileSync(SYNC, JSON.stringify(sync, null, 1) + '\n');
   console.log('Now run: node tools/build-deck-index.js');
 }

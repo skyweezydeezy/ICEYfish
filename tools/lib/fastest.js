@@ -16,13 +16,14 @@ function loadPlan(file) {
   const f = path.join(STATIC, 'data', 'plans', file.replace(/\.txt$/, '') + '.json');
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
 }
-function loadDecks(only) {          // only: optional list of deck stems ("blood-bank") to build, the rest are left out
+function loadDecks(only, extra) {          // only: optional list of deck stems ("blood-bank") to build, the rest are left out. extra: { deck, only } as tools/lib/deck-files.js reads them (a deck that is not in index.json)
   const D = path.join(STATIC, 'data', 'sets'), idx = JSON.parse(fs.readFileSync(path.join(D, 'index.json'), 'utf8')), byName = new Map();
   idx.sets.forEach(s => { for (const c of JSON.parse(fs.readFileSync(path.join(D, (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s.code) ? s.code + '_' : s.code) + '.json'), 'utf8')).cards) if (!c.ref) { byName.set(c.name, c); const f = c.name.split(' // ')[0]; if (!byName.has(f)) byName.set(f, c); } });
   const index = JSON.parse(fs.readFileSync(path.join(DECKS, 'index.json'), 'utf8'));
-  const decks = index.decks.filter(d => !only || only.includes(d.file.replace(/\.txt$/, ''))).map(d => {
+  const list = extra ? require('./deck-files.js').withExtras(DECKS, index.decks, extra) : index.decks;
+  const decks = list.filter(d => !only || only.includes(d.file.replace(/\.txt$/, ''))).map(d => {
     const cards = [];
-    for (const e of Source.parseDecklist(fs.readFileSync(path.join(DECKS, d.file), 'utf8'))) {
+    for (const e of Source.parseDecklist(fs.readFileSync(d.path || path.join(DECKS, d.file), 'utf8'))) {
       const c = byName.get(e.name) || byName.get(e.name.split(' // ')[0]); if (!c) throw new Error(d.file + ': not in the set data: ' + e.name);
       const hit = cards.find(x => x.name === c.name); if (hit) { hit.qty += e.qty; hit.commander = hit.commander || e.commander; } else cards.push(Object.assign({}, c, { qty: e.qty, commander: e.commander }));
     }
