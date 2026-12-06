@@ -1,0 +1,24 @@
+{
+  "key": "red-rum-raiders.txt",
+  "entry": {
+    "opp": "second-draw.txt",
+    "seed": 15732,
+    "first": 0,
+    "turn": 4,
+    "round": 4,
+    "interaction": {
+      "blocks": 0,
+      "counters": 0,
+      "removal": 0,
+      "total": 0
+    },
+    "rarity": {
+      "goldfish": 20000,
+      "atOrBelow": 2,
+      "oneIn": 10000
+    },
+    "v": 401,
+    "stage1": 20000,
+    "stage2": 400
+  }
+}
