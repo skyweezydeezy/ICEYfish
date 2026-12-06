@@ -1,0 +1,24 @@
+{
+ "key": "void-where-prohibited.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 5196,
+  "first": 1,
+  "turn": 4,
+  "round": 4,
+  "interaction": {
+   "blocks": 0,
+   "counters": 1,
+   "removal": 0,
+   "total": 1
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 3,
+   "oneIn": 6667
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
