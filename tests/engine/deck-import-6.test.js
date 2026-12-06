@@ -31,4 +31,8 @@ FILES.forEach((f, i) => {
   const r3 = G.podMonteCarlo(ps, Object.assign({}, O, { turns: 16 }), 2, 90 + i);
   check(`${f} [Pod]: 2 four-player pod games with the deck in seat 1, no engine error`, !r3.errors, r3.firstError && String(r3.firstError).slice(0, 200));
 });
+// every built-in deck file reads one or two commanders and a library of at least 90 cards (a list with no "// DECK" line once read all 94 cards as commanders: the game crashed on an empty library)
+{ const Source = require('../../goldfish/static/source.js'), DECKS = path.join(__dirname, '..', '..', 'goldfish', 'static', 'decks'), bad = [];
+  for (const d of index.decks) { const e = Source.parseDecklist(fs.readFileSync(path.join(DECKS, d.file), 'utf8')), cmd = e.filter(x => x.commander).length, lib = e.filter(x => !x.commander).reduce((n, x) => n + x.qty, 0); if (d.commanders.length && (cmd < 1 || cmd > 2 || lib < 90)) bad.push(d.file + ' (' + cmd + ' commanders, ' + lib + ' library)'); }
+  check('every built-in Commander deck file parses with 1-2 commanders and a library of 90+ cards', bad.length === 0, bad.join(', ') || index.decks.length + ' decks'); }
 finish();
