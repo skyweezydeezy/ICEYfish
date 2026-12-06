@@ -49,7 +49,7 @@ const shot = process.env.VERSUS_SHOTS;
     throw new Error('timed out waiting for the game');
   };
   const tabs = await p.$$eval('.tab:not([hidden])', ts => ts.map(t => t.textContent.trim()));          // the Puzzle tab is back (T-115)
-  check('the tab bar has one word per tab, ending Versus and Mini games (T-115; "Mini games" is the owner\'s name, 2026-12-05)', tabs.length === 8 && tabs.join(' | ') === 'Build | Mulligan | Practice | Simulate | Odds | Improve | Versus | Mini games' && tabs.slice(0, 7).every(t => !/\s/.test(t)), tabs.join(' | '));
+  check('the tab bar has one word per tab, ending Versus and Mini Games (T-115; "Mini Games" is the owner\'s name, 2026-12-05)', tabs.length === 8 && tabs.join(' | ') === 'Build | Mulligan | Practice | Simulate | Odds | Improve | Versus | Mini Games' && tabs.slice(0, 7).every(t => !/\s/.test(t)), tabs.join(' | '));
 
   // ---- 1v1, you play ----
   await p.click('[data-tab=duel]');
