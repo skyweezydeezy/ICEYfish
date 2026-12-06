@@ -3,7 +3,7 @@
 // A change that is only for a seated person must leave it unchanged: run it on a checkout of the base commit and on yours.
 //   node tools/autopilot-fingerprint.js <absolute repo root> <output file>     prints the deck names and the hash
 //   add --jobs=N to use N processes (default: one per core, --jobs=1 = this process). Every pod / match / goldfish deck / log is a unit; results are joined in unit order, so the hash and the output file are
-//   byte-identical to a single process (TOOL-REGRESS). --olog as before.
+//   byte-identical to a single process (TOOL-REGRESS). --olog as before. --units=A-B runs only units A..B (pods, matches, goldfish decks, logs in that order): a test aid, the hash is not the fingerprint.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = process.argv[2];
 if (!root || root.startsWith('-') || !path.isAbsolute(root) || !process.argv[3] || process.argv[3].startsWith('-')) {          // R14-01: a relative root, a leading flag or a missing output made junk files
@@ -25,6 +25,8 @@ for (let i = 0; i + 1 < P.length; i++) units.push(() => { const r = G.matchMonte
 for (const p of P) units.push(() => { const d = G.buildDeck(p.cards, p.tokens); let s = ''; for (let k = 0; k < 25; k++) { const g = G.simulate(d, Object.assign({}, O, { turns: 12 }), 500 + k); s += [g.killTurn, g.damage, g.life, g.hand.length, g.battlefield.length, g.library.length].join(',') + ';'; } return 'gf ' + p.name + ' ' + s; });
 // full pod logs for a few seeds
 for (let k = 0; k < 6; k++) units.push(() => { const L = G.podLog(P.slice(k % 3, k % 3 + 4), O, 900 + k, k % 4); return 'log ' + k + ' ' + crypto.createHash('md5').update(JSON.stringify(L.lines)).digest('hex'); });
+const ur = process.argv.map(a => /^--units=(\d+)-(\d+)$/.exec(a)).find(Boolean);          // --units=A-B: only units A..B (a debug / test aid: the hash is then NOT the full fingerprint)
+if (ur) { units.splice(+ur[2] + 1); units.splice(0, +ur[1]); }
 function finish(out) {
   console.log(names.join(','));
   console.log(crypto.createHash('md5').update(out.join('\n')).digest('hex'));

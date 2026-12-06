@@ -48,14 +48,14 @@ if (mi >= 0) {
 }
 const dir = path.join(__dirname, ui ? 'ui' : 'engine');
 let files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && (!only.length || only.some(o => f.includes(o)))).sort();
+let changedNote = () => {};
 if (args.includes('--changed')) {
   let sel;
   try { sel = require('../tools/lib/changed-tests.js').select({ root: path.join(__dirname, '..'), base: bi >= 0 ? (args[bi] === '--base' ? args[bi + 1] : args[bi].slice(7)) : undefined, dir: kind }); }
   catch (e) { console.log('--changed: ' + e.message); process.exit(2); }
   const keep = new Set(sel.files);
   files = files.filter(f => keep.has(f));
-  console.log(`--changed from ${sel.base} (merge-base ${sel.mergeBase.slice(0, 9)}, ${sel.changed.length} changed path(s)): ${files.length} file(s) selected`);
-  for (const f of files) console.log('  ' + f.padEnd(34) + sel.reasons[f].join('; '));
+  changedNote = () => { console.log(`--changed from ${sel.base} (merge-base ${sel.mergeBase.slice(0, 9)}, ${sel.changed.length} changed path(s)): ${files.length} file(s) in this run`); for (const f of files) console.log('  ' + f.padEnd(34) + sel.reasons[f].join('; ')); };
 }
 // Recorded seconds per file; a file with no record counts as the average (so a new file is neither first nor last).
 const recorded = readJson(defaultTimings)[kind] || {};
@@ -77,6 +77,7 @@ if (si >= 0) {
   shardNote = `shard ${m[1]}/${n}: ${files.length} files, about ${Math.round(load[idx])}s of work (shards: ${load.map(x => Math.round(x)).join(', ')} s)`;
   console.log(shardNote);
 }
+changedNote();
 let server = null;
 if (ui) server = spawn('python3', ['-m', 'http.server', '8800', '--bind', '127.0.0.1'], { cwd: path.join(__dirname, '..', 'goldfish', 'static'), stdio: 'ignore' });
 const started = Date.now();
