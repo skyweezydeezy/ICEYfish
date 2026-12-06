@@ -974,3 +974,8 @@ PR #368 merged a2d45db9, deploy success, "Version 329" 9bc4f568. SPLIT-B (claude
 - [V] v410 #482 PRE-DECKS (+10 helpers PRE-DECK-1..10, all archived): 10 wave-1 precons built in, all verified B3 (0 card gaps); verify-brackets combo floor needs the permanent kind a "mana X can produce" combo depends on (Riders of Rohan false B4 -> B3; no other deck changed); 14 precon land specs; LAND_PERSON_GATE storageWorth. Fingerprint 06dacb41 unchanged, sweep bad 0.
 - [R] Open: teach Arcane Lighthouse, Witch's Clinic (neutral, in Eldrazi Unbound / Tramplesaurus Rex), Mirrorpool copy-a-spell mode; precon waves 2+ (docs/teach/precon-queue.md rows 11+); 9 decks B3 vs owner B4 still owner's call.
 - [V] No sessions running; scheduled tasks still disabled.
+
+### 2026-12-06 12:45Z (MAIN 12): R23-05 + R23-09 started (owner: "Run 5 and 9")
+- R23-05 (session_01K5kL4W5timQhv7VZgbBxPD): oracle-probe legality scene, tools only, branch claude/r23-05.
+- R23-09 (session_01K5kL4VvvUjPaH8C77NirJc): split oracle-probe-decks / decks2 under 30 s, branch claude/r23-09.
+- [V] Owner 2026-12-06: "Wait for my command to merge and go live." HOLD both: MAIN reviews, opens the PRs, waits for green, then asks the owner; no merge until the owner says so. (v411 #483 caption commander short names was merged before this order.)
