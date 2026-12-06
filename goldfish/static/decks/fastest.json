@@ -300,6 +300,27 @@
    "stage1": 20000,
    "stage2": 400
   },
+  "deep-cuts.txt": {
+   "opp": "second-draw.txt",
+   "seed": 7463,
+   "first": 1,
+   "turn": 6,
+   "round": 6,
+   "interaction": {
+    "blocks": 1,
+    "counters": 0,
+    "removal": 0,
+    "total": 1
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 5,
+    "oneIn": 4000
+   },
+   "v": 401,
+   "stage1": 20000,
+   "stage2": 400
+  },
   "double-down.txt": {
    "opp": "second-draw.txt",
    "seed": 12438,
