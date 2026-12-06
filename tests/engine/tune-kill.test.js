@@ -2,6 +2,7 @@
 const fs = require('fs'), path = require('path');
 const G = require('../../goldfish/static/sim.js'), P = require('../../goldfish/static/profile.js'), T = require('../../goldfish/static/tune.js'), C = require('../../goldfish/static/compare.js');
 let pass = 0, fail = 0;
+const run = require('../lib/workers.js').runner();          // TEST-FAST: the search is played by worker processes (same result as T.tune: tests/engine/tune-parallel*.test.js), so the file takes about a third of the time alone
 const check = (n, ok, d) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d !== undefined ? '   [' + d + ']' : '')); };
 const FIX = path.join(__dirname, '..', 'fixtures'), DATA = path.join(__dirname, '..', '..', 'goldfish', 'static', 'data');
 const ld = n => JSON.parse(fs.readFileSync(path.join(FIX, n + '-loaded.json'), 'utf8'));
@@ -19,7 +20,8 @@ const listSize = t => t.split('\n').reduce((s, l) => s + (+(l.match(/^\s*(\d+)\s
 const interaction = new Set(rr.cards.filter(c => ['removal', 'counter', 'wipe', 'protection', 'wincon'].some(r => P.roles(c).has(r))).map(c => c.name));
 
 // ---- kill earlier: 2 turns earlier than the median now ----
-{ const t0 = Date.now(), r = T.tune(G, P, { cards: rr.cards, tokens: rr.tokens, pool }, O, { kind: 'kill', earlier: 2 }, { n: 100, rounds: 1, seed: 777 });          // n 240 -> 100: z > 2 on seeds 777, 1 and 2 (z about 4 even at n = 100)
+(async () => {
+{ const t0 = Date.now(), r = await T.tuneAsync(G, P, { cards: rr.cards, tokens: rr.tokens, pool }, O, { kind: 'kill', earlier: 2 }, { n: 100, rounds: 1, seed: 777 }, null, run);          // n 240 -> 100: z > 2 on seeds 777, 1 and 2 (z about 4 even at n = 100)
   check('kill: the target is 2 turns before the median kill turn it measured', r.goal.turn === Math.max(3, r.now.median - 2) && r.goal.share === 0.5, `median ${r.now.median} -> target turn ${r.goal.turn}`);
   check('kill: a change is kept', r.steps.length === 1, r.steps.map(s => s.label).join(' | '));
   check('kill: on fresh shuffles the deck kills earlier, by more than chance (z > 2)', r.after.meanKill < r.before.meanKill && r.confirm.z > 2 && r.verdict === 'confirmed', `average kill turn ${r.before.meanKill.toFixed(2)} -> ${r.after.meanKill.toFixed(2)}, z ${r.confirm.z.toFixed(1)}`);
@@ -29,3 +31,4 @@ const interaction = new Set(rr.cards.filter(c => ['removal', 'counter', 'wipe', 
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+})();
