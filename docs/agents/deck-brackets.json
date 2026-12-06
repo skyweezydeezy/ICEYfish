@@ -194,10 +194,11 @@
      "3 Game Changers (B1-B2 allow none)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
-   "version": 379,
-   "date": "2026-12-05"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "blood-bank.txt",
@@ -270,79 +271,70 @@
   {
    "file": "bridge-to-the-inevitable-abyss.txt",
    "name": "Bridge to the Inevitable Abyss (Esika, God of the Tree)",
-   "stated": 4,
-   "verified": 4,
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
-    "medianKill": ">10",
+    "medianKill": 10,
+    "by2": 0,
+    "by3": 0,
     "by4": 0,
     "by5": 0,
-    "by6": 0.2,
-    "by7": 1.5,
-    "by8": 7.8,
-    "byT": 37,
-    "cmdrMedian": 4,
-    "mana4": 5.06,
+    "by6": 0.4,
+    "by7": 6.1,
+    "by8": 24.4,
+    "byT": 66.3,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.01,
+     0.35,
+     5.74,
+     18.325,
+     22.805,
+     19.07,
+     33.7
+    ],
+    "cmdrMedian": 7,
+    "mana4": 5.01,
     "winBy": {
-     "damage": 33.4,
+     "damage": 62.7,
      "effect": 3.6,
      "mill": 0
     },
     "topLine": {
      "kind": "effect",
      "text": "Nicol Bolas, Dragon-God",
-     "share": 0.0348,
-     "avgTurn": 9.10344827586207
+     "share": 0.036,
+     "avgTurn": 8.988888888888889
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 4263,
-    "losses": 15691,
-    "none": 54,
-    "errors": 0,
-    "winRate": 21.3,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Ancient Tomb",
-     "Crop Rotation",
-     "Cyclonic Rift",
-     "Enlightened Tutor",
-     "Mana Vault",
      "Rhystic Study",
      "Seedborn Muse",
-     "Teferi's Protection",
-     "The One Ring",
-     "Vampiric Tutor",
-     "Worldly Tutor"
+     "The One Ring"
     ],
     "massLandDenial": [],
     "extraTurns": [],
-    "twoCardInfinite": 2,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Rings of Brighthearth",
-       "Basalt Monolith"
-      ],
-      "mv": 6,
-      "does": [
-       "Infinite colorless mana"
-      ]
-     }
-    ],
-    "floor": 4,
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
     "why": [
-     "11 Game Changers (B3 allows 3)",
-     "1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana)"
+     "3 Game Changers (B1-B2 allow none)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T>10); card rules say at least B4 (11 Game Changers (B3 allows 3); 1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana))"
+   "speedBracket": 2,
+   "speedRule": 2,
+   "reason": "speed says B2 (median kill T10); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "captains-lockdown.txt",
@@ -3330,6 +3322,77 @@
    },
    "speedBracket": 1,
    "reason": "speed says B1 (median kill T9); card rules say at least B4 (17 Game Changers (B3 allows 3); mass land denial: Mana Breach, Stasis, Static Orb, Sunder, Vorinclex, Voice of Hunger, Winter Orb; 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Kinnan, Bonder Prodigy + Basalt Monolith, 5 mana))"
+  },
+  {
+   "file": "plenty-of-fish.txt",
+   "name": "Plenty of Fish (Salinae, the Ocean Mother)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.4,
+    "by6": 3.9,
+    "by7": 20.9,
+    "by8": 56.4,
+    "byT": 93.8,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.025,
+     0.375,
+     3.495,
+     16.975,
+     35.48,
+     26.79,
+     10.61,
+     6.25
+    ],
+    "cmdrMedian": 6,
+    "mana4": 4.55,
+    "winBy": {
+     "damage": 92.4,
+     "commander": 0.7,
+     "combo": 0.6
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "infinite mana (Hullbreaker Horror + Abyssal Lotus + Sol Ring) into Walking Ballista",
+     "share": 0.0024,
+     "avgTurn": 7.166666666666667
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Consecrated Sphinx",
+     "Rhystic Study",
+     "Cyclonic Rift",
+     "Fierce Guardianship",
+     "Ancient Tomb"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 1,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "5 Game Changers (B3 allows 3)",
+     "1 two-card infinite combo (all over 6 mana)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "plot-twist.txt",
@@ -6567,6 +6630,45 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 233,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "plenty-of-fish.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 1183,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "blinking-bridge.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 148,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "bridge-to-the-inevitable-abyss.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 188,
    "jobs": 4
   }
  ]
