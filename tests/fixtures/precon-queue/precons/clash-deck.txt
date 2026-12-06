@@ -1,0 +1,7 @@
+// Clash Deck (Cmdr)
+// Bracket 2
+// Official precon: CLS (2026-01-01), list from MTGJSON X
+// COMMANDER
+1 Sol Ring
+// MAINBOARD
+1 Hex

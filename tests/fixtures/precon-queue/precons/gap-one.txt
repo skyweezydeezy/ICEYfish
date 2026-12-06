@@ -1,0 +1,8 @@
+// Gap One (Cmdr)
+// Bracket 2
+// Official precon: GP1 (2026-01-01), list from MTGJSON X
+// COMMANDER
+1 Sol Ring
+// MAINBOARD
+1 Plague Spitter
+1 Arcane Signet
