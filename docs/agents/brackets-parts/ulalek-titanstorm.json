@@ -1,0 +1,73 @@
+{
+  "key": "66",
+  "entry": {
+    "file": "ulalek-titanstorm.txt",
+    "name": "Ulalek Titanstorm (Ulalek, Fused Atrocity)",
+    "stated": 4,
+    "verified": 3,
+    "commander": true,
+    "goldfish": {
+      "games": 20000,
+      "errors": 0,
+      "medianKill": 9,
+      "by2": 0,
+      "by3": 0,
+      "by4": 0,
+      "by5": 0.3,
+      "by6": 4,
+      "by7": 19.1,
+      "by8": 47.5,
+      "byT": 86.2,
+      "earliestKill": 5,
+      "killHist": [
+        0,
+        0,
+        0,
+        0,
+        0.285,
+        3.67,
+        15.17,
+        28.42,
+        25.235,
+        13.405,
+        13.815
+      ],
+      "cmdrMedian": 4,
+      "mana4": 4.94,
+      "winBy": {
+        "damage": 84.5,
+        "combo": 1.3,
+        "commander": 0.3,
+        "mill": 0.1
+      },
+      "topLine": {
+        "kind": "combo",
+        "text": "Ulalek, Fused Atrocity + Echoes of Eternity + Glaring Fleshraker: every copy of Ulamog's Dreadsire makes Spawn that pay for the next copy, and each one that enters deals 1 damage",
+        "share": 0.0016,
+        "avgTurn": 8.5
+      }
+    },
+    "field": null,
+    "rules": {
+      "gameChangers": [
+        "Crop Rotation",
+        "Field of the Dead",
+        "Mana Vault"
+      ],
+      "massLandDenial": [],
+      "extraTurns": [],
+      "twoCardInfinite": 1,
+      "cheapTwoCard": [],
+      "floor": 3,
+      "why": [
+        "3 Game Changers (B1-B2 allow none)",
+        "1 two-card infinite combo (all over 6 mana)"
+      ]
+    },
+    "speedBracket": 3,
+    "speedRule": 2,
+    "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))",
+    "version": 401,
+    "date": "2026-12-06"
+  }
+}

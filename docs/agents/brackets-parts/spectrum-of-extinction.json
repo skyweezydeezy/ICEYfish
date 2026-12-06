@@ -1,0 +1,74 @@
+{
+  "key": "56",
+  "entry": {
+    "file": "spectrum-of-extinction.txt",
+    "name": "Spectrum of Extinction (Esika, God of the Tree // The Prismatic Bridge)",
+    "stated": 3,
+    "verified": 3,
+    "commander": true,
+    "goldfish": {
+      "games": 20000,
+      "errors": 0,
+      "medianKill": 8,
+      "by2": 0,
+      "by3": 0,
+      "by4": 0,
+      "by5": 0.1,
+      "by6": 1.4,
+      "by7": 20.4,
+      "by8": 61,
+      "byT": 91.7,
+      "earliestKill": 5,
+      "killHist": [
+        0,
+        0,
+        0,
+        0,
+        0.055,
+        1.38,
+        18.985,
+        40.595,
+        22.575,
+        8.11,
+        8.3
+      ],
+      "cmdrMedian": 5,
+      "mana4": 5.11,
+      "winBy": {
+        "damage": 88.4,
+        "effect": 3.3
+      },
+      "topLine": {
+        "kind": "effect",
+        "text": "a card",
+        "share": 0.0376,
+        "avgTurn": 7.851063829787234
+      }
+    },
+    "field": null,
+    "rules": {
+      "gameChangers": [
+        "Rhystic Study",
+        "The One Ring",
+        "Demonic Tutor"
+      ],
+      "massLandDenial": [],
+      "extraTurns": [
+        "Emrakul, the Promised End"
+      ],
+      "twoCardInfinite": 1,
+      "cheapTwoCard": [],
+      "floor": 3,
+      "why": [
+        "3 Game Changers (B1-B2 allow none)",
+        "1 extra-turn card",
+        "1 two-card infinite combo (all over 6 mana)"
+      ]
+    },
+    "speedBracket": 3,
+    "speedRule": 2,
+    "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
+    "version": 401,
+    "date": "2026-12-06"
+  }
+}
