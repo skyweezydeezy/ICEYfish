@@ -1,0 +1,27 @@
+# PRE-W2-INT: precons wave 2, compile session
+
+Role: TASK session, compile (integration) for precons wave 2, Opus medium. Reports to MAIN 12 (session_01K5kL4XULdVJMmvGMB2sFD5).
+Branch: `claude/merge-pre-w2`, from live `claude/visual-goldfish-calculator-1ztks5` @ c4ca56d8 (Version 411).
+Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner merge hold: "Wait for my command to merge and go live."
+
+## MDMP (abbreviated)
+- Mission: PRE-W2-INT merges the eight teach branches PRE-W2A..H (83 gap cards) into claude/merge-pre-w2, then the 15 precon deck parts, and delivers one green draft PR to MAIN (no merge without the owner's go), so the site reaches 100 built-in decks played by the official rules.
+- End state: every teach branch merged at its reported commit, matrix-check --strict 0/0 per file, sweep bad 0, fingerprint lines = union of reported lines; 15 decks (or the ones with no gap card) added with verified brackets, index, ratings, precon test; "engine" green on the dispatched run; draft PR open.
+- COAs: A merge teach branches as they report, in batches of 2-3, sweep/fingerprint per batch in a worktree (chosen: shortest path, failures go back early); B wait for all eight and merge once (one bisect if red, long idle); C merge each alone with a full CI run (slow, costs CI).
+- Wargame: all eight add blocks to sim.js (push-line lists, FXH table lines): textual conflicts at shared anchors are the main risk, checked by hand; a card on two decks' lists (e.g. Equipment rules) could be taught twice; autopilot changes move the fingerprint (compare with the union of reported lines). Deck parts: deck-brackets.json keys are indices, merged by file name.
+- Order: by report time; branches touching the same named hot spot go one after the other, the second re-checked by hand.
+
+## Roster
+| Id | Decks | Branch | Status |
+|---|---|---|---|
+| PRE-W2A | exquisite-invention, wretched-ranks (8) | claude/pre-w2a | Planned |
+| PRE-W2B | mind-flayarrrs, silverquill-statement (10) | claude/pre-w2b | Planned |
+| PRE-W2C | 20-ways-to-win, rebellion-rising (11) | claude/pre-w2c | Planned |
+| PRE-W2D | animated-army, squirreled-away (12) | claude/pre-w2d | Planned |
+| PRE-W2E | arm-for-battle, token-triumph (12) | claude/pre-w2e | Planned |
+| PRE-W2F | corrupting-influence, dance-of-the-elements (11) | claude/pre-w2f | Planned |
+| PRE-W2G | jeskai-striker, scions-spellcraft (12) | claude/pre-w2g | Planned |
+| PRE-W2H | lorehold-legacies (6) | claude/pre-w2h | Planned |
+
+## Test status
+- 12:58Z start: branch from c4ca56d8 (v411); baseline sweep + fingerprint (--olog) running in a worktree at c4ca56d8. Open PRs: #484 (r23-09, probe slices, tests only), #327 (docs): no overlap expected.
