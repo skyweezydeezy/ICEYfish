@@ -8,6 +8,8 @@ name: Deck baseline
 #   merge   downloads every part, tools/merge-deck-parts.js merges them BY DECK FILE NAME, verify-brackets --apply and --report, build-deck-index,
 #           rate-decks when asked, the deck tests; pushes claude/deck-baseline-<run id>, starts the tests on it, opens a draft PR with a table
 on:
+  push:
+    branches: ['claude/tool-decks-register']
   workflow_dispatch:
     inputs:
       ref:
