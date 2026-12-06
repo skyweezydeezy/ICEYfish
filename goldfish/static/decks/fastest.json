@@ -638,7 +638,7 @@
   },
   "loyalty-program.txt": {
    "opp": "second-draw.txt",
-   "seed": 16106,
+   "seed": 13608,
    "first": 1,
    "turn": 4,
    "round": 4,
@@ -653,7 +653,7 @@
     "atOrBelow": 2,
     "oneIn": 10000
    },
-   "v": 308,
+   "v": 401,
    "stage1": 20000,
    "stage2": 400
   },
@@ -743,22 +743,22 @@
   },
   "nothing-personal.txt": {
    "opp": "second-draw.txt",
-   "seed": 10672,
-   "first": 1,
-   "turn": 4,
-   "round": 4,
+   "seed": 18312,
+   "first": 0,
+   "turn": 5,
+   "round": 5,
    "interaction": {
-    "blocks": 0,
-    "counters": 1,
-    "removal": 0,
-    "total": 1
+    "blocks": 3,
+    "counters": 0,
+    "removal": 1,
+    "total": 4
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 7,
-    "oneIn": 2857
+    "atOrBelow": 119,
+    "oneIn": 168
    },
-   "v": 330,
+   "v": 401,
    "stage1": 20000,
    "stage2": 400
   },
@@ -911,22 +911,22 @@
   },
   "red-rum-raiders.txt": {
    "opp": "second-draw.txt",
-   "seed": 3261,
-   "first": 1,
-   "turn": 5,
-   "round": 5,
+   "seed": 15732,
+   "first": 0,
+   "turn": 4,
+   "round": 4,
    "interaction": {
-    "blocks": 3,
+    "blocks": 0,
     "counters": 0,
-    "removal": 1,
-    "total": 4
+    "removal": 0,
+    "total": 0
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 379,
-    "oneIn": 53
+    "atOrBelow": 2,
+    "oneIn": 10000
    },
-   "v": 330,
+   "v": 401,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1016,7 +1016,7 @@
   },
   "second-breakfast.txt": {
    "opp": "second-draw.txt",
-   "seed": 1569,
+   "seed": 6431,
    "first": 1,
    "turn": 4,
    "round": 4,
@@ -1028,10 +1028,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 6,
-    "oneIn": 3333
+    "atOrBelow": 4,
+    "oneIn": 5000
    },
-   "v": 344,
+   "v": 401,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1142,22 +1142,22 @@
   },
   "spectrum-of-extinction.txt": {
    "opp": "second-draw.txt",
-   "seed": 3732,
+   "seed": 2919,
    "first": 1,
-   "turn": 6,
-   "round": 6,
+   "turn": 5,
+   "round": 5,
    "interaction": {
-    "blocks": 2,
-    "counters": 2,
+    "blocks": 0,
+    "counters": 0,
     "removal": 0,
-    "total": 4
+    "total": 0
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 283,
-    "oneIn": 71
+    "atOrBelow": 4,
+    "oneIn": 5000
    },
-   "v": 323,
+   "v": 401,
    "stage1": 20000,
    "stage2": 400
   },
@@ -1352,8 +1352,8 @@
   },
   "ulalek-titanstorm.txt": {
    "opp": "second-draw.txt",
-   "seed": 14567,
-   "first": 1,
+   "seed": 11514,
+   "first": 0,
    "turn": 5,
    "round": 5,
    "interaction": {
@@ -1364,10 +1364,10 @@
    },
    "rarity": {
     "goldfish": 20000,
-    "atOrBelow": 95,
-    "oneIn": 211
+    "atOrBelow": 63,
+    "oneIn": 317
    },
-   "v": 330,
+   "v": 401,
    "stage1": 20000,
    "stage2": 400
   },
