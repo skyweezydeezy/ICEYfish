@@ -2192,6 +2192,7 @@
       if (r2204Line(line, raw, rec, a)) continue;          // R22-04: X-gated {X} abilities (own block)
       if (r2103Line(line, raw, rec, a)) continue;          // R21-03: Dominate (own block)
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
+      if (pre2hLine(line, raw, rec, a)) continue;          // PRE-W2H: Lorehold Legacies (own block)
       if (r2102Line(line, raw, rec, a, gid)) continue;          // R21-02: Star Trek "other" leftovers (own block)
       if (r2107Line(line, raw, rec, a)) continue;          // R21-07: dilemma (own block)
       // ---- R12-08: Classes leftovers
@@ -2842,7 +2843,7 @@
         if (/^this artifact enters with three film counters on it\.?$/i.test(line)) { a.film = 3; rec.status = 'ok'; continue; }
         if (/^\{2\}, \{t\}, remove a film counter from (?:this artifact|~): copy target activated or triggered ability you control\. you may choose new targets for the copy\.?$/i.test(line)) { a.trigCopy = { cost: { generic: 2, pips: [], x: 0 }, act: true, film: true }; rec.status = 'ok'; continue; }
         if (/^\{x\}\{x\}, \{t\}: copy target activated or triggered ability you control x times\. you may choose new targets for the copies\. this ability can't be copied and x can't be 0\./i.test(line)) { a.gogo = true; rec.status = 'ok'; continue; }
-        if (/^whenever an ability of equipped creature is activated, if it isn't a mana ability, you may pay \{1\}\. if you do, copy that ability\. you may choose new targets for the copy\.?$/i.test(line)) { a.bracers = 'pay1'; rec.status = 'partial'; rec.tag = 'approx'; continue; }
+        if (/^whenever an ability of equipped creature is activated, if it isn't a mana ability, you may pay \{1\}\. if you do, copy that ability\. you may choose new targets for the copy\.?$/i.test(line)) { a.bracers = 'pay1'; rec.status = 'ok'; continue; }          // PRE-W2H: played in every mode (tests/engine/pre-w2h.test.js): CT48 and plain abilities, a person's 'may', new targets for the copy
         if (/^\{t\}: when you next activate an ability that isn't a mana ability this turn by spending four or more mana to activate it, copy that ability\. you may choose new targets for the copy\.?$/i.test(line)) { a.dynaheir = true; a.activated.push({ cost: { generic: 0, pips: [], x: 0 }, tap: true, fx: [{ type: 'dynaheirArm' }], text: raw, noAuto: true }); rec.status = 'ok'; continue; }
         if (/^you may activate abilities of other creatures you control as though those creatures had haste\.?$/i.test(line)) { a.statics.dynaheirHaste = true; rec.status = 'ok'; continue; }
         if (/^whenever (?:~|this creature) deals combat damage to a player or planeswalker, copy the next loyalty ability you activate this turn when you activate it\. you may choose new targets for the copy\.?$/i.test(line)) { TR4(['combatDamage'], [{ type: 'loyCopyNext' }], { who: '~' }); continue; }
@@ -5420,8 +5421,6 @@
 
       { const sd = line.match(/^\{t\}, pay (\d+) life: draw a card/i); if (sd) { a.staffDraw = +sd[1]; rec.status = 'ok'; continue; } }          // Staff of Compleation
       if (/^\{t\}, pay \d+ life: /i.test(line) && /staff of compleation/i.test(card.name)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }
-      if (/^whenever ~ attacks, exile the top card of your library\. you may play that card this turn/i.test(line)) { a.triggers.push({ kinds: ['attack'], fx: [{ type: 'impulseOwn', n: 1 }, { type: 'counters', kind: '+1/+1', n: 1, scope: 'self', types: [] }], text: raw }); rec.status = 'ok'; continue; }          // Laelia, the Blade Reforged
-      if (/^whenever one or more cards are put into exile from your library and\/or your graveyard, put a \+1\/\+1 counter on ~/i.test(line)) { rec.status = 'partial'; rec.tag = 'approx'; continue; }          // counted on her own attack trigger only
       if (/^reveal the top card of your library and put that card into your hand\. you lose life equal to its mana value\. you may repeat this process any number of times/i.test(line)) { a.spellFx.push({ type: 'adNauseam' }); rec.status = 'ok'; continue; }          // Ad Nauseam
       if (/^whenever a player sacrifices a permanent, ~ deals 1 damage to any target/i.test(line)) { a.triggers.push({ kinds: ['anySac'], anyPlayer: true, fx: [{ type: 'damage', n: 1, any: true }], text: raw }); a.anyPlayerSac = true; rec.status = 'ok'; continue; }          // Mayhem Devil: every player's sacrifices (sacEvent fires anyPlayer triggers on every battlefield); the target is locked on the stack (T-132)
       if (/^whenever you sacrifice an artifact, put a \+1\/\+1 counter on ~ and add \{r\}/i.test(line)) { a.triggers.push({ kinds: ['artifactSac'], fx: [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'self', types: [] }, { type: 'mana', colors: new Set(['R']), n: 1 }], text: raw }); rec.status = 'ok'; continue; }          // Crime Novelist
@@ -8447,6 +8446,7 @@
   function exileGySweep(g) { if (g.exileGy && g.exileGy.seq === turnSeq(g)) for (const i of g.graveyard.slice()) if (!g.exileGy.keep.has(i)) { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); } }          // R5-01: Walk-In Closet: a card put into your graveyard this turn is exiled instead (the cards already there stay)
   function flushLeaves(g, ev) {
     exileGySweep(g); theoristFlush(g, ev); goraFlush(g, ev);
+    if (g.battlefield.length && tableHas(g, 'pre2hLaelia')) pre2hLaelia(g, ev);          // PRE-W2H Laelia
     if (voidOn(g)) voidSweep(g);          // Dauthi Voidwalker
     if (!g.dry && tableHas(g, 'valgavothExile') || !g.dry && otherPlayers(g).some(o => tableHas(o, 'valgavothExile'))) valgSweep(g, ev);          // R6-03: Valgavoth
     if (g._f3YardQ && !g.dry) f3YardDrain(g, ev || []);          // FAM-3 r3: Murktide Regent
@@ -11441,6 +11441,7 @@
     if (g.dry || g.inSba) return;
     if (g._ponyCopies) r1502Sweep(g);          // R15-02 Discord: a copy of a spell ceases to exist
     exileGySweep(g); theoristFlush(g, ev); goraFlush(g, ev);          // R5-01
+    if (g.battlefield.length && tableHas(g, 'pre2hLaelia')) pre2hLaelia(g, ev);          // PRE-W2H Laelia
     g.inSba = true;
     try {
       for (let pass = 0; pass < 10; pass++) {
@@ -21018,6 +21019,10 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["payDraw", fxc_payDraw],
     ["chainReaction", fxc_chainReaction],
     ["landsToHand", fxc_landsToHand],
+    ["pre2hLaelia", fxc_pre2hLaelia],
+    ["pre2hReshape", fxc_pre2hReshape],
+    ["pre2hPump", fxc_pre2hPump],
+    ["pre2hRecon", fxc_pre2hRecon],
     ["stealArtifacts", fxc_stealArtifacts],
     ["discover", fxc_discover],
     ["doubleCounters", fxc_doubleCounters],
@@ -24838,6 +24843,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'cmdrHome') v += otherPlayers(g).some(o => o.battlefield.some(q => q.card.commander && !q.phased)) ? 3 : 0;          // TEACH-396a Leadership Vacuum: only with an opponent's commander on the battlefield
       if (f.type === 'donate') v += donatePick(g) ? 3 : 0;          // TEACH-396a Donate: only with a permanent worth giving away
       if (f.type === 'karnPlus') v += 1.6;
+      if (f.type === 'pre2hReshape') v += g.life > 10 && g.library.some(c => c.card.a.isArtifact) ? 3 : 0;          // PRE-W2H Audacious Reshapers: worth copying (Battlemage's Bracers) while it has an artifact to find and the life to pay for it
       if (f.type === 'discardFor') v += (f.may && g.hand.length < f.n + 1 ? 0 : fxValue(g, f.then || []) - 0.75 * f.n);          // rules batch 39: discard N for the rest
       if (f.type === 'sacPower') v += 1.5 * g.battlefield.filter(q => isCreaturePerm(q)).reduce((m, q) => Math.max(m, Math.min(4, powerOf(g, q))), 0);
       if (f.type === 'kindredSummons') { const tr = g.deck.tribe || curTribe; v += tr ? 3 * g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, tr)).length : 0; }
@@ -31138,8 +31144,77 @@ g.actSeq = (g.actSeq || 0) + 1;
   // R16-08
   CAST_LOCK.push(f => f.type === 'gift' && !!f.lockCast);          // R16-08 Wear Down: the gift (and the opponent who gets it) is promised as the spell is cast, before the targets: the second target exists only if it was promised
   const lockableBase = f => CAST_LOCK.some(h => h(f)) || f.type === 'donate' || f.type === 'cmdrHome' || f.type === 'protSpell' || f.type === 'tapSeq' || f.type === 'striveCopy' || f.type === 'destroyStrive' || f.type === 'earthbend' || f.type === 'airbend' || (f.type === 'removal' ? !f.noTarget : f.type === 'bounce' || f.type === 'burnCreature' || f.type === 'divideDamage' || f.type === 'divideX' || (f.type === 'threaten' && !f.each) || (f.type === 'tapOpp' && f.what !== 'all' && !f.reflex) || (f.type === 'stealOne' && !!f.mvX) || (f.type === 'damage' && !!f.any && !f.multi) || f.type === 'divideAny' || f.type === 'tapAny') || f.type === 'phaseOutX' || f.type === 'kwTarget' || !!f.vines || r703PlayerFx(f) || (f.type === 'spree' && f.modes.some(m => m.fx.some(x => r703PlayerFx(x) || x.type === 'divideAny' || x.type === 'tapAny')));          // R9-01: a spree mode that names a player (Insatiable Avarice). f.vines: Vines of Vastwood, the creature is chosen as the spell is cast (CT29)
+  // ---- PRE-W2H (own block): Lorehold Legacies (Audacious Reshapers, Battlemage's Bracers, Laelia, Osgir, Pia Nalaar, Reconstruct History). pre2hLine returns true when the line is read.
+  // Reshapers / Osgir / Pia: costs a person pays as the ability is activated (CT48 route, autoGate 'never': the autopilot never uses them, a person has the menu entry).
+  // Reconstruct History: one 'target' sheet per card type (up to one each), chosen as it is cast (CAST_LOCK). Laelia: pre2hLaelia compares the zones (library + graveyard -> exile) at every flushLeaves.
+  TU_KIND['artifact creature'] = (g, o, q) => isCreaturePerm(q) && !!q.card.a.isArtifact;          // PRE-W2H Pia Nalaar: "target artifact creature"
+  const PRE2H_TYPES = [['artifact', /\bArtifact\b/], ['enchantment', /\bEnchantment\b/], ['instant', /\bInstant\b/], ['sorcery', /\bSorcery\b/], ['planeswalker', /\bPlaneswalker\b/]];
+  function pre2hLine(line, raw, rec, a) {
+    const ok = () => { rec.status = 'ok'; return true; };
+    line = line.replace(/ \([^)]*\)$/, '');
+    const ACT = (cost, tap, c, fx) => { a.activated.push({ cost: cost ? parseCost(cost) : { generic: 0, pips: [], x: 0 }, tap: !!tap, gate: 'ct48', autoGate: 'never', c48: c, fx, text: raw }); return ok(); };
+    const SAC = { type: 'sacCost', pool: 'artifact', n: 1 };
+    if (/^\{t\}, sacrifice an artifact: reveal cards from the top of your library until you reveal an artifact card\. put that card onto the battlefield and the rest on the bottom of your library in a random order\. (?:~|this creature) deals damage to you equal to the number of cards revealed this way\.?$/i.test(line)) return ACT('', true, { sacPool: 'artifact', sacCount: 1 }, [SAC, { type: 'pre2hReshape' }]);          // Audacious Reshapers
+    if (/^\{1\}, sacrifice an artifact: target creature you control gets \+2\/\+0 until end of turn\.?$/i.test(line)) return ACT('{1}', false, { sacPool: 'artifact', sacCount: 1, tgt: { side: 'own', what: 'creature' } }, [SAC, { type: 'pumpOne', self: false, p: 2, t: 0, keywords: [] }]);          // Osgir, the Reconstructor
+    if (/^\{1\}\{r\}: target artifact creature gets \+1\/\+0 until end of turn\.?$/i.test(line)) return ACT('{1}{R}', false, { tgt: { side: 'any', what: 'artifact creature' } }, [{ type: 'pre2hPump', what: 'artifact creature', p: 1 }]);          // Pia Nalaar
+    if (/^\{1\}, sacrifice an artifact: target creature can't block this turn\.?$/i.test(line)) return ACT('{1}', false, { sacPool: 'artifact', sacCount: 1, tgt: { side: 'any', what: 'creature' } }, [SAC, { type: 'cantBlockOne' }]);          // Pia Nalaar
+    if (/^return up to one target artifact card, up to one target enchantment card, up to one target instant card, up to one target sorcery card, and up to one target planeswalker card from your graveyard to your hand\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2hRecon' }); return ok(); }          // Reconstruct History
+    if (/^whenever ~ attacks, exile the top card of your library\. you may play that card this turn\.?$/i.test(line)) { a.pre2hLaelia = true; a.triggers.push({ kinds: ['attack'], fx: [{ type: 'pre2hLaelia', mode: 'snap' }, { type: 'impulseOwn', n: 1 }, { type: 'pre2hLaelia', mode: 'chk' }], text: raw }); return ok(); }          // Laelia, the Blade Reforged
+    if (/^whenever one or more cards are put into exile from your library and\/or your graveyard, put a \+1\/\+1 counter on (?:~|this creature)\.?$/i.test(line)) { a.pre2hLaelia = true; return ok(); }          // Laelia (read by pre2hLaelia)
+    return false;
+  }
+  function pre2hLaelia(g, ev, mode) {          // "one or more cards are put into exile from your library and/or your graveyard": a card that was in the library or graveyard at the last look and is in exile now (one counter per look that saw any)
+    if (g.dry) return;
+    const ls = g.battlefield.filter(q => q.card.a.pre2hLaelia && !q.phased);
+    if (!ls.length) { g._p2hL = null; return; }
+    const prev = g._p2hL; g._p2hL = { src: new Set(g.library.concat(g.graveyard)), ex: new Set(g.exile) };
+    if (mode === 'snap' || !prev) return;
+    let hit = 0; for (const i of g.exile) if (!prev.ex.has(i) && prev.src.has(i)) hit++;
+    for (const i of g.hand) if (i.permFrom === 'exile' && prev.src.has(i)) hit++;          // grantPlay keeps a card exiled "you may play it" in the hand list (permFrom 'exile')
+    if (!hit) return;
+    for (const q of ls) { addCounters(g, q, '+1/+1', 1, ev, q); ev.push({ type: 'note', text: `${q.card.name}: ${hit} card${hit === 1 ? '' : 's'} put into exile from your library or graveyard: +1/+1 counter`, source: q }); }
+  }
+  function fxc_pre2hLaelia(g, fx, f, n, source, ev, subject) { pre2hLaelia(g, ev, f.mode); }
+  function fxc_pre2hReshape(g, fx, f, n, source, ev, subject) {          // Audacious Reshapers: reveal until an artifact card, it enters, the rest go to the bottom in a random order, and the Reshapers deal damage to you equal to the cards revealed
+    if (!g.library.length) return;
+    const i = g.library.findIndex(c => c.card.a.isArtifact), k = i < 0 ? g.library.length : i + 1, hit = i < 0 ? null : g.library[i], rest = g.library.slice(0, i < 0 ? g.library.length : i);
+    g.library = g.library.slice(k).concat(shuffle(rest, g.rnd) || rest);
+    ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}revealed ${k} card${k === 1 ? '' : 's'}${hit ? ', ' + hit.card.name + ' enters the battlefield' : ' (no artifact card)'}; the rest go to the bottom of the library in a random order`, source });
+    if (hit) enterWithTriggers(g, hit, {}, ev);
+    if (!g.dry) { g.life -= k; ev.push({ type: 'note', text: `${source ? source.card.name : 'The Reshapers'} deals ${k} damage to you`, source }); checkDeath(g, ev); }
+  }
+  function fxc_pre2hPump(g, fx, f, n, source, ev, subject) {          // Pia Nalaar: "target artifact creature gets +1/+0 until end of turn" (any player's; the autopilot pumps its own best attacker)
+    if (g.dry) return;
+    const L = lockRec ? null : tgtLock(g, f), pool = tuPool(g, 'tap', 'any', f.what);
+    let pk;
+    if (L) { const x = L.ts && L.ts[0]; pk = x && holderOf(g, x.q) && !x.q.phased && lockLegal(g, x.q, f) ? { o: holderOf(g, x.q), q: x.q } : null; if (!pk) { if (x && g._tgtSkip) g._tgtSkip.delete(x.q); ev.push({ type: 'note', text: `${x ? x.q.card.name : 'The target'} is no longer a legal target`, source }); return; } }
+    else {
+      if (!pool.length) return;
+      pk = pool.filter(x => x.o === g).sort((x, y) => powerOf(g, y.q) - powerOf(g, x.q))[0] || pool[0];
+      if (g.ask) { const t = decide(g, { kind: 'target', what: 'pump', options: pool.map(x => x.q), def: pk.q, optional: false, source }); pk = pool.find(x => x.q === t) || pk; }
+    }
+    if (lockRec) { lockRec.map.set(f, { ts: [{ q: pk.q }] }); lockRec.taken.add(pk.q); return; }
+    if (tgtGo(g, source, pk.q, ev)) return;
+    pk.q.eotP = (pk.q.eotP || 0) + f.p; touch(pk.o); ev.push({ type: 'pump', perms: [pk.q], p: f.p, t: 0, source });
+  }
+  function fxc_pre2hRecon(g, fx, f, n, source, ev, subject) {          // Reconstruct History: up to one target card of each of five types from your graveyard, chosen as it is cast (a card that fits two types may be chosen for both; it returns once)
+    const L = lockRec ? null : tgtLock(g, f); let picks = [];
+    const fits = (i, k) => g.graveyard.includes(i) && PRE2H_TYPES[k][1].test(i.card.type_line || '');
+    if (L) { picks = (L.ts || []).filter(x => { const okp = fits(x.q, x.k); if (!okp) ev.push({ type: 'note', text: `${x.q.card.name} is no longer a legal target`, source }); return okp; }).map(x => ({ i: x.q, k: x.k })); }
+    else for (let k = 0; k < PRE2H_TYPES.length; k++) {
+      const pool = g.graveyard.filter(i => fits(i, k)); if (!pool.length) continue;
+      const def = pool.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0]; let pick = def;
+      if (g.ask && !g.dry) { const r = decide(g, { kind: 'target', what: 'pre2hRecon', title: `Reconstruct History: return which ${PRE2H_TYPES[k][0]} card?`, options: pool.slice(), def, optional: true, source }); if (r && pool.includes(r)) pick = r; else if (r === null) pick = null; }
+      if (pick) picks.push({ i: pick, k });
+    }
+    if (lockRec) { lockRec.map.set(f, picks.length ? { ts: picks.map(p => ({ q: p.i, k: p.k })) } : { none: true }); for (const p of picks) lockRec.taken.add(p.i); return; }
+    const back = [...new Set(picks.map(p => p.i))];
+    for (const i of back) { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.hand.push(i); }
+    ev.push({ type: 'note', text: back.length ? `${source ? source.card.name + ': ' : ''}returned ${back.map(i => i.card.name).join(', ')} to your hand` : `${source ? source.card.name + ': ' : ''}no card returned`, source });
+  }
   // ---- R16-05 (own block) ----
   CAST_LOCK.push(f => f.type === 'landsToHand');          // R16-05 Life from the Loam: the (up to three) land cards are targets, chosen as it is cast
+  CAST_LOCK.push(f => f.type === 'pre2hRecon' || f.type === 'pre2hPump');          // PRE-W2H Reconstruct History (five card-type targets), Pia Nalaar (the artifact creature): chosen as it is cast / the ability goes on the stack
   CAST_LOCK.push(f => f.type === 'r1502Flutter');          // R16-05 Fluttershy: the stare-down target is chosen as the ability goes on the stack
   // ---- R21-01 ----
   CAST_LOCK.push(f => f.type === 'r2101Copy');          // R21-01 Gwyndala: the Equipment is chosen as the ability goes on the stack
