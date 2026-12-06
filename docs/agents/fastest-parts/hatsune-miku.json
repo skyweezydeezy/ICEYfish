@@ -1,0 +1,24 @@
+{
+ "key": "hatsune-miku.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 7298,
+  "first": 1,
+  "turn": 5,
+  "round": 5,
+  "interaction": {
+   "blocks": 1,
+   "counters": 0,
+   "removal": 1,
+   "total": 2
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 128,
+   "oneIn": 156
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
