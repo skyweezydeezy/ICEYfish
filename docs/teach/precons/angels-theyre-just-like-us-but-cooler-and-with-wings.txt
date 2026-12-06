@@ -2,9 +2,9 @@
 // Bracket 2
 // Official precon: SLD (2023-08-14), list from MTGJSON AngelsTheyReJustLikeUsButCoolerAndWithWings_SLD
 // COMMANDER
-1 Gisela, the Broken Blade // Brisela, Voice of Nightmares
+1 Gisela, the Broken Blade
 // MAINBOARD
-1 Bruna, the Fading Light // Brisela, Voice of Nightmares
+1 Bruna, the Fading Light
 1 Ajani, Strength of the Pride
 1 Angel of Destiny
 1 Angel of Finality

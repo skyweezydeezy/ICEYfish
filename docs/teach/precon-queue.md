@@ -203,7 +203,7 @@ Probe: tools/engine/card-verdicts.js on 2026-12-05, after the precon cards were 
 6. **Primal Genesis** (C19): Ghired's Belligerence; Soul Foundry; Soul of Zendikar
 7. **Riders of Rohan** (LTC): Archivist of Gondor; Heirloom Blade; Lost to Legend
 8. **Tramplesaurus Rex** (FDC): Rhonas the Indomitable; Surrak, the Hunt Caller; Tangleweave Armor
-9. **Angels: They're Just Like Us but Cooler and with Wings** (SLD): Arden Angel; Breathkeeper Seraph; Bruna, the Fading Light // Brisela, Voice of Nightmares; Gisela, the Broken Blade // Brisela, Voice of Nightmares
+9. **Angels: They're Just Like Us but Cooler and with Wings** (SLD): Arden Angel; Breathkeeper Seraph; Bruna, the Fading Light; Gisela, the Broken Blade
 10. **Eldrazi Unbound** (CMM): Desecrate Reality; Investigator's Journal; Omarthis, Ghostfire Initiate; Soul of New Phyrexia
 11. **Exquisite Invention** (C18): Blinkmoth Urn; Hellkite Igniter; Prototype Portal; Retrofitter Foundry; Vedalken Humiliator
 12. **Hatsune Miku** (SLD): Congregate; Gruff Triplets; Invincible Hymn; Pest Infestation; Silverquill Lecturer

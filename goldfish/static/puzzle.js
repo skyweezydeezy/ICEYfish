@@ -17,7 +17,7 @@
   let DATA = null, root = null, P = null;
   const data = () => DATA || (DATA = fetch('puzzles.json').then(r => { if (!r.ok) throw new Error('puzzles.json: ' + r.status); return r.json(); }));
   const cache = new Map();
-  const tabEl = () => document.getElementById('tab-puzzle');
+  const tabEl = () => document.getElementById('mg-puzzle') || document.getElementById('tab-puzzle');          // the Puzzles view of the Mini games tab (games.js)
 
   // ---- loading a puzzle's cards ------------------------------------------------------------------------------------------------------
   async function cardsFor(pz) {
@@ -51,7 +51,7 @@
     const sec = t => { const mine = d.puzzles.filter(p => p.type === t), n = mine.filter(p => solvedOf(prog, p.id)).length;
       return `<details class="pz-type" data-type="${t}" open><summary><b>${TYPES[t].name}</b><span class="pz-n">${n}/${mine.length}</span></summary><p class="hint pz-typetext">${esc(TYPES[t].text)}</p>${LV.map(l => `<div class="pz-level" data-level="${l}"><div class="pz-lh">${LVN[l]}</div><div class="pz-rows">${mine.filter(p => p.level === l).map(row).join('')}</div></div>`).join('')}</details>`; };
     root.innerHTML = `<div class="pz-body">
-      <div class="pz-head"><h2>Puzzle</h2><button type="button" class="ghost pz-info" aria-expanded="false" title="What is this?"><svg class="fa" data-icon="circle-info" aria-hidden="true"><use href="#fa-circle-info"></use></svg></button></div>
+      <div class="pz-head"><h2>Puzzles</h2><button type="button" class="ghost pz-info" aria-expanded="false" title="What is this?"><svg class="fa" data-icon="circle-info" aria-hidden="true"><use href="#fa-circle-info"></use></svg></button></div>
       <p class="hint pz-intro" hidden>Each puzzle is a real position you play with the real cards. You never see the opponent's hand. Easy: the opponent only blocks. Medium: it holds one hidden piece of interaction. Hard: a full hidden hand that plays back. A wrong play plays out until it can no longer be won; then you get hints (never the answer) and the lesson. The opponent plays like the engine's autopilot: it blocks, it counters or answers the first thing it can, and it uses removal at the end of your turn.</p>
       <div class="pz-score" role="status"><span><b>${sc.done}</b> of ${sc.total} solved</span><span>Streak <b>${sc.streak}</b></span><details class="pz-more"><summary>More</summary><div class="pz-more-body"><span>Best streak <b>${sc.best}</b></span><span>No hint: <b>${sc.clean}</b></span><span>Hints used: <b>${sc.hints}</b></span></div></details></div>
       ${['fast', 'endgame'].map(sec).join('')}

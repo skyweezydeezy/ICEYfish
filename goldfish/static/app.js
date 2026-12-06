@@ -3342,23 +3342,39 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
   }
   function fillLabChoices() {
     renderFaces();
-    const sel = $('#plDecision'), cur = sel.value;
     labApplies = S.deck ? G.labChoices(S.deck) : G.LAB_CHOICES.map(c => Object.assign({}, c, { applies: !!c.always, because: [], missing: [] }));
-    const ok = labApplies.filter(c => c.applies), off = labApplies.filter(c => !c.applies);
-    sel.innerHTML = (ok.length > 1 ? `<option value="__all">Every choice (${ok.length}), one after another</option>` : '') + ok.map(c => `<option value="${c.id}">${esc(c.label)}${c.mirrorOnly ? ' (mirror match)' : ''}</option>`).join('');
-    if (cur === '__all' || ok.some(c => c.id === cur)) sel.value = cur;
+    const off = labApplies.filter(c => !c.applies);
     fillTune();
     $('#plSkipped').innerHTML = off.length && S.deck ? `<details><summary>${off.length} other choice${off.length === 1 ? '' : 's'} hidden: no card in this deck uses ${off.length === 1 ? 'it' : 'them'}</summary><ul>${off.map(c => `<li>${esc(c.label)}: needs ${esc(c.missing.join(' and '))}</li>`).join('')}</ul></details>` : '';
-    showLabWhy();
+    showLabCount();
   }
-  function showLabWhy() {
-    if ($('#plDecision').value === '__all') { $('#plWhy').textContent = 'Runs every choice this deck can use under the test picked, then shows all the results together; you choose which changes to keep.'; return; }
-    const c = labApplies.find(x => x.id === $('#plDecision').value);
-    if (!c) { $('#plWhy').textContent = ''; return; }
-    const list = (names, max) => names.slice(0, max).map(esc).join(', ') + (names.length > max ? ` and ${names.length - max} more` : '');
-    $('#plWhy').innerHTML = c.always ? 'Applies to every deck.' : 'Applies because this deck has ' + c.because.map(b => `${esc(b.what)} (${list(b.cards, 4)})`).join(', ') + '.';
+  // The lab (the owner, 2026-12-05): one Run tests every choice that applies to this deck, each option in a MIRROR: the deck with the option plays an
+  // unchanged copy of itself (the choices it has saved now), both seats taking turns on the play, the same shuffles for every option. So there is no
+  // picker for a choice, a test or an opponent. The unchanged copy's own games are played once and shared by every choice.
+  const labGames = () => Math.max(50, Math.min(20000, +$('#plN').value || 1850));
+  function labPlan() {
+    const saved = currentPolicy(), choices = [], skipped = [];
+    for (const c of labApplies.filter(x => x.applies)) {
+      const dec = DECISIONS[c.id]; if (!dec) continue;
+      if (dec.dynamic) dec.options = tribeOptions();
+      const cur = saved[dec.key] != null ? saved[dec.key] : dec.options[0].value;
+      const here = dec.options.find(o => o.value === cur) || { name: 'Your saved choice', value: cur };
+      const others = dec.options.filter(o => o.value !== here.value);
+      if (!others.length) { skipped.push(`${dec.label}: this deck has no other creature type worth testing`); continue; }
+      choices.push({ dec, here, others });
+    }
+    return { choices, skipped, options: choices.reduce((t, c) => t + c.others.length, 0) };
   }
-  $('#plDecision').addEventListener('change', showLabWhy);
+  function showLabCount() {
+    const el = $('#plCount'); if (!el) return;
+    if (!S.deck) { el.textContent = ''; return; }
+    const plan = labPlan(), n = labGames() + (labGames() % 2), games = (plan.options + 1) * n;
+    el.innerHTML = `<span id="plTotal"><b>${plan.choices.length}</b> choice${plan.choices.length === 1 ? '' : 's'}, <b>${plan.options}</b> option${plan.options === 1 ? '' : 's'}, <b>${games.toLocaleString()}</b> games in all</span> `
+      + `<button type="button" class="info-tog" id="plCountTog" title="What is this?" aria-label="What is this?" aria-expanded="false">i</button>`
+      + `<span class="folded" id="plCountWhy"> ${plan.options.toLocaleString()} options × ${n.toLocaleString()} games, plus ${n.toLocaleString()} games of your deck against its unchanged copy, played once and shared by every choice (the baseline, about 50% by construction). Each game is a match against a copy of your own deck playing its current choices; the seats take turns on the play and every option gets the same shuffles. An option is offered only when its win rate beats the unchanged copy by more than chance explains (z above 1.64).</span>`;
+    $('#plCountTog').addEventListener('click', e => { const w = $('#plCountWhy'), open = w.classList.toggle('folded') === false; e.currentTarget.setAttribute('aria-expanded', String(open)); e.currentTarget.classList.toggle('on', open); });
+  }
+  $('#plN').addEventListener('input', showLabCount);
   fillLabChoices();
   const deckSig = () => S.cards.map(c => c.name + ':' + (c.commander ? 'c' : '')).sort().join('|');
   const sigHash = str => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) >>> 0; return x.toString(36); };
@@ -3382,161 +3398,119 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     box.innerHTML = `Saved for this deck: <b>${esc(names.join('; '))}</b> (used by the autopilot, the simulation and mirror matches). <button class="ghost" id="plReset">Reset</button>`;
     $('#plReset').addEventListener('click', () => { keys.forEach(k => savePolicy(k, null)); renderFaces(); toast('Back to the default choices'); });
   }
-  // The lab runs one job per choice and test: the choice's options play the same n games, and the one that does best is shown. "Every choice"
-  // (the owner, 2026-12-05: "runs automatically through every test that's applicable and then shows all the results when it's done") queues
-  // every choice this deck can use under the test picked (or under both tests), shows one progress bar and the lab scene for the whole run, and
-  // ends with one table where you tick the changes to keep ("the user should be able to decide whether or not they want to implement any").
+  // The run plays every option of every choice together, in stages of games so Stop keeps what is finished: each stage is a block of games
+  // (the same seeds a single run would use) played by all the workers at once; the stages are pooled exactly (means and sums of squares).
   let plWorker = null, plState = null, plStop = null;
-  const LAB_MODE = { goldfish: 'Goldfish', field: 'Other decks', mirror: 'Mirror match' };
-  // Play one choice's options in a worker. onProg gets 0..1; the promise gives the comparison (comparePolicies) or fails.
-  function labPlay(dec, mode, n, ctx, onProg, scene) {
+  // One stage: games [from, from + count) of the run, every candidate in a mirror against the unchanged copy. onProg gets 0..1.
+  function labStage(ctx, candidates, from, count, onProg) {
     return new Promise((resolve, reject) => {
-      const o = Object.assign({}, ctx.base, { turns: mode === 'goldfish' ? ctx.turnsG : ctx.turnsV });
-      o.policy = Object.assign({}, o.policy, { [dec.key]: undefined });
-      o.policy = JSON.parse(JSON.stringify(o.policy));
-      const candidates = dec.options.map(op => ({ name: op.name, policy: { [dec.key]: op.value } }));
+      const o = Object.assign({}, ctx.base, { turns: ctx.turns });
       if (plWorker) plWorker.terminate();
       const w = plWorker = ParWorker();
-      if (window.Battle && !scene) Battle.watch(w, '#plProgress', mode === 'goldfish' ? 'dummy' : 'rival');
       plStop = () => { w.terminate(); reject(new Error('stopped')); };
       w.onmessage = e => {
         if (e.data.progress != null) onProg(e.data.progress);
         if (e.data.result) { plStop = null; resolve(e.data.result); }
       };
       w.onerror = err => { plStop = null; reject(new Error(err.message || 'the workers stopped')); };
-      const opp = mode === 'mirror' ? ctx.opp : null, field = mode === 'field' ? ctx.field : null;
-      if (opp) o.policyB = opp.policy || {};
-      const cardsB = field ? field.map(x => ({ cards: x.cards, tokens: x.tokens, policy: x.policy })) : opp ? opp.cards : null;
-      w.postMessage({ learn: { cards: ctx.cards, tokens: ctx.tokens, candidates, mode, cardsB, tokensB: opp ? opp.tokens : null }, opts: o, n, seed: rseed() });
+      w.postMessage({ learn: { cards: ctx.cards, tokens: ctx.tokens, candidates, mode: 'mirror', cardsB: null, tokensB: null }, opts: o, n: count, seed: (ctx.seed + from * 7919) >>> 0 });
+    });
+  }
+  // The same numbers as one run over all the games: pool each candidate's mean and sum of squares (and its paired difference from the unchanged copy).
+  function labPool(stages) {
+    const N = stages.reduce((t, x) => t + x.n, 0), pool = (get) => {
+      let m = 0; for (const x of stages) m += x.n * get(x).mean; m /= N;
+      let q = 0; for (const x of stages) { const g = get(x); q += g.se * g.se * x.n * Math.max(1, x.n - 1) + x.n * (g.mean - m) * (g.mean - m); }
+      return { mean: m, se: Math.sqrt(q / Math.max(1, N - 1) / N) };
+    };
+    return stages[0].rows.map((r0, c) => {
+      const sc = pool(x => ({ mean: x.rows[c].mean, se: x.rows[c].se })), df = c === 0 ? { mean: 0, se: 0 } : pool(x => ({ mean: x.rows[c].diff, se: x.rows[c].diffSe }));
+      return { name: r0.name, policy: r0.policy, mean: sc.mean, se: sc.se, diff: df.mean, diffSe: df.se, z: c === 0 || df.se === 0 ? 0 : df.mean / df.se, wins: stages.reduce((t, x) => t + x.rows[c].wins, 0) };
     });
   }
   async function runLab() {
     if (!need()) return;
     const btn = $('#plRun'), info = $('#plInfo'), stopBtn = $('#plStop');
-    const all = $('#plDecision').value === '__all', modeSel = $('#plMode').value;
-    const decs = all ? labApplies.filter(c => c.applies).map(c => DECISIONS[c.id]).filter(Boolean) : [DECISIONS[$('#plDecision').value]].filter(Boolean);
-    if (!decs.length) { info.textContent = 'Load a deck first.'; return; }
-    const modes = modeSel === 'every' ? ['goldfish', 'field'] : [modeSel];
-    const n = Math.max(50, Math.min(20000, +$('#plN').value || 1850));
-    const jobs = [], skipped = [];
-    for (const mode of modes) for (const dec of decs) {
-      let m = mode;
-      if (dec.mirrorOnly && m === 'goldfish') {                                                   // a choice that needs an opponent is tested against other decks
-        if (all || modes.length > 1) { if (!modes.includes('field')) skipped.push(`${dec.label}: needs an opponent (pick "Against other decks" or "Every test")`); continue; }
-        m = 'field';
-      }
-      if (dec.dynamic) dec.options = tribeOptions();
-      if (dec.options.length < 2) { if (decs.length === 1) { info.textContent = 'This deck has no other creature type worth testing.'; return; } skipped.push(`${dec.label}: this deck has no other creature type worth testing`); continue; }
-      jobs.push({ dec, mode: m });
-    }
-    if (!jobs.length) { info.textContent = skipped.length ? 'Nothing to run: ' + skipped.join('; ') : 'Nothing to run.'; return; }
+    const plan = labPlan();
+    if (!plan.choices.length) { info.textContent = plan.skipped.length ? 'Nothing to run: ' + plan.skipped.join('; ') : 'Load a deck first.'; return; }
+    let n = labGames(); n += n % 2;                                                                // an even count: every seat plays first as often as the other, so the unchanged copy is 50%
+    const candidates = [{ name: 'Unchanged copy', policy: {} }], owner = [null];
+    plan.choices.forEach(ch => ch.others.forEach(op => { candidates.push({ name: op.name, policy: { [ch.dec.key]: op.value } }); owner.push(ch); }));
+    const games = candidates.length * n;
     btn.disabled = true;
-    const ctx = { cards: S.cards, tokens: S.tokens, base: opts(), sig: sigHash(deckSig()), turnsG: +$('#optTurns').value || 10, turnsV: Math.max(5, Math.min(40, +$('#mmT').value || 20)) };          // the whole run plays the deck and settings it started with
-    const fail = text => { info.textContent = text; btn.disabled = false; stopBtn.hidden = true; };
-    if (jobs.some(j => j.mode === 'mirror')) { try { ctx.opp = await mirrorOpponent(); } catch (err) { return fail('Could not load the opponent deck: ' + (err.message || err)); } }
-    if (jobs.some(j => j.mode === 'field')) {
-      const picks = labOpponents();
-      if (!picks.length) return fail($('#plOpp').value === 'selected' ? 'Select at least one deck to play against.' : 'No other deck of this format to play against.');
-      try { ctx.field = []; for (const v of picks) { const x = await loadOpponent(v, info); if (x.cards.length) ctx.field.push(x); } }
-      catch (err) { return fail('Could not load an opponent deck: ' + (err.message || err)); }
-    }
-    const vs = ctx.field ? ` against ${ctx.field.map(x => x.name).join(', ')}` : '';
+    const ctx = { cards: S.cards, tokens: S.tokens, base: opts(), seed: rseed(), sig: sigHash(deckSig()), turns: Math.max(5, Math.min(40, +$('#mmT').value || 20)) };          // the whole run plays the deck and settings it started with
     const bar = $('#plProgress div'); bar.style.width = '0';
     const t0 = performance.now(), secs = () => ((performance.now() - t0) / 1000).toFixed(1) + 's';
-    if (jobs.length === 1) {                                                                      // one choice, one test: its own table, as before
-      const { dec, mode } = jobs[0];
-      info.textContent = `Playing ${n.toLocaleString()} games with each of the ${dec.options.length} options${mode === 'field' ? vs : ''}…`;
-      try {
-        const res = await labPlay(dec, mode, n, ctx, p => { bar.style.width = (p * 100).toFixed(1) + '%'; });
-        bar.style.width = '100%';
-        plState = { res, dec, mode, n, sig: ctx.sig };
-        info.textContent = `${n.toLocaleString()} games per option in ${secs()}${mode === 'field' ? vs : ''}`;
-        $('#plOut').innerHTML = ''; renderLab();
-      } catch (err) { info.textContent = 'Policy lab error: ' + err.message; }
-      btn.disabled = false;
-      return;
-    }
-    // every choice: one job after another, one bar and one lab scene for the whole run, Stop keeps what is finished
-    const games = jobs.reduce((t, j) => t + j.dec.options.length * n, 0);
     const scene = window.Battle ? Battle.lab('#plProgress') : { progress() {}, stop() {} };
-    const runs = []; let stopped = false, error = null;
+    const stages = [], S_N = Math.max(1, Math.min(5, Math.floor(n / (window.__labStage || 370)))), size = Math.ceil(n / S_N / 2) * 2;
+    let stopped = false, error = null, played = 0;
     stopBtn.hidden = false;
     stopBtn.onclick = () => { stopped = true; if (plStop) plStop(); };
     $('#plOut').innerHTML = '';
-    for (let k = 0; k < jobs.length && !stopped; k++) {
-      const { dec, mode } = jobs[k];
-      info.textContent = `Test ${k + 1} of ${jobs.length} · ${LAB_MODE[mode]} · ${dec.label} (${games.toLocaleString()} games in all)…`;
-      const prog = p => { const f = (k + p) / jobs.length; bar.style.width = (f * 100).toFixed(1) + '%'; scene.progress(f); };
+    for (let from = 0; from < n && !stopped; from += size) {
+      const count = Math.min(size, n - from);
+      info.textContent = `Playing ${candidates.length - 1} option${candidates.length === 2 ? '' : 's'} of ${plan.choices.length} choice${plan.choices.length === 1 ? '' : 's'} in a mirror: ${games.toLocaleString()} games in all (${Math.round(played / n * 100)}% done)…`;
+      const prog = p => { const f = (played + p * count) / n; bar.style.width = (f * 100).toFixed(1) + '%'; scene.progress(f); };
       prog(0);
-      try { runs.push({ dec, mode, n, res: await labPlay(dec, mode, n, ctx, prog, scene) }); }
-      catch (err) { if (!stopped) { error = err.message; runs.push({ dec, mode, n, error: err.message }); } }
+      try { const r = await labStage(ctx, candidates, from, count, prog); stages.push({ n: count, rows: r.rows, errors: r.errors }); played += count; }
+      catch (err) { if (!stopped) { error = err.message; break; } }
     }
     scene.progress(1); scene.stop();
     stopBtn.hidden = true; btn.disabled = false;
-    if (!stopped) bar.style.width = '100%';
-    const done = runs.filter(r => r.res).length;
-    info.textContent = `${stopped ? `Stopped: ${done} of ${jobs.length} tests finished` : `${jobs.length} tests finished`}, ${n.toLocaleString()} games per option, in ${secs()}${vs}${error ? ' (some hit an error)' : ''}`;
-    plState = { runs, n, skipped, all: true, sig: ctx.sig, ticks: null };
+    if (!stopped && !error) bar.style.width = '100%';
+    if (!stages.length) { info.textContent = stopped ? 'Stopped before any games finished: nothing to show.' : 'Policy lab error: ' + (error || 'no result'); return; }
+    const rows = labPool(stages), errors = stages.reduce((t, x) => t + (x.errors || 0), 0);
+    const runs = plan.choices.map(ch => {
+      const idx = [0].concat(owner.map((o, i) => o === ch ? i : -1).filter(i => i > 0));
+      const rs = idx.map(i => rows[i]); rs[0] = Object.assign({}, rs[0], { name: ch.here.name });
+      let best = 0; rs.forEach((r, i) => { if (i > 0 && r.z > 1.64 && r.diff > 0 && (best === 0 || r.mean > rs[best].mean)) best = i; });
+      return { dec: ch.dec, here: ch.here, ops: [ch.here].concat(ch.others), n: played, res: { rows: rs, best, n: played, turns: ctx.turns, errors } };
+    });
+    const done = stopped ? `Stopped: ${played.toLocaleString()} of ${n.toLocaleString()} games per option finished` : `${plan.choices.length} choices, ${(candidates.length - 1)} options, ${games.toLocaleString()} games in all`;
+    info.textContent = `${done}, in ${secs()}${error ? ` (a later part hit an error: ${error})` : ''}`;
+    plState = { runs, n: played, skipped: plan.skipped, sig: ctx.sig, ticks: null, stopped };
     renderLabAll();
   }
-  // One comparison's table. key names its "Use this" buttons, so several tables can sit on the page at once.
+  // One choice's table: the unchanged copy (current choice) first, then each option's win rate against it. key names its "Use this" buttons.
   function labTable(st, key) {
-    const { res, mode, n } = st;
-    const unit = mode === 'goldfish' ? 'win-earliness score' : 'win rate';
+    const { res, n } = st;
     const rows = res.rows.map((r, i) => {
       const verdict = i === 0 ? 'baseline' : r.z > 1.64 ? '<svg class="fa" data-icon="check" aria-hidden="true"><use href="#fa-check"></use></svg> better' : r.z < -1.64 ? '<svg class="fa" data-icon="xmark" aria-hidden="true"><use href="#fa-xmark"></use></svg> worse' : '≈ no clear difference';
-      const extra = mode !== 'goldfish' ? `${(r.mean * 100).toFixed(1)}% wins` : (r.kills ? `${(r.kills / n * 100).toFixed(0)}% win by turn ${res.turns}, on average turn ${r.avgKillTurn.toFixed(1)}` : 'never won');
-      return `<tr class="${res.best === i ? 'best' : ''}"><td><b>${esc(r.name)}</b></td><td>${r.mean.toFixed(3)} ± ${r.se.toFixed(3)}</td><td>${extra}</td><td>${i === 0 ? '—' : (r.diff >= 0 ? '+' : '') + r.diff.toFixed(3) + ' (z ' + r.z.toFixed(1) + ')'}</td><td>${verdict}</td><td><button class="ghost" data-use="${i}" data-run="${key}">Use this</button></td></tr>`;
+      return `<tr class="${res.best === i ? 'best' : ''}"><td><b>${esc(r.name)}</b>${i === 0 ? ' <span class="hint">(current: the unchanged copy plays this)</span>' : ''}</td><td>${(r.mean * 100).toFixed(1)}% ± ${(r.se * 100).toFixed(1)}</td><td>${i === 0 ? '—' : (r.diff >= 0 ? '+' : '') + (r.diff * 100).toFixed(1) + ' points (z ' + r.z.toFixed(1) + ')'}</td><td>${verdict}</td><td><button class="ghost" data-use="${i}" data-run="${key}">Use this</button></td></tr>`;
     }).join('');
     const best = res.rows[res.best];
-    const msg = res.best === 0 ? `No option clearly beat “${esc(res.rows[0].name)}”. That is a real answer: for this deck the choice is too small to measure with ${n.toLocaleString()} games. More games can reveal a small difference.` : `<b>${esc(best.name)}</b> did better than the baseline by more than chance explains.`;
-    return `<p class="hint">${msg} Scores are ${unit} (higher is better) ± one standard error; the same shuffles are used for every option.</p><table class="labtable"><thead><tr><th>Option</th><th>Score</th><th>Result</th><th>Versus baseline</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>${res.errors ? `<p class="hint">${res.errors} games hit an error.</p>` : ''}`;
+    const msg = res.best === 0 ? `No option clearly beat “${esc(res.rows[0].name)}”. That is a real answer: for this deck the choice is too small to measure with ${n.toLocaleString()} games.` : `<b>${esc(best.name)}</b> beat its own default by more than chance explains.`;
+    return `<p class="hint">${msg} Win rates are against an unchanged copy of this deck (a draw counts half), ± one standard error; the same shuffles are used for every option.</p><table class="labtable"><thead><tr><th>Option</th><th>Win rate</th><th>Versus the unchanged copy</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>${res.errors ? `<p class="hint">${res.errors} games hit an error.</p>` : ''}`;
   }
   function useOption(st, i) {
     if (st.sig && st.sig !== sigHash(deckSig())) { toast('These results are for a different deck: run the lab again'); return false; }
-    const { res, dec, mode, n } = st, r = res.rows[i], op = dec.options[i];
-    savePolicy(dec.key, i === 0 ? null : op.value, `${mode} ${n} games, score ${r.mean.toFixed(3)}`);
-    if (dec.key === 'tribe') { S.deck = G.buildDeck(S.cards, S.tokens, i === 0 ? null : op.value); S.byUid = S.deck.unique; buildTags(); renderTags(); }          // the next game on the table and in the hands uses the new type
+    const { res, dec } = st, r = res.rows[i], op = st.ops[i];
+    savePolicy(dec.key, op.value === dec.options[0].value ? null : op.value, `mirror ${st.n} games, win rate ${(r.mean * 100).toFixed(1)}%`);
+    if (dec.key === 'tribe') { const v = op.value === dec.options[0].value ? null : op.value; S.deck = G.buildDeck(S.cards, S.tokens, v); S.byUid = S.deck.unique; buildTags(); renderTags(); }          // the next game on the table and in the hands uses the new type
     return true;
   }
-  function renderLab() {
-    $('#plOut').innerHTML = labTable(plState, 0);
-    $$('#plOut [data-use]').forEach(b => b.addEventListener('click', () => {
-      const i = +b.dataset.use; if (!useOption(Object.assign({ sig: plState.sig }, plState), i)) return;
-      toast(i === 0 ? 'Default choice restored' : `Saved: ${plState.dec.options[i].name}`);
-    }));
-  }
-  // Every choice's result in one table. A row whose best option beat the baseline gets a box; nothing is saved until "Apply the ticked
-  // changes". Two tests that picked different options for the same choice are both left unticked, and ticking one unticks the other.
+  // Every choice's result in one table. A row whose best option beat its own default gets a box; nothing is saved until "Apply the ticked changes".
   function renderLabAll() {
     const { runs, n, skipped } = plState, out = $('#plOut'), stale = plState.sig !== sigHash(deckSig());
-    const winner = r => r.res && r.res.best > 0 ? r.dec.options[r.res.best] : null;
-    const conflict = r => { const w = winner(r); return !!w && runs.some(x => x !== r && x.dec.key === r.dec.key && winner(x) && winner(x).value !== w.value); };
+    const winner = r => r.res && r.res.best > 0 ? r.ops[r.res.best] : null;
     const wins = runs.filter(winner).length;
-    if (!plState.ticks) plState.ticks = runs.map(r => !!winner(r) && currentPolicy()[r.dec.key] !== winner(r).value && !conflict(r));          // the first view's ticks; after that the boxes keep what you set
+    if (!plState.ticks) plState.ticks = runs.map(r => !!winner(r) && currentPolicy()[r.dec.key] !== winner(r).value);          // the first view's ticks; after that the boxes keep what you set
     const rows = runs.map((r, i) => {
       const w = winner(r), cur = currentPolicy()[r.dec.key];
       let result, box = '';
-      if (r.error) result = `<span class="hint">error: ${esc(r.error)}</span>`;
-      else if (w) {
-        const z = r.res.rows[r.res.best].z, same = cur === w.value;
-        result = `<b>${esc(w.name)}</b> did better (z ${z.toFixed(1)})${same ? ' · already saved' : ''}${conflict(r) ? ' · the other test picked another option' : ''}`;
+      if (w) {
+        const x = r.res.rows[r.res.best], same = cur === w.value;
+        result = `<b>${esc(w.name)}</b> did better than its default: wins ${(x.mean * 100).toFixed(1)}% against an unchanged copy (z ${x.z.toFixed(1)})${same ? ' · already saved' : ''}`;
         box = `<input type="checkbox" data-apply="${i}" aria-label="Apply: ${esc(r.dec.label)} = ${esc(w.name)}"${plState.ticks[i] ? ' checked' : ''}${stale ? ' disabled' : ''}>`;
       } else result = `≈ no clear difference: keep “${esc(r.res.rows[0].name)}”`;
-      const detail = r.res ? `<button class="ghost" data-detail="${i}">Details</button>` : '';
-      return `<tr class="${w ? 'best' : ''}"><td>${box}</td><td>${esc(r.dec.label)}</td><td>${LAB_MODE[r.mode]}</td><td>${result}</td><td>${detail}</td></tr><tr class="lab-detail" data-for="${i}" hidden><td colspan="5"></td></tr>`;
+      return `<tr class="${w ? 'best' : ''}"><td>${box}</td><td>${esc(r.dec.label)}</td><td>${result}</td><td><button class="ghost" data-detail="${i}">Details</button></td></tr><tr class="lab-detail" data-for="${i}" hidden><td colspan="4"></td></tr>`;
     }).join('');
-    const head = wins ? `${wins} of ${runs.length} tests found an option that did better than the baseline by more than chance explains. The ticked ones are applied when you press Apply; untick any you do not want. Nothing changes until then.`
-      : `No test found an option that clearly beat the baseline with ${n.toLocaleString()} games per option: the default choices hold for this deck. More games can reveal a small difference.`;
-    out.innerHTML = (stale ? `<p class="hint"><b>The deck changed since this run:</b> these results are for the deck it started with, so nothing here can be applied. Run the lab again for this deck.</p>` : '') + `<p class="hint">${head}</p><table class="labtable lab-all"><thead><tr><th></th><th>Choice</th><th>Test</th><th>Result</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+    const head = wins ? `${wins} of ${runs.length} choices have an option that beat its own default by more than chance explains. The ticked ones are applied when you press Apply; untick any you do not want. Nothing changes until then.`
+      : `No option clearly beat its own default with ${n.toLocaleString()} games per option: the default choices hold for this deck. More games can reveal a small difference.`;
+    out.innerHTML = (stale ? `<p class="hint"><b>The deck changed since this run:</b> these results are for the deck it started with, so nothing here can be applied. Run the lab again for this deck.</p>` : '') + `<p class="hint">${head}</p><table class="labtable lab-all"><thead><tr><th></th><th>Choice</th><th>Result</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
       + (wins && !stale ? `<div class="row wrap"><button class="primary" id="plApply">Apply the ticked changes</button><button class="ghost" id="plNone">Untick all</button></div>` : '')
-      + (skipped.length ? `<details class="hint"><summary>${skipped.length} not run</summary><ul>${skipped.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>` : '');
-    out.querySelectorAll('[data-apply]').forEach(cb => cb.addEventListener('change', () => {
-      plState.ticks[+cb.dataset.apply] = cb.checked;
-      if (!cb.checked) return;
-      const r = runs[+cb.dataset.apply];
-      out.querySelectorAll('[data-apply]').forEach(o => { if (o !== cb && runs[+o.dataset.apply].dec.key === r.dec.key) { o.checked = false; plState.ticks[+o.dataset.apply] = false; } });
-    }));
+      + (skipped.length ? `<details class="hint"><summary>${skipped.length} not run</summary><ul>${skipped.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '');
+    out.querySelectorAll('[data-apply]').forEach(cb => cb.addEventListener('change', () => { plState.ticks[+cb.dataset.apply] = cb.checked; }));
     out.querySelectorAll('[data-detail]').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.detail, row = out.querySelector(`.lab-detail[data-for="${i}"]`);
       row.hidden = !row.hidden;
@@ -3544,9 +3518,9 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
         row.firstElementChild.innerHTML = labTable(runs[i], i);
         row.querySelectorAll('[data-use]').forEach(u => u.addEventListener('click', () => {
           const j = +u.dataset.use; if (!useOption(Object.assign({ sig: plState.sig }, runs[i]), j)) return;
-          runs.forEach((x, k) => { if (x.dec.key === runs[i].dec.key) plState.ticks[k] = false; });          // that choice is settled now; the other boxes stay as you set them
+          plState.ticks[i] = false;          // that choice is settled now; the other boxes stay as you set them
           renderLabAll();
-          toast(j === 0 ? 'Default choice restored' : `Saved: ${runs[i].dec.options[j].name}`);
+          toast(j === 0 ? 'Current choice kept' : `Saved: ${runs[i].ops[j].name}`);
         }));
       }
     }));
@@ -3574,12 +3548,11 @@ self.versionLabel = n => 'v' + n + self.ISF_CHANNEL;
     $('#plOppList').innerHTML = builtinOptions() + (saved.length ? `<optgroup label="Saved in this browser">${saved.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>` : '');
   }
   function showLabOpponents() {
-    const field = /^(field|every)$/.test($('#plMode').value), sel = $('#plOpp').value === 'selected';
+    const sel = $('#plOpp').value === 'selected';
     const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };                              // labels are styled with display, so the hidden attribute alone is not enough
     show('#plOppWrap', true); show('#plOppNWrap', !sel); show('#plOppListWrap', sel);
     if (sel && !$('#plOppList').options.length) fillLabOpponents();
   }
-  $('#plMode').addEventListener('change', showLabOpponents);
 
   // ---------- Policy lab: tune toward a goal (tune.js): kill the goldfish earlier, or hit land drops more often ----------
   const TN_N = 400;                                                                                  // games per change; the Tune button's data-n overrides it (tests)
