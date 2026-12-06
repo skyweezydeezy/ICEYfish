@@ -2,6 +2,11 @@
 
 > State lives in `PROJECT_STATE.md` (newest on `claude/main-coordination`). This note is the working knowledge plus the hand-over.
 
+## PAUSED, 2026-12-06 00:03 UTC (MAIN 12)
+- Owner pause (relayed 21:04Z, "pause everything after merge is complete"): live Version 401; every scheduled task disabled by the "Merge green PRs hourly" chat. Nothing starts, merges or re-enables until the owner resumes in their own words.
+- Paused sessions: INT-R22 (round 22, mid-round), DECK-IMPORT-6 (27 decks). Ready, not merged: claude/test-slim @ c01edad6, claude/priv-ci @ b643404c (merge after round 22). Full list in PROJECT_STATE "PAUSED".
+- On resume: message INT-R22 and DECK-IMPORT-6 to continue; re-enable the hourly :40 ship, the daily price refresh and the watchers' tasks only if the owner says so; merge test-slim; round 22 -> priv-ci -> deck import, one at a time (a merge only after the previous deploy is live).
+
 ## Working notes, MAIN 12 (2026-12-05 17:35 UTC)
 - **Merge recipe since v384 (owner, "Cut the extra layer", PR #448):** a round's compile session adds What's new and opens the round PR from its own branch; MAIN reviews it and merges it AS IS (no re-merge into claude/blissful-clarke-dyp415, no extra commits) when "engine" is green on its head, then waits for the "Deploy to GitHub Pages" run titled "#N" and reads "Version N". If live moved after its last green run, the compile session merges live and re-waits. Overlapping PRs go into one :40 bundle from live. Teach / small PRs: MAIN still bundles them (claude/teach-ship-HH) with a What's new line.
 - **Notes-only pushes** (PROJECT_STATE.md, MAIN_HANDOFF.md, docs/agents/**) skip the shards; "engine" passes at once. A branch only skips once its own .github/workflows/tests.yml is the v384 one (claude/main-coordination got it at e6affe09).
