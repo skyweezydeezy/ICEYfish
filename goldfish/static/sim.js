@@ -2513,6 +2513,7 @@
       if (r2101Line(line, raw, rec, a)) continue;          // R21-01: Star Trek tokens + mana leftovers (own block)
       if (r2202Line(line, raw, rec, a)) continue;          // R22-02: Star Trek R21-01 leftovers (own block)
       if (r2002Line(line, raw, rec, a, gid)) continue;          // R20-02: Star Trek R19-01 stretch (own block)
+      if (pre2aLine(line, raw, rec, a)) continue;          // PRE-W2A: precon wave 2 (own block)
       if (pre1aLine(line, raw, rec, a)) continue;          // PRE-W1A: ten precon cards (own block)
       if (pre2gLine(line, raw, rec, a)) continue;          // PRE-W2G: precons wave 2 (own block)
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
@@ -7860,6 +7861,70 @@
     for (const q of pick) { q.attachedTo = source.iid; ev.push({ type: 'equip', perm: q, target: source }); }
     if (pick.length) touch(g);
   }
+  // ---- PRE-W2A (own block): precon wave 2, exquisite-invention and wretched-ranks (8 cards). pre2aLine returns true when the line is read.
+  // Bad Moon (an r410 'all' static: every seat's black creatures), Blinkmoth Urn (a.pre2aUrn: pre2aUrn() at the start of each player's first main phase), Hellkite Igniter (an activated pumpOne, X = artifacts you control; ab.needAtk keeps the autopilot's use to the declare-attackers step of the turn it attacked),
+  // Infernal Idol (sacSelf draw two, lose 2), Marchesa's Decree (a.pre2aDecree: pre2aDecree() once attackers are declared, every defender that has one), Necrotic Hex (fx pre2aHex: every player sacrifices six, you get six tapped Zombies),
+  // Retrofitter Foundry (the Servo is a real artifact creature; Servo -> Thopter -> Construct are person abilities with the sacrifice as a cost), Vedalken Humiliator (attack trigger, cond pre2aMetal, fx pre2aHumil: baseTimed with eot, cleared by pre2aEndStep).
+  function pre2aLine(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    line = line.replace(/ \([^)]*\)$/, '');
+    if (/^black creatures get \+1\/\+1\.?$/i.test(line)) { (a.statics.dyn = a.statics.dyn || []).push({ kind: 'r410', p: 1, t: 1, keywords: [], scope: 'all', filter: ['black'] }); a.r410All = true; return ok(); }          // Bad Moon
+    if (/^at the beginning of each player's first main phase, if (?:~|this artifact) is untapped, that player adds \{c\} for each artifact they control\.?$/i.test(line)) { a.pre2aUrn = true; a.pre2aText = raw; return ok(); }          // Blinkmoth Urn
+    if (/^\{1\}\{r\}: (?:~|this creature) gets \+x\/\+0 until end of turn, where x is the number of artifacts you control\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{1}{R}'), fx: parseEffects('~ gets +X/+0 until end of turn, where X is the number of artifacts you control.').fx, autoGate: 'atkStepOnly', atkStep: true, needAtk: true, text: raw }); return ok(); }          // Hellkite Igniter
+    if (/^\{1\}\{b\}\{b\}, \{t\}, sacrifice (?:~|this artifact): you draw two cards and lose 2 life\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{1}{B}{B}'), tap: true, sacSelf: true, autoGate: 'jarWorth', fx: parseEffects('Draw two cards. You lose 2 life.').fx, text: raw }); return ok(); }          // Infernal Idol (the autopilot: when its hand is spent)
+    if (/^whenever a creature attacks you or a planeswalker you control, that creature's controller loses 1 life\.?$/i.test(line)) { a.pre2aDecree = true; a.pre2aText = raw; return ok(); }          // Marchesa's Decree
+    if (/^each player sacrifices six creatures of their choice\. you create six tapped 2\/2 black zombie creature tokens\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2aHex' }); return ok(); }          // Necrotic Hex
+    if (/^\{2\}, \{t\}: create a 1\/1 colorless servo artifact creature token\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}'), tap: true, fx: parseEffects('Create a 1/1 colorless Servo artifact creature token.').fx, text: raw }); return ok(); }          // Retrofitter Foundry (the generic line made a "Servo Artifact" that was not an artifact)
+    if ((m = line.match(/^\{1\}, \{t\}, sacrifice a servo: create a 1\/1 colorless thopter artifact creature token with flying\.?$/i))) { a.activated.push({ cost: parseCost('{1}'), tap: true, gate: 'ct48', autoGate: 'never', c48: { sacAny: 'servo' }, fx: [{ type: 'sacCost', what: 'servo' }].concat(parseEffects('Create a 1/1 colorless Thopter artifact creature token with flying.').fx), text: raw }); return ok(); }          // Retrofitter Foundry: a person's ability (the autopilot never uses it)
+    if ((m = line.match(/^\{t\}, sacrifice a thopter: create a 4\/4 colorless construct artifact creature token\.?$/i))) { a.activated.push({ cost: parseCost(''), tap: true, gate: 'ct48', autoGate: 'never', c48: { sacAny: 'thopter' }, fx: [{ type: 'sacCost', what: 'thopter' }].concat(parseEffects('Create a 4/4 colorless Construct artifact creature token.').fx), text: raw }); return ok(); }          // Retrofitter Foundry
+    if (/^(?:metalcraft — )?whenever ~ attacks, if you control three or more artifacts, creatures your opponents control lose all abilities and have base power and toughness 1\/1 until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['attack'], cond: { kind: 'pre2aMetal' }, fx: [{ type: 'pre2aHumil' }], text: raw }); return ok(); }          // Vedalken Humiliator
+    return false;
+  }
+  const pre2aArts = g => g.battlefield.filter(q => !q.phased && artOn(g, q)).length;
+  function pre2aUrn(g, ev) {          // Blinkmoth Urn: at the beginning of each player's first main phase, if it is untapped, that player adds {C} for each artifact they control (any seat's Urn; the active player gets the mana)
+    if (g.dry) return;
+    const urns = [g].concat(otherPlayers(g)).flatMap(x => (tableHas(x, 'pre2aUrn') ? x.battlefield : NONE).filter(q => q.card.a.pre2aUrn && !q.phased && !q.tapped));
+    for (const u of urns) {
+      if (u.tapped) continue;          // the intervening "if it is untapped" is checked again as each trigger resolves
+      const n = pre2aArts(g); if (!n) continue;
+      applyEffects(g, parseEffects('Add {C} for each artifact you control.').fx, null, ev, null);
+      ev.push({ type: 'oracle', line: u.card.a.pre2aText, result: `adds ${n} {C} (${n} artifact${n === 1 ? '' : 's'})`, applied: true, source: u });
+    }
+  }
+  function pre2aDecree(g, attackers, ev) {          // Marchesa's Decree: each creature that attacks its controller's opponent (or a planeswalker) makes that attacker's controller lose 1 life, once for each Decree the defender controls
+    for (const o of otherPlayers(g)) {
+      if (!tableHas(o, 'pre2aDecree')) continue;
+      const ds = o.battlefield.filter(q => q.card.a.pre2aDecree && !q.phased), na = ds.length ? attackers.filter(x => atkDef(g, x) === o).length : 0;
+      if (!na) continue;
+      g.life -= na * ds.length; ev.push({ type: 'note', text: `${ds[0].card.name}: you lose ${na * ds.length} life for attacking (${g.life})`, source: ds[0] });
+      ev.push({ type: 'oracle', line: ds[0].card.a.pre2aText, result: `${na} attacker${na === 1 ? '' : 's'}: ${na * ds.length} life lost`, applied: true, source: ds[0] });
+      checkDeath(g, ev);
+    }
+  }
+  function pre2aHexFx(g, fx, f, n, source, ev, subject) {          // Necrotic Hex: each player sacrifices six creatures of their choice (a person chooses their own), then you create six tapped 2/2 black Zombies
+    if (g.dry || lockRec) return;
+    let gone = 0;
+    for (const x of [g].concat(otherPlayers(g))) {
+      if (x !== g && bfInfo(x).tamiyo) continue;
+      for (let k = 0; k < 6; k++) {
+        const cs = x.battlefield.filter(q => !q.phased && !sacBarred(x, q) && isCreaturePerm(q)).sort((p, q) => creatureValue(x, p) - creatureValue(x, q));
+        if (!cs.length) break;
+        let v = cs[0]; if (cs.length > 1 && x.ask && !x.dry) v = decide(x, { kind: 'sacrifice', what: 'creature', options: cs.slice(), def: v, by: g, source }) || v;
+        sacPerm(x, v, ev); gone++;
+      }
+      flushLeaves(x, ev);
+    }
+    createTokens(g, { type: 'token', n: 6, tapped: true, creature: true, p: 2, t: 2, colors: ['B'], subtypes: ['Zombie'], keywords: [], artifact: false, name: 'Zombie' }, 6, ev, source);
+    ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${gone} creature${gone === 1 ? '' : 's'} sacrificed, six tapped Zombies created`, source });
+  }
+  function pre2aHumilFx(g, fx, f, n, source, ev, subject) {          // Vedalken Humiliator: creatures your opponents control lose all abilities and have base power and toughness 1/1 until end of turn (only the creatures there as it resolves; metalcraft is checked again)
+    if (pre2aArts(g) < 3) return;
+    let k = 0;
+    for (const o of otherPlayers(g)) for (const q of o.battlefield) { if (!isCreaturePerm(q) || q.phased || q.baseTimed) continue; q.baseTimed = { by: g, p: 1, t: 1, ts: nextTs(g), eot: true }; touch(o); k++; }
+    ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${k} creature${k === 1 ? '' : 's'} your opponents control lose all abilities and are base 1/1 until end of turn`, source });
+    if (source) ev.push({ type: 'oracle', line: source.card.a.pre2aHumilText || (source.card.a.triggers.find(t => t.fx.some(y => y.type === 'pre2aHumil')) || {}).text, result: `${k} creature${k === 1 ? '' : 's'} lose all abilities, base 1/1 until end of turn`, applied: true, source });
+  }
+  function pre2aEndStep(g) { for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (q.baseTimed && q.baseTimed.eot) { q.baseTimed = null; touch(x); } }          // Vedalken Humiliator: "until end of turn" ends
   const r410Far = g => (g.opp || g.match) && tableHas(g, 'r410All') && otherPlayers(g).some(o => bfInfo(o).dyn.length > 0);          // another player's "all Nightmares" may reach this side
   function r410Foreign(g, p, k, stat) {          // the other players' "all Saprolings" and "all Nightmares": they reach this side too
     if (!tableHas(g, 'r410All')) return 0; let n = 0;
@@ -9564,6 +9629,7 @@
       case 'blessing': return cityBlessed(g);          // Twilight Prophet (CT49)
       case 'lifeAtLeast': return g.life >= c.min;
       case 'exiledThisTurn': { const root = g.match || g; if (root.exSeq === turnSeq(g)) return true; const st = root._exStart; return !!st && [g].concat(otherPlayers(g)).some(x => x.exile.some(i => !st.has(i))); }          // teach-359 Ennis: a card was put into exile this turn (marked when one leaves the battlefield or is flickered; any other exile is seen against the turn's start)
+      case 'pre2aMetal': return pre2aArts(g) >= 3;          // PRE-W2A Vedalken Humiliator: metalcraft
       case 'selfAttacking': return !!(source && source.attacking);          // rules batch 80: Fire Lord Azula
       case 'maxSpeed': return (g.speed || 0) >= 4;          // rules batch 80: Mendicant Core (max speed)
       case 'oppLost': return oppsWhoLost(g).length > 0;          // T-145 CT35: Ludevic (a player other than you lost life this turn)
@@ -21999,6 +22065,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["sacrificeEach", fxc_sacrificeEach],
     ["syphon", fxc_syphon],
     ["relicRelease", fxc_relicRelease],
+    ["pre2aHex", pre2aHexFx], ["pre2aHumil", pre2aHumilFx],          // PRE-W2A
     ["bmc", fxc_bmc],
     ["entomb", fxc_entomb],
     ["tk4Gyruda", fxc_tk4Gyruda],
@@ -27393,7 +27460,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function attackStepAbilities(g, ev) {
     if (g.attackPend && g.attackPend.turn === g.turn) for (const w of g.attackPend.list) applyEffects(g, w.fx, w.src, ev, null);          // Dalkovan Encampment: "whenever you attack this turn"
     for (const p of g.battlefield.slice()) for (const ab of p.card.a.activated || []) {
-      if (!ab.atkStep || !g.battlefield.includes(p)) continue;
+      if (!ab.atkStep || !g.battlefield.includes(p) || (ab.needAtk && p.attackedTurn !== g.turn)) continue;          // PRE-W2A: needAtk = only a source that attacked (Hellkite Igniter)
       for (let k = 0; k < 3; k++) {
         if (abilBlocked(g, p, false) || actOnlyWhy(g, p, ab)) break;
         const c = abCost0(g, p, ab), prev = g._payFor; g._payFor = { abilityOf: p };
@@ -28803,7 +28870,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ev) ev.push({ type: 'note', text: 'The turn controlled by another player ends', source: null });
   }
   function controlNext(g) { return !!(g && g.slaveNext && g.slaveBy && !g.slaveBy.dead && g.slaveBy !== g); }          // the page: this player's next turn is played by another player (a person's own turn is then run like a computer's)
-  function beginTurn(g) { return acting(g, () => { const ev = beginTurn0(g); emptyPool(g); return ev; }); }          // T-101: the draw step ends
+  function beginTurn(g) { return acting(g, () => { const ev = beginTurn0(g); emptyPool(g); pre2aUrn(g, ev); return ev; }); }          // T-101: the draw step ends; PRE-W2A Blinkmoth Urn adds its mana after it (the first main phase begins)
   function beginTurn0(g) {
     g.yardStartIds = new Set(g.graveyard.map(i => i.iid));          // descend: the graveyard as the turn starts
     g.coneOn = false;          // R6-07: Cone of Cold's "enter tapped" ends when its caster's next turn begins
@@ -29161,6 +29228,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (g.opp && !g.dry) for (const p of attackers) { const an = (p.card.a.annihilator === 'COUNTERS' ? (p.counters || 0) : (p.card.a.annihilator || 0)) + (p.eotAnnihilator || 0) + (bfInfo(g).attach.get(p.iid) || []).reduce((t, x) => t + (x.annihilator || 0), 0); if (an > 0 && g.battlefield.includes(p)) annihilate(g, atkDef(g, p), an, p, ev); }          // annihilator (R6-01: the defender of that attacker)
       if (g.opp && !g.dry) for (const p of attackers) if (p.eotMyriad === turnSeq(g)) p2fMyriadAttack(g, p, ev);          // PRE-W2F Mass of Mysteries: granted myriad
       if (!g.dry && g.opp) for (const o of otherPlayers(g)) { const rv = (tableHas(o, 'ravens') ? o.battlefield.filter(q => q.card.a.ravens) : []).length, na = rv ? attackers.filter(x => atkDef(g, x) === o).length : 0; if (rv && na) { g.life -= na * rv; gainLife(o, na * rv, ev, null); checkDeath(g, ev); } }          // Revenge of Ravens
+      if (!g.dry && g.opp) pre2aDecree(g, attackers, ev);          // PRE-W2A Marchesa's Decree
       if (!g.dry) for (const bb of attackers.filter(x => x.card.a.beastbind)) underDef(g, bb, () => beastbind(g, bb, ev));          // R7-01: Azure Beastbinder
       if (!g.dry) for (const sm of attackers.filter(x => x.card.a.smaug)) { const k = g.battlefield.filter(q => q.token && /Treasure/.test(q.card.name || '')).length; if (!k) continue; underDef(g, sm, () => { const t = g.opp && g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !indestructible(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= k && threat(g.opp, g, q) >= 4).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0];          // Smaug (R6-01: the player that attacker attacks)
         if (t && g.opp.life > k * 2) { hurtCreature(g.opp, t, k, g, sm, ev); flushLeaves(g.opp, ev); } else damageOpp(g, k, ev, sm, isPod(g) || undefined); }); }
@@ -29524,6 +29592,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (!g.dry) for (const o of otherPlayers(g)) for (const q of o.battlefield.slice()) for (const t of q.card.a.triggers) if (t.each && t.kinds.includes('end') && o.battlefield.includes(q)) fire(o, t, q, [], null);
     if (!g.dry) for (const o of otherPlayers(g)) faramirResolve(o, g, iw);          // Faramir, Prince of Ithilien: this player's end step
     if (!g.dry) for (const x of [g].concat(otherPlayers(g))) for (const q of x.battlefield) if (q.blankEot) { q.blankEot = false; if (q.blankProd !== undefined) { q.produce = q.blankProd; delete q.blankProd; } if (q.origCard) { q.card = q.origCard; q.origCard = null; know(x, q.card); touch(x); } }          // CT45: Merfolk Trickster's "loses all abilities until end of turn" ends
+    if (!g.dry) pre2aEndStep(g);          // PRE-W2A Vedalken Humiliator: its "until end of turn" ends
     for (const p of g.battlefield.slice()) if (p.warped && !g.dry) { p.warped = false; const wi = p.inst; leavePerm(g, p, [], 'exile'); if (wi && g.exile.includes(wi)) wi.warpCast = true; }          // warp: exiled at the end step, castable from exile later
     for (const p of g.battlefield) if (p.wood) { p.card = p.wood.card; know(g, p.card); p.produce = p.wood.produce; p.asLand = p.wood.asLand !== false; p.wood = null; touch(g); }          // Shifting Woodland is a land again; Hall of Echoes, Mirage Mirror are themselves again
     if (!g.dry && ripOn(g)) ripSweep(g);
