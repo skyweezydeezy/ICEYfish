@@ -1308,6 +1308,157 @@
       r2208Lands(g, d, fliers, ev);          // R22-08: the manlands
     } finally { d._r2106 = null; }
   }
+  // ---- PRE-W2D (own block): precon wave 2, animated-army + squirreled-away (12 cards). pre2dLine returns true when it read the line.
+  // Teapot Slinger / Pyreswipe Hawk: "expend N" (a.expend; the Hawk keeps its artifact like the Saga does: a.stealWhile + treacheryBy). Moonstone Eulogist: anySac with sacFilter 'artifact'.
+  // Bello: statics.bello (T-146 layers do the 4/4 Elemental, indestructible, haste) + the granted draw trigger (pre2dHit, once per creature that dealt combat damage to a player).
+  // Bootleggers' Stash / Odd Acorn Gang / Insatiable Frugivore's ability: menu entries (pre2dMenu) and the autopilot's use (pre2dAuto, pre2dEnd). Gourmand's Talent: foodsOf adds the artifacts during your turn (pre2dFoods).
+  // Sword of the Squeak: attachBonus per 'pre2dSqueak' + the permEtb auto-attach. Evercoat Ursine: two hideaways kept in perm.pre2dHid, played free on combat damage. Cache Grab: spell fx pre2dCache.
+  // Grothama: markDmg records the damage by the CONTROLLER of its source (perm.pre2dDmg), the leave trigger draws for each player.
+  const PRE2D_TREASURE = { type: 'token', n: 1, tapped: false, creature: false, name: 'Treasure', artifact: true }, PRE2D_FOOD = { type: 'token', n: 1, tapped: false, creature: false, name: 'Food', artifact: true };
+  function pre2dLine(line, raw, rec, a) {
+    const ok = () => { rec.status = 'ok'; return true; }, ST = '(?:~|this creature)', RT = '(?: \\(.*\\))?';
+    const R = (s) => new RegExp('^' + s.replace(/@/g, ST) + RT + '$', 'i');
+    if (R('whenever you expend 4, @ deals 2 damage to each opponent\\.?').test(line)) { a.expend = { n: 4, fx: [{ type: 'damage', n: 2, any: false }] }; return ok(); }          // Teapot Slinger
+    if (R('whenever you expend 6, gain control of up to one target artifact for as long as you control @\\.?').test(line)) { a.expend = { n: 6, fx: [{ type: 'pre2dSteal' }] }; a.stealWhile = true; return ok(); }          // Pyreswipe Hawk
+    if (R('whenever you sacrifice an artifact, put a \\+1\\/\\+1 counter on @ and you gain 1 life\\.?').test(line)) { a.triggers.push({ kinds: ['anySac'], sacFilter: 'artifact', fx: [{ type: 'counters', kind: '+1/+1', n: 1, scope: 'self', other: false, excl: false, types: [] }, { type: 'gainLife', n: 1 }], text: raw }); return ok(); }          // Moonstone Eulogist
+    if (/^during your turn, each non-equipment artifact and non-aura enchantment you control with mana value 4 or greater is a 4\/4 elemental creature in addition to its other types and has indestructible, haste, and "whenever (?:this creature|~) deals combat damage to a player, draw a card\."$/i.test(line)) { a.statics.bello = true; return ok(); }          // Bello (layers 4, 6 and 7b in starfieldSync; the draw is pre2dHit)
+    if (/^lands you control have "\{t\}: create a treasure token\."$/i.test(line)) { a.statics.pre2dStash = true; return ok(); }          // Bootleggers' Stash
+    if (/^during your turn, artifacts you control are foods in addition to their other types and have "\{2\}, \{t\}, sacrifice (?:~|this artifact): you gain 3 life\."$/i.test(line)) { a.statics.pre2dTalent = true; return ok(); }          // Gourmand's Talent (level 1)
+    if (/^squirrels you control have "\{t\}: target squirrel gets \+2\/\+2 and gains trample until end of turn\. activate only as a sorcery\."$/i.test(line)) { a.statics.pre2dAcorn = true; return ok(); }          // The Odd Acorn Gang
+    if (/^equipped creature gets \+1\/\+1 for each creature you control with base power or toughness 1\.?$/i.test(line)) { a.attachBonus = { p: 1, t: 1, keywords: [], per: 'pre2dSqueak' }; return ok(); }          // Sword of the Squeak
+    if (R('whenever a hamster, mouse, rat, or squirrel you control enters, you may attach (?:@|this equipment) to that creature\\.?').test(line)) { a.triggers.push({ kinds: ['permEtb'], other: false, nontoken: false, filter: 'hamster|mouse|rat|squirrel', fx: [{ type: 'pre2dAttach' }], text: raw }); return ok(); }          // Sword of the Squeak
+    if (a.isInstantSorcery && R('mill four cards\\. you may put a permanent card from among the cards milled this way into your hand\\. if you control a squirrel or returned a squirrel card to your hand this way, create a food token\\.?').test(line)) { a.spellFx.push({ type: 'pre2dCache' }); return ok(); }          // Cache Grab
+    if (R('when @ enters, create a food token, then you may exile three cards from your graveyard\\. if you do, repeat this process\\.?').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'pre2dFrug' }], text: raw }); return ok(); }          // Insatiable Frugivore
+    if (/^\{3\}\{b\}, sacrifice x foods: creatures you control get \+x\/\+0 and gain menace until end of turn\.?$/i.test(line)) { a.pre2dFrugAb = true; return ok(); }          // Insatiable Frugivore
+    if (/^hideaway 3, hideaway 3(?: \(.*\))?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'pre2dHide', n: 3, times: 2 }], text: raw }); return ok(); }          // Evercoat Ursine
+    if (R('whenever @ deals combat damage to a player, if there are cards exiled with (?:it|@), you may play one of them without paying its mana cost\\.?').test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: '~', fx: [{ type: 'pre2dPlayHid' }], text: raw }); return ok(); }          // Evercoat Ursine
+    if (R('when @ leaves the battlefield, each player draws cards equal to the amount of damage dealt to @ this turn by sources they controlled\\.?').test(line)) { a.pre2dGroth = true; a.triggers.push({ kinds: ['leave'], who: '~', fx: [{ type: 'pre2dGroth' }], text: raw }); return ok(); }          // Grothama, All-Devouring
+    { const fl = line.match(/^whenever you gain life for the first time each turn, (.*)$/i); if (fl) { const r = parseEffects(fl[1]); if (r.fx.length) { a.triggers.push({ kinds: ['lifeGain'], fx: [{ type: 'pre2dFirst', k: fl[1].slice(0, 24), then: r.fx }], text: raw }); return ok(); } } }          // Gourmand's Talent levels 2 and 3
+    return false;
+  }
+  const pre2dSquirrel = (g, q) => isCreaturePerm(q) && matchesPerm(g, q, 'squirrel');
+  const pre2dHas = (g, k) => tableHas(g, 'statics.' + k) && g.battlefield.some(q => !q.phased && q.card.a.statics[k]);
+  // Sword of the Squeak: creatures you control with base power or toughness 1 (printed, or the animated/token value)
+  function pre2dSqueakN(g, p) { let n = 0; for (const q of g.battlefield) { if (!isCreaturePerm(q) || q.phased) continue; const bp = q.animated ? q.animated.p : +q.card.power, bt = q.animated ? q.animated.t : +q.card.toughness; if (bp === 1 || bt === 1) n++; } return n; }
+  // Gourmand's Talent: during your turn every artifact is also a Food (real Foods first, then tokens, then the cheapest cards). Only for a seated person (menu, Food costs); the autopilot keeps to real Foods.
+  function pre2dFoods(g, f) {
+    if (g.activeTurn === false || g.dry || !g.ask || !pre2dHas(g, 'pre2dTalent')) return f;          // a seated person only: the autopilot would sacrifice a Sol Ring for life
+    const more = g.battlefield.filter(q => !q.phased && q.card.a.isArtifact && !q.asLand && !f.includes(q)).sort((x, y) => (y.token ? 1 : 0) - (x.token ? 1 : 0) || (x.card.a.mv || 0) - (y.card.a.mv || 0));
+    return f.concat(more);
+  }
+  // Bello: each creature that dealt combat damage to a player and was made a creature by Bello draws its controller a card
+  function pre2dHit(g, hitters, ev) { if (g.dry) return; for (const h of hitters) if (h.animated && h.animated.bello && g.battlefield.includes(h) && g.library.length) { draw(g, 1, ev); ev.push({ type: 'note', text: `${h.card.name} (Bello): combat damage to a player, draw a card`, source: h }); } }
+  // Grothama: the damage a permanent took this turn, by the player who controlled its source (called from markDmg)
+  function pre2dGrothMark(g, to, from, n, sg) { const by = sg || holderOf(g, from) || g, k = by.pid != null ? by.pid : 0, t = turnSeq(g), d = to.pre2dDmg && to.pre2dDmg.turn === t ? to.pre2dDmg : { turn: t, by: {} }; d.by = Object.assign({}, d.by, { [k]: ((d.by || {})[k] || 0) + n }); to.pre2dDmg = d; }
+  function fxc_pre2dFirst(g, fx, f, n, source, ev, subject) { if (!source) return; const key = 'pre2dFirst_' + f.k, t = turnSeq(g); if (source[key] === t) return; source[key] = t; applyEffects(g, f.then, source, ev, subject); }          // "for the first time each turn" (once per source and trigger)
+  function fxc_pre2dGroth(g, fx, f, n, source, ev, subject) {
+    const p = subject || source; if (!p || g.dry) return; const d = p.pre2dDmg && p.pre2dDmg.turn === turnSeq(g) ? p.pre2dDmg.by : {};
+    for (const x of [g].concat(otherPlayers(g))) { const k = x.pid != null ? x.pid : 0, c = Math.min(d[k] || 0, x.library.length); if (c > 0) { draw(x, c, ev); ev.push({ type: 'note', text: `${p.card.name}: ${plName(g, x)} draws ${c} (damage dealt by their sources)`, source: p }); } }
+  }
+  // Pyreswipe Hawk: up to one target artifact of any opponent (pod: every opponent), for as long as you control the Hawk
+  function fxc_pre2dSteal(g, fx, f, n, source, ev, subject) {
+    if (g.dry || lockRec || !source || !g.battlefield.includes(source)) return;
+    const opts = []; for (const o of otherPlayers(g)) for (const q of o.battlefield) if (q.card.a.isArtifact && !q.asLand && !q.card.commander && !q.phased && targetable(o, q)) opts.push(q);
+    if (!opts.length) return; const hold = q => holderOf(g, q) || g.opp;
+    let t = opts.map(q => ({ q, v: threat(hold(q), g, q) })).sort((x, y) => y.v - x.v)[0]; t = t && t.v >= 1 ? t.q : null;          // the autopilot: an artifact worth having
+    if (g.ask) t = decide(g, { kind: 'target', what: 'stealArt', options: opts, def: t, optional: true, source }) || null;
+    if (!t || answered(g, t, 'exile', source, ev)) return;
+    stealPerm(g, t, ev, false, hold(t)); t.treacheryBy = source.iid; if (t.ctl) t.ctl = t.ctl.map((e, i) => i === t.ctl.length - 1 ? Object.assign({}, e, { src: source.iid }) : e);
+    ev.push({ type: 'note', text: `${source.card.name}: gained control of ${t.card.name} for as long as you control it`, source });
+  }
+  // Cache Grab: mill four, a permanent card from among them to your hand (a Squirrel, or a Squirrel you control, makes a Food)
+  function fxc_pre2dCache(g, fx, f, n, source, ev, subject) {
+    const top = g.library.slice(0, 4); applyEffects(g, [{ type: 'mill', n: 4 }], source, ev, subject);
+    const cands = top.filter(i => g.graveyard.includes(i) && i.card.a.isPermanent), sq = i => /\bSquirrel\b/.test(i.card.type_line || ''), lands = g.battlefield.filter(q => q.asLand).length;
+    const score = i => (sq(i) ? 50 : 0) + (i.card.a.isLand ? (lands < 5 ? 4 : 0.5) : (i.card.a.mv || 0));
+    let pick = cands.slice().sort((x, y) => score(y) - score(x))[0] || null;
+    if (g.ask && !g.dry && cands.length) pick = decide(g, { kind: 'target', what: 'pre2dCache', options: cands, def: pick, optional: true, source }) || null;
+    if (pick && g.graveyard.includes(pick)) { g.graveyard.splice(g.graveyard.indexOf(pick), 1); g.hand.push(pick); ev.push({ type: 'note', text: `Cache Grab: ${pick.card.name} from the graveyard to your hand`, source }); }
+    if ((pick && sq(pick)) || g.battlefield.some(q => pre2dSquirrel(g, q))) createTokens(g, PRE2D_FOOD, 1, ev, source);
+  }
+  // Insatiable Frugivore: Food, then you may exile three cards from your graveyard; if you do, again
+  function fxc_pre2dFrug(g, fx, f, n, source, ev, subject) {
+    for (let k = 0; k < 40; k++) {
+      createTokens(g, PRE2D_FOOD, 1, ev, source);
+      if (g.graveyard.length < 3 || g.dry) return;
+      const worst = g.graveyard.slice().sort((x, y) => (x.card.a.isLand ? 0 : 1) - (y.card.a.isLand ? 0 : 1) || (x.card.a.mv || 0) - (y.card.a.mv || 0)).slice(0, 3);
+      let pick = worst; if (g.ask) { const r = decide(g, { kind: 'target', what: 'pre2dExile3', options: g.graveyard.slice(), def: worst, multi: true, pick: 3, min: 3, optional: true, source }); pick = Array.isArray(r) && r.length === 3 ? r : null; }
+      if (!pick) return;
+      for (const i of pick) { g.graveyard.splice(g.graveyard.indexOf(i), 1); g.exile.push(i); }
+      ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}exiled ${pick.map(i => i.card.name).join(', ')} from the graveyard: repeat`, source });
+    }
+  }
+  // Sword of the Squeak: may attach it to the Hamster / Mouse / Rat / Squirrel that entered (the autopilot: when it is loose or the new creature is worth more than the host)
+  function fxc_pre2dAttach(g, fx, f, n, source, ev, subject) {
+    if (!source || !subject || g.dry || !g.battlefield.includes(source) || !g.battlefield.includes(subject) || source.attachedTo === subject.iid) return;
+    const host = source.attachedTo != null ? g.battlefield.find(q => q.iid === source.attachedTo) : null, want = !host || creatureValue(g, subject) > creatureValue(g, host);
+    const yes = g.ask ? decide(g, { kind: 'protect', options: ['attach'], def: want ? 'attach' : null, optional: true, why: `Attach ${source.card.name} to ${subject.card.name}?`, target: subject, source }) : (want ? 'attach' : null);
+    if (!yes) return; source.attachedTo = subject.iid; touch(g); ev.push({ type: 'equip', perm: source, target: subject });
+  }
+  // Evercoat Ursine: hideaway 3 twice (look at the top three, exile one face down, the rest to the bottom in a random order), then play one free when it connects
+  function fxc_pre2dHide(g, fx, f, n, source, ev, subject) {
+    if (!source || g.dry) return; source.pre2dHid = source.pre2dHid || [];
+    for (let k = 0; k < (f.times || 1); k++) {
+      const top = g.library.splice(0, Math.min(f.n || 3, g.library.length)); if (!top.length) break;
+      let pick = top.filter(i => !i.card.a.isLand).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0] || top[0];
+      if (g.ask) pick = decide(g, { kind: 'target', what: 'pre2dHide', options: top.slice(), def: pick, source }) || pick;
+      source.pre2dHid.push(pick); const rest = top.filter(i => i !== pick); shuffle(rest, g.rnd); g.library.push(...rest);
+      ev.push({ type: 'note', text: `${source.card.name}: hideaway, a card is exiled face down`, source });
+    }
+  }
+  function fxc_pre2dPlayHid(g, fx, f, n, source, ev, subject) {
+    if (!source || g.dry || !source.pre2dHid || !source.pre2dHid.length) return;
+    const can = i => !i.card.a.isLand || g.landsPlayedThisTurn < landsAllowed(g), opts = source.pre2dHid.filter(can); if (!opts.length) return;
+    let pick = opts.slice().sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];
+    if (g.ask) pick = decide(g, { kind: 'target', what: 'vaultPlay', options: opts, def: pick, optional: true, source }) || null;
+    if (!pick) return; source.pre2dHid.splice(source.pre2dHid.indexOf(pick), 1);
+    if (pick.card.a.isLand) { g.landsPlayedThisTurn = (g.landsPlayedThisTurn || 0) + 1; enterWithTriggers(g, pick, {}, ev); } else { g.hand.push(pick); pick.freeCast = true; const ce = castCard(g, pick, true); pick.freeCast = false; if (ce) ev.push(...ce); }
+    ev.push({ type: 'note', text: `${source.card.name}: ${pick.card.name} is played without paying its mana cost`, source });
+  }
+  // menu entries of a permanent (the person's side), called from abilityList with its add / resolveAs / blocked
+  function pre2dMenu(g, p, a, add, resolveAs, blocked, payWhy) {
+    if (p.asLand && pre2dHas(g, 'pre2dStash')) add('Create a Treasure token (tap this land)', '{T}', blocked || sickTap(g, p), ev => { p.tapped = true; ev.push({ type: 'activate', perm: p, text: '{T}: Create a Treasure token.' }); resolveAs(ev, 'Create a Treasure token.', e => createTokens(g, PRE2D_TREASURE, 1, e, p)); });
+    if (pre2dSquirrel(g, p) && pre2dHas(g, 'pre2dAcorn')) {
+      const sq = bothSides(g).filter(q => pre2dSquirrel(g, q));
+      add('Target Squirrel gets +2/+2 and trample until end of turn (tap this Squirrel)', '{T}', blocked || sickTap(g, p) || sorceryWhy(g), ev => {
+        let t = sq.filter(q => q !== p && holderOf(g, q) === g).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0] || p;
+        if (g.ask) t = decide(g, { kind: 'target', what: 'pre2dAcorn', options: sq, def: t, source: p }) || t;
+        p.tapped = true; ev.push({ type: 'activate', perm: p, text: `{T}: ${t.card.name} gets +2/+2 and gains trample until end of turn.` });
+        resolveAs(ev, `${t.card.name} gets +2/+2 and gains trample until end of turn.`, e => { if (!bothSides(g).includes(t)) return; t.eotP = (t.eotP || 0) + 2; t.eotT = (t.eotT || 0) + 2; grantKw(g, t, ['trample']); touch(g); });
+      });
+    }
+    if (a.pre2dFrugAb) {
+      const c = parseCost('{3}{B}'), nF = foodsOf(g).length;
+      add('Creatures you control get +X/+0 and gain menace until end of turn (sacrifice X Foods)', '{3}{B}, Sacrifice X Foods', blocked || payWhy(c), ev => {
+        let X = nF; if (g.ask) { const opts = []; for (let k = 0; k <= nF; k++) opts.push(k); X = decide(g, { kind: 'x', what: 'amount', unit: 'Foods', options: opts, def: nF, source: p }); }
+        if (pay(g, c) == null) return; sacrificeFoods(g, X, ev); ev.push({ type: 'activate', perm: p, text: `{3}{B}, Sacrifice ${X} Food${X === 1 ? '' : 's'}: creatures you control get +${X}/+0 and gain menace until end of turn.` });
+        resolveAs(ev, `Creatures you control get +${X}/+0 and gain menace until end of turn.`, e => { for (const q of g.battlefield) if (isCreaturePerm(q) && !q.phased) { q.eotP = (q.eotP || 0) + X; grantKw(g, q, ['menace']); } touch(g); });
+      });
+    }
+  }
+  // the autopilot's use of the abilities above (true = it did something, deckAbilities stops there)
+  function pre2dAuto(g, ev) {
+    if (g.dry || g.activeTurn === false || g.combatDone) return false;
+    const mine = g.battlefield.filter(q => !q.phased && isCreaturePerm(q));
+    for (const p of g.battlefield.slice()) {          // The Odd Acorn Gang: the weakest ready Squirrel taps to pump the best other Squirrel that can attack
+      if (!pre2dSquirrel(g, p) || !pre2dHas(g, 'pre2dAcorn') || p.tapped || r4Sick(g, p) || sorceryWhy(g) || p.pre2dAcornTurn === g.turn) continue;
+      const rdy = mine.filter(q => pre2dSquirrel(g, q) && q !== p && !q.tapped && !r4Sick(g, q) && g.opp);
+      const best = rdy.sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (!best || powerOf(g, p) > powerOf(g, best)) continue;
+      p.tapped = true; p.pre2dAcornTurn = g.turn; best.eotP = (best.eotP || 0) + 2; best.eotT = (best.eotT || 0) + 2; grantKw(g, best, ['trample']); touch(g);
+      ev.push({ type: 'note', text: `${p.card.name}: ${best.card.name} gets +2/+2 and trample until end of turn`, source: p }); return true;
+    }
+    for (const p of g.battlefield.slice()) {          // Insatiable Frugivore: all the Foods and {3}{B} for a pump that is lethal (the attackers' power plus X each is at least the opponent's life)
+      if (!p.card.a.pre2dFrugAb || p.tapped || !g.opp) continue;
+      const c = parseCost('{3}{B}'), nF = foodsOf(g).length, att = mine.filter(q => !q.tapped && !r4Sick(g, q)); if (!nF || !att.length || !canPay(c, allUnits(g))) continue;
+      const life = g.match ? g.opp.life : (g.opts.oppLife || 40) - (g.damage || 0); if (att.reduce((t, q) => t + Math.max(0, powerOf(g, q)) + nF, 0) < life) continue;
+      if (pay(g, c) == null) continue; sacrificeFoods(g, nF, ev); for (const q of mine) { q.eotP = (q.eotP || 0) + nF; grantKw(g, q, ['menace']); } touch(g);
+      ev.push({ type: 'note', text: `${p.card.name}: sacrificed ${nF} Foods, creatures get +${nF}/+0 and menace`, source: p }); return true;
+    }
+    return false;
+  }
+  // Bootleggers' Stash, the autopilot: at the end of its own turn every untapped land that is not needed makes a Treasure
+  function pre2dEnd(g) { if (g.dry || g.activeTurn === false || !pre2dHas(g, 'pre2dStash')) return; const ev = []; for (const l of g.battlefield.slice()) if (l.asLand && !l.tapped && !r4Sick(g, l)) { l.tapped = true; createTokens(g, PRE2D_TREASURE, 1, ev, l); } }
+
   // ---- R22-08 (own block): block-time part 2, the manlands. A land that becomes a creature with reach or flying ({1}{G}{W} Stirring Wildwood, {3} Cactus Preserve (X/X, X = the greatest mana value
   // among your commanders), {1}{U} Faerie Conclave, {1} Blinkmoth Nexus / Inkmoth Nexus, {1}{W}{U} Restless Anchorage, {3}{W}{U} Celestial Colonnade) is animated in the declare-attackers step when a flier attacks
   // that it could then block well (it must survive: a land that dies is lost), no other untapped creature already blocks that flier well, the animation mana comes from
@@ -2345,6 +2496,7 @@
       if (pre2hLine(line, raw, rec, a)) continue;          // PRE-W2H: Lorehold Legacies (own block)
       if (r2102Line(line, raw, rec, a, gid)) continue;          // R21-02: Star Trek "other" leftovers (own block)
       if (r2107Line(line, raw, rec, a)) continue;          // R21-07: dilemma (own block)
+      if (pre2dLine(line, raw, rec, a)) continue;          // PRE-W2D: animated-army + squirreled-away (own block)
       // ---- R12-08: Classes leftovers
       if (/^when (?:~|this class) enters, each opponent discards two cards unless they discard a nonland card\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'bandit1' }], text: raw }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Bandit's Talent: each opponent chooses (a seated person gets the sheets)
       // ---- Teach commanders, slice 2 (lines 51-100 of docs/teach/commanders-2026-11-30.txt): each line here is read whole, then built by a tc2* effect
@@ -6542,7 +6694,7 @@
     }
     a.watch = a.triggers.some(t => t.kinds.some(k => k === 'landfall' || k === 'tokenEnter' || k === 'permEtb' || k === 'countersPut'));
     // lifeWatch: pays off for EVERY point of life you gain (Sanguine Bond, Treebeard). lifeThreshold: only needs N life once a turn (Frodo: 3).
-    a.lifeWatch = a.triggers.some(t => t.kinds.includes('lifeGain'));
+    a.lifeWatch = a.triggers.some(t => t.kinds.includes('lifeGain')); if (a.statics.pre2dTalent) { a.lifeWatch = false; a.lifeThreshold = 1; }          // PRE-W2D Gourmand's Talent: only the first life gain each turn counts
     // a win whose condition the engine cannot check never happens: the coverage report says so instead of calling the line understood
     for (const t of a.triggers.concat(a.pwAbilities)) if (t.fx.some(f => f.type === 'win' && f.cond && f.cond.kind === 'never')) { const cr = a.coverage.find(r => r.text === t.text); if (cr) cr.status = t.fx.length > 1 ? 'partial' : 'ignored'; }
     a.lifeThreshold = Math.max(0, ...a.triggers.filter(t => t.cond && t.cond.kind === 'lifeGained').map(t => t.cond.min));
@@ -7582,7 +7734,7 @@
     let dp = base.dp + (don ? 2 : 0), dt = base.dt + (don ? 2 : 0); const kw = new Set(base.kw); if (don) { kw.add('menace'); kw.add('deathtouch'); }
     if (!att) return { dp, dt, kw };
     for (const b of att) {
-      const k = !b.per ? 1 : b.per === 'attached' ? ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) ? g.battlefield.filter(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)) : []).length : b.per === 'srcCounters' ? Math.max(0, b.src.counters || 0) : b.per === 'srcCharge' ? ((b.src.other && b.src.other.charge) || 0)
+      const k = !b.per ? 1 : b.per === 'pre2dSqueak' ? pre2dSqueakN(g, p) : b.per === 'attached' ? ((tableHas(g, 'isAura') || tableHas(g, 'isEquipment')) ? g.battlefield.filter(q => q.attachedTo === p.iid && (q.card.a.isAura || q.card.a.isEquipment)) : []).length : b.per === 'srcCounters' ? Math.max(0, b.src.counters || 0) : b.per === 'srcCharge' ? ((b.src.other && b.src.other.charge) || 0)
         : b.per === 'auraOnCreature' ? (tableHas(g, 'isAura') ? g.battlefield.filter(q => q.card.a.isAura && q.attachedTo != null && g.battlefield.some(x => x.iid === q.attachedTo && isCreaturePerm(x))) : []).length : b.per === 'otherEnch' ? bothSides(g).filter(q => q !== b.src && enchOn(g, q)).length : b.per === 'ygrave' ? ((b.src.hostile2 && b.src.hostile2.hg && b.src.hostile2.hg.graveyard.length) || 0) : b.per === 'srcOther' ? ((b.src.other && b.src.other[b.counter]) || 0) : b.per === 'cmdrMv' ? cmdrMvMax(g) : b.per === 'landType' ? g.battlefield.filter(q => q.asLand && new RegExp('\\b' + b.landType + '\\b', 'i').test(q.card.type_line || '')).length : countWhat(g, b.per, null); dp += b.p * k; dt += b.t * k; b.keywords.forEach(x => kw.add(x)); if (b.legendKw && p.card.a.isLegendary) b.legendKw.forEach(x => kw.add(x)); }          // Champion's Helm: hexproof for a legendary creature; a "for each" bonus counts now
     return { dp, dt, kw };
   }
@@ -9510,7 +9662,7 @@
     for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'discipleVault') ? x.battlefield.filter(y => y.card.a.discipleVault) : [])) damageOpp(x, 1, ev || [], q, false, true); }          // Disciple of the Vault
   // a sacrifice (CR 701.21): the "whenever you sacrifice" triggers see it while the permanent is still there, then it leaves the battlefield
   function sacBarred(g, q) { return !!(q.card.a.cantSac || (q.noSacTurn != null && q.noSacTurn === turnSeq(g))); }          // BUNDLE307: Alexios (cantSac) and Slicer (noSacTurn = this turn) can't be sacrificed; every pool that picks a victim checks it
-  function markDmg(g, to, from) { if (!to || !to.card || !from || from.iid == null) return; const t = turnSeq(g), d = to.dmgFrom && to.dmgFrom.turn === t ? to.dmgFrom.ids : []; to.dmgFrom = { turn: t, ids: d.includes(from.iid) ? d : d.concat(from.iid) }; }          // FAM-3: which sources damaged this permanent this turn (Predator Ooze)
+  function markDmg(g, to, from, n, sg) { if (!to || !to.card || !from || from.iid == null) return; if (n > 0 && to.card.a.pre2dGroth) pre2dGrothMark(g, to, from, n, sg); const t = turnSeq(g), d = to.dmgFrom && to.dmgFrom.turn === t ? to.dmgFrom.ids : []; to.dmgFrom = { turn: t, ids: d.includes(from.iid) ? d : d.concat(from.iid) }; }          // FAM-3: which sources damaged this permanent this turn (Predator Ooze)
   function sacMatch(perm, t) { if (!t.sacFilter) return true; const tl = (perm.card.type_line || '').toLowerCase(); return t.sacFilter.split('|').some(w => w === 'permanent' || (w === 'creature' ? isCreaturePerm(perm) : w === 'artifact' ? !!perm.card.a.isArtifact : tl.includes(w))); }          // R8-05: 'permanent' accepts every sacrifice (Blood Aspirant); FAM-3: what a "whenever you sacrifice <artifact or creature | Eldrazi>" trigger accepts
   function sacOk(g, arr) { return arr.filter(q => !sacBarred(g, q)); }          // ROBUST9: the one filter every sacrifice pool goes through
   function sacPerm(g, p, ev, dest) { if (sacBarred(g, p)) { (ev || []).push({ type: 'note', text: `${p.card.name} can't be sacrificed this turn`, source: p }); return null; } sacEvent(g, p, ev || []); return leavePerm(g, p, ev, dest); }          // Slicer, Hired Muscle: "can't be sacrificed this turn" (control cost paid elsewhere does not check this)
@@ -9521,7 +9673,7 @@
   }
   function sacEvent(g, perm, ev) { if (sacBarred(g, perm)) { perm._sacVeto = true; return; } if (g.dry) return; perm._sacrificing = true; jawsPing(g, perm, ev); artYard(g, perm, ev);          // the permanent is already gone as the "whenever you sacrifice" triggers choose targets (targetable)
     if (tableHas(g, 'riveteers') && isCreaturePerm(perm) && g.battlefield.includes(perm)) for (const q of g.battlefield) if (q.card.a.riveteers && q.rivTurn !== g.turn && gyTarget0(g, (perm.card.a.mv || 0) - 1)) { q.rivTurn = g.turn; applyEffects(g, [{ type: 'reanimate', from: 'own', zombie: false, maxMv: (perm.card.a.mv || 0) - 1, tapped: true }], q, ev || [], null); break; }          // rules batch 65: Riveteers Ascendancy, once a turn
-    for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'carmen') ? x.battlefield.filter(y => y.card.a.carmen && y !== perm) : [])) { addCounters(x, q, '+1/+1', 1, ev || [], q); gainLife(x, 1, ev || [], q); } if (perm.token && /^Food$/.test(perm.card.name || '')) for (const q of (tableHas(g, 'camellia') ? g.battlefield.filter(x => x.card.a.camellia) : [])) createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Squirrel'], keywords: [], artifact: false, name: 'Squirrel' }, 1, ev || [], q); if (g.opp && !perm.token && perm.inst) betrayQueue(g, perm.inst, false); for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) { if (t.kinds.includes('anySac') && !(t.another && q === perm) && (!t.sacFilter || sacMatch(perm, t))) fire(g, t, q, ev, perm); if (t.kinds.includes('artifactSac') && artOn(g, perm) && q !== perm) fire(g, t, q, ev, perm); }
+    for (const x of [g].concat(otherPlayers(g))) for (const q of (tableHas(x, 'carmen') ? x.battlefield.filter(y => y.card.a.carmen && y !== perm) : [])) { addCounters(x, q, '+1/+1', 1, ev || [], q); gainLife(x, 1, ev || [], q); } if (perm.token && !perm._foodBatch && /^Food$/.test(perm.card.name || '')) for (const q of (tableHas(g, 'camellia') ? g.battlefield.filter(x => x.card.a.camellia) : [])) createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Squirrel'], keywords: [], artifact: false, name: 'Squirrel' }, 1, ev || [], q); if (g.opp && !perm.token && perm.inst) betrayQueue(g, perm.inst, false); for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) { if (t.kinds.includes('anySac') && !(t.another && q === perm) && (!t.sacFilter || sacMatch(perm, t))) fire(g, t, q, ev, perm); if (t.kinds.includes('artifactSac') && artOn(g, perm) && q !== perm) fire(g, t, q, ev, perm); }
     for (const o of otherPlayers(g)) for (const q of (tableHas(o, 'anyPlayerSac') ? o.battlefield.slice() : NONE)) for (const t of q.card.a.triggers) if (t.anyPlayer && t.kinds.includes('anySac') && (!t.sacFilter || sacMatch(perm, t))) fire(o, t, q, ev, perm); }          // "whenever a player sacrifices": the other players' sacrifices too (Mayhem Devil)
   // CT49 / review297: Necropotence "whenever you discard a card, exile that card from your graveyard"
   function necroExile(g, inst, ev) {
@@ -9554,7 +9706,7 @@
   function ringLoot(g, ev) { const d = []; draw(g, 1, d); ev.push(...d); discardWorst(g, ev); }
 
   // Food: sacrificing one fires "whenever you sacrifice a Food" (Nuka-Cola, Rapacious Guest) and "a token leaves" (Nadier's Nightblade, Mirkwood Bats)
-  function foodsOf(g) { return bfInfo(g).foods.slice(); }
+  function foodsOf(g) { const f = bfInfo(g).foods.slice(); return tableHas(g, 'statics.pre2dTalent') ? pre2dFoods(g, f) : f; }          // PRE-W2D Gourmand's Talent
   // Foods you can spend on cards and recursion: the ones needed to crack for the life a trigger like Frodo's or Sorin's still requires are kept back
   function extraFoods(g) {
     const info = bfInfo(g);
@@ -9564,7 +9716,7 @@
   function sacrificeFoods(g, n, ev) {
     const foods = foodsOf(g).sort((x, y) => (y.tapped ? 1 : 0) - (x.tapped ? 1 : 0));        // spend the tapped ones first
     const gone = foods.slice(0, n);
-    for (const f of gone) { removePerm(g, f); artYard(g, f, ev); }
+    for (const f of gone) { f._foodBatch = true; sacEvent(g, f, ev); removePerm(g, f); artYard(g, f, ev); }          // PRE-W2D: sacrificing a Food is a sacrifice
     if (gone.length && !g.dry) for (const q of (tableHas(g, 'camellia') ? g.battlefield.filter(x => x.card.a.camellia) : [])) createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 1, t: 1, colors: ['G'], subtypes: ['Squirrel'], keywords: [], artifact: false, name: 'Squirrel' }, 1, ev, q);          // Camellia, the Seedmiser
     ev.push({ type: 'note', text: `Sacrificed ${gone.length} Food${gone.length === 1 ? '' : 's'}` });
     for (const f of gone) for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('foodSac')) fire(g, t, q, ev, f);
@@ -10990,6 +11142,7 @@
     const payFor = (p, cost, tap) => { if (p.card.a.isArtifact && stonyOn(g)) return false; const c = actCost(g, p, cost); if (tap) { if (p.tapped || (p.sick && isCreaturePerm(p) && !hasKw(g, p, 'haste'))) return false; p.tapped = true; } const prev = g._payFor; g._payFor = { abilityOf: p }; try { if (canPay(c, units()) && pay(g, c) != null) return true; } finally { g._payFor = prev; } if (tap) p.tapped = false; return false; };          // an ability: creature-ability mana (Castle Garenbrig) counts
     const note = (p, text) => ev.push({ type: 'note', text: `${p.card.name}: ${text}`, source: p });
     const landsOn = g.battlefield.filter(q => q.asLand).length;
+    if (pre2dAuto(g, ev)) return true;          // PRE-W2D: The Odd Acorn Gang, Insatiable Frugivore
     const bigPermanent = ok => g.library.filter(i => i.card.a.isPermanent && !i.card.a.isLand && ok(i) && !entryBlocked(g, i.card, 'lib')).sort((x, y) => (y.card.a.mv || 0) - (x.card.a.mv || 0))[0];          // the biggest permanent in the library
     for (const p of g.battlefield.slice()) {          // TEACH-FGR Blast Zone: with spare mana after combat the autopilot sacrifices it when the counters kill clearly more of theirs than of yours, or adds counters toward the best mana value
       if (!p.card.a.blastZone || !g.opp || g.dry || !g.combatDone || p.tapped || abilBlocked(g, p, false)) continue;
@@ -21045,6 +21198,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["r1802Scott", fxc_r1802Scott],
     ["r1802Vox", fxc_r1802Vox],
     ["exploreSelf", fxc_exploreSelf],
+    ["pre2dGroth", fxc_pre2dGroth], ["pre2dFirst", fxc_pre2dFirst], ["pre2dSteal", fxc_pre2dSteal], ["pre2dCache", fxc_pre2dCache], ["pre2dFrug", fxc_pre2dFrug], ["pre2dAttach", fxc_pre2dAttach], ["pre2dHide", fxc_pre2dHide], ["pre2dPlayHid", fxc_pre2dPlayHid],
     ["pre1aManifestCtr", fxc_pre1aManifestCtr],
     ["pre1aColorlessMay", fxc_pre1aColorlessMay],
     ["pre1aSuspect", fxc_pre1aSuspect],
@@ -25769,11 +25923,12 @@ g.actSeq = (g.actSeq || 0) + 1;
       const cu = { generic: a.selfUntap, pips: [], x: 0 };
       add(`Untap ${p.card.name}`, cu, blocked || payWhy(cu), ev => { pay(g, cu); ev.push({ type: 'activate', perm: p, text: `${costText(cu)}: Untap ${p.card.name}.` }); resolveAs(ev, `Untap ${p.card.name}.`, e => { p.tapped = false; touch(g); manualLoop(g, e); }); });
     }
+    pre2dMenu(g, p, a, add, resolveAs, blocked, payWhy);          // PRE-W2D: Bootleggers' Stash, The Odd Acorn Gang, Insatiable Frugivore
     if (foodsOf(g).includes(p)) {                                                                        // a Food: {2}, {T}, sacrifice it: gain 3 life (Sam: {1})
       const c = foodCostOf(g);
       add('Gain 3 life (tap and sacrifice this Food)', c, blocked || (p.tapped ? 'it is tapped' : null) || payWhy(c), ev => {
         pay(g, c); p.tapped = true; ev.push({ type: 'activate', perm: p, text: `${costText(c)}, {T}, Sacrifice this Food: You gain 3 life.` });
-        removePerm(g, p); artYard(g, p, ev);
+        sacEvent(g, p, ev); removePerm(g, p); artYard(g, p, ev);          // PRE-W2D: a Food crack is a sacrifice (Moonstone Eulogist, Korvold)
         for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('foodSac')) fire(g, t, q, ev, p);
         flushLeaves(g, ev); resolveAs(ev, 'You gain 3 life.', e => gainLife(g, 3, e, null));
       });
@@ -28953,6 +29108,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (!g.dry) for (const h of hitters.filter(x => x.insightTurn === g.turn && g.battlefield.includes(x))) { const n = Math.max(0, powerOf(g, h)) * (hasKw(g, h, 'double strike') ? 2 : 1); if (n) { draw(g, Math.min(n, g.library.length), ev); ev.push({ type: 'note', text: `Hunter's Insight: ${h.card.name} dealt ${n}, draw ${n}`, source: h }); } }          // T-036
         if (!g.dry) for (const h of hitters) { const kw = h.kangDraw && h.kangDraw.who; if (kw && !kw.dead && h.kangDraw.until >= turnSeq(g) && kw.library.length) { draw(kw, 1, ev); ev.push({ type: 'note', text: `Kang Dynasty: ${h.card.name} dealt combat damage to a player, ${kw.name || 'its controller'} draws a card`, source: h }); } }          // CT45: Kang Dynasty, until its controller's next turn
         if (!g.dry && g.heistTurn === g.turn && hitters.length) createTokens(g, { type: 'token', n: 1, tapped: true, creature: false, artifact: true, name: 'Treasure' }, hitters.length, ev, null);          // Great Train Heist
+        if (hitters.length && !g.dry && tableHas(g, 'statics.bello')) pre2dHit(g, hitters, ev);          // PRE-W2D Bello: the draw
         if (!g.dry && hitters.length) for (const w of g.battlefield.slice()) if (w.siegeMode === 'frostJeskai' && g.library.length) { draw(g, 1, ev); ev.push({ type: 'note', text: `${w.card.name} (Jeskai): combat damage to a player, draw a card`, source: w }); }
         if (!g.dry && isPod(g) && (tableHas(g, 'kediss') && g.battlefield.some(q => q.card.a.kediss))) for (const h of hitters.filter(x => x.card.commander)) { const amt = Math.max(0, powerOf(g, h)); for (const o of otherPlayers(g)) if (o !== g.opp) o.life -= amt; ev.push({ type: 'note', text: `Kediss: ${amt} damage to each other opponent`, source: h }); checkKill(g, ev); }
         for (const q of (tableHas(g, 'soulbondDraw') ? g.battlefield.slice() : NONE)) if (q.card.a.soulbondDraw && q.pairedWith != null) { const mate = g.battlefield.find(x => x.iid === q.pairedWith); if (mate) for (const h of [q, mate]) if (hitters.includes(h) && g.library.length) { draw(g, 1, ev); ev.push({ type: 'note', text: `${q.card.name}: ${h.card.name} dealt damage, draw a card`, source: q }); } }          // Tandem Lookout
@@ -29154,6 +29310,7 @@ g.actSeq = (g.actSeq || 0) + 1;
 
   function endTurn(g) { return acting(g, () => { const ev = g.match && g.match.restart ? [] : endTurn0(g); endControl(g, ev); if (g.match && g.match.restart && g.match.restart.by === g) doRestart(g.match, ev); return ev; }); }
   function endTurn0(g) {
+    pre2dEnd(g);          // PRE-W2D Bootleggers' Stash: the autopilot's spare lands make Treasures
     emptyPool(g);          // T-101: the second main phase ends
     if (!g.dry) for (const x of [g].concat(otherPlayers(g))) if (x.jarPending) { x.jarPending = false; const back = (x.jarCards || []).splice(0).filter(i => x.exile.includes(i)); const mine = x.hand.splice(0); x.graveyard.push(...mine); back.forEach(i => { x.exile.splice(x.exile.indexOf(i), 1); x.hand.push(i); }); }          // deckverify-0: Memory Jar: the next end step
     // CR 603.7, 603.7b: "at the beginning of the next end step" returns that were set up before this end step happen in it; one set up during it (a creature that dies in the end-step window, a sacrifice at the end step) waits for the next turn's
@@ -31107,7 +31264,7 @@ g.actSeq = (g.actSeq || 0) + 1;
         else if (!npC && colorsOf(m.game, m.from.card).length > 0 && auraProtAll(m.game, m.to)) { /* R12-03 Spectra Ward: protection from each color: the damage is prevented */ }
         else if (m.to.card.a.polukranos && (m.to.counters || 0) > 0) { m.to.counters = Math.max(0, m.to.counters - m.n); }          // Polukranos: counters instead of damage
         else if (m.n > 0 && (m.n = r606Creature(m.game === g ? d : g, m.to, m.n, m.from && m.from.card ? m.game : g, m.from, ev, true, r606NoPrev(m.game))) <= 0) { /* R6-06: prevented (Loyal Unicorn, Crystal Fragments, Temple Altisaur, Multiclass Baldric, Gisela) */ }
-        else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.to.shield > 0 && m.n > 0 && !npC) { const k = Math.min(m.to.shield, m.n); m.to.shield -= k; m.n -= k; } /* Eiganjo Castle: the next damage is prevented */ if (m.n > 0 && !g.dry && !npC && shieldHit(g, m.to, ev, 'damage')) m.n = 0; /* review 325 + GAPS8: a shield counter PREVENTS the damage (no lifelink, no damage trigger) */ m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && m.to.animated && m.to.animated.loyaltyDmg) m.to.loyalty = Math.max(0, (m.to.loyalty || 0) - m.n); if (m.n > 0 && !g.dry) markDmg(g, m.to, m.from); if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (m.n > 0 && deathtouch(m.game, m.from)) m.to.dt = true; /* review 325: damage absorbed by a shield is no deathtouch damage */ if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
+        else { if (!g.dry && m.n > 0) m.n *= twinMult(g) * ownMult(m.game || g); if (m.to.shield > 0 && m.n > 0 && !npC) { const k = Math.min(m.to.shield, m.n); m.to.shield -= k; m.n -= k; } /* Eiganjo Castle: the next damage is prevented */ if (m.n > 0 && !g.dry && !npC && shieldHit(g, m.to, ev, 'damage')) m.n = 0; /* review 325 + GAPS8: a shield counter PREVENTS the damage (no lifelink, no damage trigger) */ m.to.dmg = (m.to.dmg || 0) + m.n; if (m.n > 0 && m.to.animated && m.to.animated.loyaltyDmg) m.to.loyalty = Math.max(0, (m.to.loyalty || 0) - m.n); if (m.n > 0 && !g.dry) markDmg(g, m.to, m.from, m.n, m.game); if (m.n > 0 && !g.dry) { const tg = m.game === g ? g.opp : g; if (tg && m.to.card.a.bodyKnow) draw(tg, m.n, ev); if (tg) dealtDamageHooks(tg, m.to, m.n, ev, undefined, undefined, true); } /* Body of Knowledge, Stuffy Doll, Wrathful Red Dragon */ if (m.n > 0 && deathtouch(m.game, m.from)) m.to.dt = true; /* review 325: damage absorbed by a shield is no deathtouch damage */ if (m.to.card.a.taunter && !g.dry && m.n > 0) { const own = m.game === g ? d : g; ev.push({ type: 'note', text: `${m.to.card.name} is dealt ${m.n} damage and deals that much to its opponent`, source: m.to }); damageOpp(own, m.n, ev, m.to, true); } }          // Brash Taunter
         if (hasKw(m.game, m.from, 'lifelink')) { if (m.game === g) ll += m.n; else llD += m.n; }
       }
       if (!g.dry) { const dd = new Set(); for (const m of marks) if (m.n > 0 && m.from && m.game && m.from.drawWatch === m.game.turn) dd.add(m); for (const m of dd) if (m.game.library.length) { draw(m.game, 1, ev); ev.push({ type: 'note', text: `Tamiyo: ${m.from.card.name} dealt combat damage: a card is drawn`, source: m.from }); } }          // T-139 part 3: Tamiyo, Field Researcher +1
@@ -32677,7 +32834,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (q.shield > 0 && !r606np) { const k = Math.min(q.shield, n); q.shield -= k; n -= k; if (n <= 0) return; }          // Eiganjo Castle: the next damage is prevented
     if (!gg.dry && !r606np && shieldHit(gg, q, ev, 'damage')) return;          // GAPS8: a shield counter takes the damage instead
     if (q.card.a.polukranos && (q.counters || 0) > 0) { q.counters = Math.max(0, q.counters - n); if (toughnessOf(gg, q) <= 0) { leavePerm(gg, q, ev); flushLeaves(gg, ev); } return; }
-    if (n > 0 && !gg.dry) markDmg(gg, q, src);
+    if (n > 0 && !gg.dry) markDmg(gg, q, src, n, sg);
     if (n > 0 && src && src.card && src.card.a.r404Hid && sg) r404HidHit(sg, src, n, 0, null, ev);          // R4-04: a Vessel's noncombat damage to a creature (fight, bite)
     if (n > 0 && sg && !sg.dry && src && src.card && src.card.a.isCreature && sg.battlefield.includes(src) && hasKw(sg, src, 'lifelink')) gainLife(sg, n, ev, src);          // R12-03: lifelink on a creature's noncombat damage to a creature
     q.dmg = (q.dmg || 0) + n; if (q.animated && q.animated.loyaltyDmg) q.loyalty = Math.max(0, (q.loyalty || 0) - n); if (q.card.a.bodyKnow) draw(gg, n, ev); dealtDamageHooks(gg, q, n, ev); if (n === 1 && sg && sg !== gg && !sg.dry && sg.opp === gg) ghyrsonEcho(sg, src, q, ev);          // Ghyrson Starn          // Body of Knowledge, Stuffy Doll
