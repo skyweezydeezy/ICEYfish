@@ -3,7 +3,9 @@
 ICEYfish - self-updater. start.bat runs this before the server, so starting the app always gives you the newest version.
 
 What it does:
-  * Asks GitHub which commit is newest. If you already have it, nothing is downloaded.
+  * Asks the ICEYfish site (it publishes update/manifest.json and update/app.zip with every release) which version is newest.
+    If the site cannot be reached it asks GitHub instead (only works while the repository is public).
+  * Asks which commit is newest. If you already have it, nothing is downloaded.
   * Otherwise downloads that commit as a zip, checks it, and copies it over this folder.
     Files that were removed from the app are removed here too. Nothing else in the folder is touched.
   * If this folder is a git checkout (it has a .git folder), it runs "git pull --ff-only" instead.
@@ -11,6 +13,7 @@ What it does:
 
 Standard library only. Skip it with:  start.bat --no-update   (or set GOLDFISH_NO_UPDATE=1)
 """
+import hashlib
 import io
 import json
 import os
@@ -23,6 +26,9 @@ import zipfile
 from pathlib import Path
 
 REPO = os.environ.get("GOLDFISH_UPDATE_REPO", "https://github.com/skyweezydeezy/ICEYfish").rstrip("/")
+# The site publishes the update itself, so a private repository does not stop updates. GOLDFISH_UPDATE_SITE overrides it;
+# setting GOLDFISH_UPDATE_REPO alone (a mirror, a test server) turns the site off, so that source is used as it always was.
+SITE = os.environ.get("GOLDFISH_UPDATE_SITE", "" if os.environ.get("GOLDFISH_UPDATE_REPO") else "https://iceyfish.com").rstrip("/")
 REF = os.environ.get("GOLDFISH_UPDATE_REF", "HEAD")   # HEAD = the repo's default branch; or a branch name, tag or full commit id
 HERE = Path(__file__).resolve().parent
 MANIFEST = ".goldfish-install.json"
@@ -67,6 +73,24 @@ def remote_sha(repo=REPO, ref=REF, timeout=8):
         if len(parts) == 2 and parts[1] in want and re.fullmatch(r"[0-9a-f]{40}", parts[0]):
             return parts[0]
     raise RuntimeError("could not find '%s' in %s" % (ref, repo))
+
+
+def site_latest(site, timeout=8):
+    """The newest release the site publishes: {"sha", "zip", "bytes", "sha256"}. Raises if it is missing or malformed."""
+    m = json.loads(http_get(site + "/update/manifest.json", timeout, 1024 * 1024).decode("utf-8"))
+    if not (isinstance(m, dict) and isinstance(m.get("sha"), str) and re.fullmatch(r"[0-9a-f]{40}", m["sha"])
+            and isinstance(m.get("zip"), str) and re.fullmatch(r"[A-Za-z0-9._-]+\.zip", m["zip"])
+            and isinstance(m.get("bytes"), int) and 0 < m["bytes"] <= MAX_ZIP
+            and isinstance(m.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", m["sha256"])):
+        raise RuntimeError("the site's update manifest is not valid")
+    return m
+
+
+def site_zip(site, m, timeout=120):
+    data = http_get(site + "/update/" + m["zip"], timeout)
+    if len(data) != m["bytes"] or hashlib.sha256(data).hexdigest() != m["sha256"]:
+        raise RuntimeError("the download does not match the site's manifest")
+    return data
 
 
 def safe_rel(rel):
@@ -170,16 +194,41 @@ def git_pull(root):
         print("[update] Updated with git pull.")
 
 
-def update(root=None, sub=None, repo=None, ref=None):
-    """Returns 'current', 'updated' or 'git'. Raises on failure."""
+def update(root=None, sub=None, repo=None, ref=None, site=None):
+    """Returns 'current', 'updated' or 'git'. Raises on failure.
+    The site is tried first for the newest version (ref HEAD). A named branch, tag or commit, or an explicit repo without
+    an explicit site, goes to the git host as before."""
     if root is None:
         root, sub = install_root()
+    if site is None:
+        site = SITE if repo is None else ""
     repo = repo or REPO
     ref = ref or REF
     if (root / ".git").exists() or (root.parent / ".git").exists() and sub:
         git_pull(root)
         return "git"
-    sha = remote_sha(repo, ref)
+    site_err = None
+    if site and ref == "HEAD":
+        try:
+            m = site_latest(site)
+            have = read_manifest(root).get("sha")
+            if have == m["sha"]:
+                print("[update] You have the newest version (%s)." % m["sha"][:7])
+                return "current"
+            print("[update] Downloading the newest version (%s)..." % m["sha"][:7])
+            data = site_zip(site, m)
+            changed, removed = apply_zip(data, root, sub, m["sha"])
+            print("[update] Updated: %d file(s) changed, %d removed." % (len(changed), len(removed)))
+            return "updated"
+        except Exception as e:
+            site_err = e
+            print("[update] The site did not give an update (%s); trying GitHub." % (str(e) or type(e).__name__))
+    try:
+        sha = remote_sha(repo, ref)
+    except Exception as e:
+        if site_err:
+            raise RuntimeError("the site: %s; GitHub: %s" % (str(site_err) or type(site_err).__name__, str(e) or type(e).__name__))
+        raise
     have = read_manifest(root).get("sha")
     if have == sha:
         print("[update] You have the newest version (%s)." % sha[:7])

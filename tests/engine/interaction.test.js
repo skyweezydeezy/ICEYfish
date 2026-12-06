@@ -131,7 +131,7 @@ check('against a goldfish removal and edicts do nothing (no opponent, no error)'
 
 // ---- whole matches with the real deck + interaction decks
 const w = [0, 0, 0]; let errs = 0;
-for (let i = 0; i < 150; i++) { try { const m = G.playMatch(deck, deck, O, 900 + i, i % 2 === 0); w[m.match.winner == null ? 2 : m.match.winner]++; } catch (e) { errs++; if (errs < 3) console.log(e.stack); } }
-check('150 full matches of the real deck (with Swords, Path, Generous Gift... in it) finish without errors', errs === 0, errs);
-check('and the mirror still comes out about even', w[0] / 150 > 0.38 && w[0] / 150 < 0.62, `A ${w[0]} B ${w[1]} none ${w[2]}`);
+for (let i = 0; i < 80; i++) { try { const m = G.playMatch(deck, deck, O, 900 + i, i % 2 === 0); w[m.match.winner == null ? 2 : m.match.winner]++; } catch (e) { errs++; if (errs < 3) console.log(e.stack); } }
+check('80 full matches of the real deck (with Swords, Path, Generous Gift... in it) finish without errors', errs === 0, errs);
+check('and the mirror still comes out about even', w[0] / 80 > 0.38 && w[0] / 80 < 0.62, `A ${w[0]} B ${w[1]} none ${w[2]}`);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

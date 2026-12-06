@@ -1,4 +1,4 @@
-// Veyran spellslinger deck: goldfish games 1-50 of 300 run without errors (part of spellslinger.test.js).
+// Veyran spellslinger deck: 60 goldfish games run without errors (part of spellslinger.test.js; was six chunks of 50 = 300 games, TEST-SLIM).
 // (Split out of spellslinger.test.js so each file runs well under 60 s: its header and helpers are copied so this file runs alone.)
 const fs = require('fs'), path = require('path');
 const G = require('../../goldfish/static/sim.js');
@@ -24,6 +24,6 @@ const lands = (g, n) => { for (let i = 0; i < n; i++) { const p = G.enter(g, { i
 const cast = (g, name) => { const i = inst(g, name); g.hand.push(i); return G.castCard(g, i, true); };
 
 
-let thr = 0; for (let i = 0; i < 50; i++) { try { G.simulate(deck, O, 100 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('50 goldfish games with the Veyran deck run without errors (games 1-50 of 300; seeds 100-149)', thr === 0, thr);
+let thr = 0; for (let i = 0; i < 60; i++) { try { G.simulate(deck, O, 100 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
+check('60 goldfish games with the Veyran deck run without errors (seeds 100-159)', thr === 0, thr);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

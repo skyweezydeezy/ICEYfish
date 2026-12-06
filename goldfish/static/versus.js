@@ -1403,7 +1403,7 @@
     if (st.bar !== bar) { q('.vs-bar').innerHTML = bar; st.bar = bar; }
     C.lightStep(q('.vs-steps'), D, gm.over ? null : gm.step, gm.match.names[cur(gm).pid]);
     { const sb = q('.speed-bar'); if (sb) sb.hidden = gm.remote != null; }          // the pace of a game against a person is fixed (slowOf)
-    endUi(mode, gm); tickClock(mode);          // the clock follows the game at once (a turn passing to an autopilot hides it now, not at the next 250 ms tick)
+    endUi(mode, gm); ctxDone(mode, gm); tickClock(mode);          // the clock follows the game at once (a turn passing to an autopilot hides it now, not at the next 250 ms tick)
     if (gm.remote != null) setTimeout(() => pump(mode));          // a move of the other player may be waiting for this moment
   }
   // In the card viewer, a card of yours shows the choices the table gives it: cast or play it, play it as a land, cycle it, the mulligan
@@ -1506,6 +1506,7 @@
         if (ct && ct.closest('.vs-hand, .vs-seat') && A.cardOf(ct)) { e.stopPropagation(); return A.viewCard(A.cardOf(ct), ct); } }
       if (hit('vs-loopbtn')) { const cb = V[mode].q('.vs-loop'); cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); V[mode].bar = null; return render(mode); }          // T-121: the table-focus view hides the setup row, so the Loop setting is on the bar too
       if (hit('vs-looks')) { if (window.__isfLooks) window.__isfLooks.open(); return; }
+      if (hit('vs-ctx')) return ctxBack(mode);
       if (hit('vs-again')) return endChoice(mode, 'again');
       if (hit('vs-change')) return endChoice(mode, 'change');
       if (hit('vs-leave')) { if (window.ISFSpot) window.ISFSpot.closeSlow(); } if (hit('vs-leave')) return endChoice(mode, 'leave');
@@ -1691,7 +1692,7 @@
   const whyHtml = gm => gm.overWhy ? `<details class="vs-why"><summary title="Why the game ended"><span class="vs-why-s">${esc(gm.overWhy)}</span> <span class="vs-why-i" aria-label="Details"><svg class="fa" data-icon="circle-info" aria-hidden="true"><use href="#fa-circle-info"></use></svg></span></summary><span class="vs-why-d">${esc(gm.overDetail || '')}</span></details>` : '';
   function endUi(mode, gm) {
     const st = V[mode], host = st.q('.vs-screen');
-    const kind = gm.human == null || st.looping ? null : gm.over ? 'over' : gm.games[gm.human].dead && !gm.watching ? 'out' : null;
+    const kind = st.ctx && st.ctx.game === gm && gm.over ? 'ctx' : gm.human == null || st.looping ? null : gm.over ? 'over' : gm.games[gm.human].dead && !gm.watching ? 'out' : null;
     const old = host.querySelector('.vs-endp, .vs-outbar');
     if (!kind) { if (old) old.remove(); st.endSig = null; return; }
     const io = gm.io, end = io && io.end, conn = io ? io.connected() : true, them = gm.remote != null ? gm.match.names[gm.remote] : '';
@@ -1699,7 +1700,8 @@
     if (old && st.endSig === sig) return;
     st.endSig = sig;
     let html;
-    if (kind === 'out') html = `<div class="vs-outbar" role="status"><b>You're out.</b> <span class="hint">The others play on.</span> <button class="vs-watch">Watch</button><button class="ghost vs-leave">Leave</button></div>`;
+    if (kind === 'ctx') html = `<div class="vs-endp" role="dialog" aria-label="Game over"><b class="vs-endt">${esc(gm.over)}</b>${whyHtml(gm)}${enderHtml(gm)}<div class="row wrap"><button class="primary vs-ctx">${esc(st.ctx.back || 'Continue')}</button></div></div>`;
+    else if (kind === 'out') html = `<div class="vs-outbar" role="status"><b>You're out.</b> <span class="hint">The others play on.</span> <button class="vs-watch">Watch</button><button class="ghost vs-leave">Leave</button></div>`;
     else {
       const left = !!(end && end.left), off = io && (!conn || left), busy = !!(end && (end.asked || end.incoming));
       const notes = [];
@@ -1722,6 +1724,8 @@
     st.game = null; st.table = null; st.endSig = null; C.close();
     const e = st.q('.vs-endp, .vs-outbar'); if (e) e.remove();
     st.q('.vs-game').hidden = true; document.body.classList.remove('tleft');
+    const c = st.ctx; st.ctx = null;
+    if (c && c.leave && !c.reported) { c.leave(); return; }          // a Mini game's game left before its end: back to the Mini game, nothing reported
     if (back && window.__isfShowTab) window.__isfShowTab(from && from !== mode ? from : 'deck');
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1732,6 +1736,28 @@
     if (gm.io) gm.io.leave();
     closeTable(mode, true);
   }
+
+  // ---------- a game for a Mini game (games.js: Ladder, Tournament) ----------
+  // V.play(mode, { opp: 'builtin:<file>', seat: 'human' | 'auto', back: 'Back to the Ladder', done(result), leave() }): one game against that deck, with
+  // the table's own settings; done gets 'win', 'loss' or 'draw' once, when the game is over; the game-over panel then has only the back button.
+  // Leaving a game before it is over reports nothing (the Mini game shows the same match again).
+  async function playCtx(mode, ctx) {
+    const st = V[mode]; if (!st.root) build(mode);
+    if (window.__isfShowTab) window.__isfShowTab(mode);
+    st.q('.vs-you').value = ctx.seat === 'auto' ? 'auto' : 'human'; st.q('.vs-loop').checked = false;
+    st.ctx = null; st.lastVals = [ctx.opp];
+    await newGame(mode, true);
+    st.ctx = Object.assign({}, ctx, { game: st.game, reported: false });
+    render(mode);
+  }
+  function ctxDone(mode, gm) {
+    const st = V[mode], c = st.ctx; if (!c || c.game !== gm || c.reported || !gm.over || gm.halted) return;
+    c.reported = true;
+    const w = gm.match.winner, r = w === 0 ? 'win' : w != null ? 'loss' : 'draw';
+    try { c.done && c.done(r, gm.over); } catch (e) { console.error(e); }
+  }
+  function ctxBack(mode) { const st = V[mode], c = st.ctx; st.ctx = null; closeTable(mode, false); if (c && c.leave) c.leave(); }
+  V.play = (mode, ctx) => playCtx(mode, ctx);
 
   // ---------- many games ----------
   async function runSeries(mode) {

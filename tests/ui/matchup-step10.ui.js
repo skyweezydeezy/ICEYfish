@@ -25,7 +25,7 @@ const VIEWS = [[390, 844], [844, 390], [820, 1180], [1280, 800], [1920, 1080]];
   const opt = await p.$eval('#plOppList option:nth-child(2)', e => e.value || e.textContent).catch(() => null);
   await p.evaluate(() => { const l = document.querySelector('#plOppList'); [...l.options].forEach((o, i) => { o.selected = i < 2; }); l.dispatchEvent(new Event('change', { bubbles: true })); });
   check('A/B opponents follow the shared choice', await p.evaluate(() => document.querySelector('#abOpp').value === 'selected' && [...document.querySelector('#abOppList').selectedOptions].length === 2));
-  check('the Opponents box is visible in every lab mode', await p.evaluate(() => { const m = document.querySelector('#plMode'); m.value = 'goldfish'; m.dispatchEvent(new Event('change', { bubbles: true })); const r = document.querySelector('#plOpp').getBoundingClientRect(); return r.width > 0; }));
+  check('the Opponents box (the A/B test\'s) stays visible', await p.evaluate(() => document.querySelector('#plOpp').getBoundingClientRect().width > 0));
   await p.evaluate(() => { const o = document.querySelector('#plOpp'); o.value = 'random'; o.dispatchEvent(new Event('change', { bubbles: true })); });
   check('the choice is remembered in this browser (per deck key)', await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('isf_opps') || 'null'); return m == null || typeof m === 'object'; }));
   for (const [w, h] of VIEWS) {

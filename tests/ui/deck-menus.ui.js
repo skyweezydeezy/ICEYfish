@@ -12,7 +12,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.goto('http://127.0.0.1:8800/');
   await p.waitForFunction(() => document.querySelectorAll('#savedDecks option[value^="builtin:"]').length > 10, null, { timeout: 30000 });
   await p.click('[data-tab=duel]'); await p.click('[data-tab=duel]').then(() => p.click('#tab-duel .vs-mode[data-mode=pod]')); await p.waitForTimeout(500);
-  await p.evaluate(() => { const m = document.querySelector('#plMode'), o = document.querySelector('#plOpp'); if (m && o) { m.value = 'field'; m.dispatchEvent(new Event('change', { bubbles: true })); o.value = 'selected'; o.dispatchEvent(new Event('change', { bubbles: true })); } });
+  await p.evaluate(() => { const o = document.querySelector('#plOpp'); if (o) { o.value = 'selected'; o.dispatchEvent(new Event('change', { bubbles: true })); } });
   await p.waitForTimeout(300);
   const read = sel => p.$$eval(sel, els => els.map(el => [...el.querySelectorAll('optgroup')].map(g => ({ label: g.label, n: g.children.length, colors: [...g.children].map(o => (o.textContent.split(' · ')[1] || '').trim()) }))));
   for (const [name, sel] of [['Build: deck list', '#savedDecks'], ['Mirror opponent (hidden copy of the Duel one)', '#mmOpp'], ['Duel: opponent', '#tab-duel .vs-opp'], ['Pod: opponents', '#tab-pod .vs-opp'], ['Lab: opponent list', '#plOppList']]) {

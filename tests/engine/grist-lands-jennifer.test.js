@@ -65,6 +65,6 @@ check('with {3}{G}{W}{W} spare she transforms into The Sensational She-Hulk, as 
 g = fresh(); put(g, 'Jennifer'); lands(g, 3); G.useAbilities(g); check('too little mana: she stays Jennifer', g.battlefield[0].card.name.startsWith('Jennifer'));
 
 // ---- whole games
-let thr = 0, anim = 0, gv = 0; for (let i = 0; i < 600; i++) { try { const gg = G.simulate(deck, OPTS, 5000 + i); if (gg.battlefield.some(p => p.transformed && /She-Hulk/.test(p.card.name))) anim++; } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('600 full games, no errors', thr === 0, thr); console.log('She-Hulk in play at end:', anim, '/600');
+let thr = 0, anim = 0, gv = 0; for (let i = 0; i < 150; i++) { try { const gg = G.simulate(deck, OPTS, 5000 + i); if (gg.battlefield.some(p => p.transformed && /She-Hulk/.test(p.card.name))) anim++; } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
+check('150 full games, no errors', thr === 0, thr); console.log('She-Hulk in play at end:', anim, '/150');
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

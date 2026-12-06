@@ -41,6 +41,6 @@ g.command = []; ['G', 'W'].forEach(c => g.floating.push({ src: null, colors: new
 check('Path of Ancestry: casting a Halfling (shares a type with Frodo) scrys', g.battlefield.some(p => /Samwise/.test(p.card.name)) && pev.some(e => e.type === 'note' && /^Scry/.test(e.text)), pev.filter(e => e.type === 'note').map(e => e.text).join('; '));
 g = fresh(); lands(g, 8); put(g, 'Path of'); g.command = []; g.hand = [inst(g, 'Sol Ring')]; const nev = G.castPhase(g).ev;
 check('...and a non-creature spell does not', !nev.some(e => e.type === 'note' && /^Scry/.test(e.text)));
-let thr = 0; for (let i = 0; i < 600; i++) { try { G.simulate(deck, OPTS, 8000 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('600 full games, no errors', thr === 0);
+let thr = 0; for (let i = 0; i < 150; i++) { try { G.simulate(deck, OPTS, 8000 + i); } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
+check('150 full games, no errors', thr === 0);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

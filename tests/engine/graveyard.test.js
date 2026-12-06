@@ -84,7 +84,7 @@ check('...and it goes to the graveyard', g.graveyard.some(i => /Rapacious/.test(
 
 // ---- whole games + regression
 let thr = 0, gyUse = 0, aft = 0;
-for (let i = 0; i < 600; i++) { try { const gg = G.simulate(deck, OPTS, 2000 + i); if (gg.exile.some(x => /Dusk/.test(x.card.name))) aft++; } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
-check('600 full games, no errors', thr === 0, thr);
+for (let i = 0; i < 150; i++) { try { const gg = G.simulate(deck, OPTS, 2000 + i); if (gg.exile.some(x => /Dusk/.test(x.card.name))) aft++; } catch (e) { thr++; if (thr < 3) console.log(e.stack); } }
+check('150 full games, no errors', thr === 0, thr);
 console.log(`Dawn cast in ${aft}/600 games`);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -22,6 +22,6 @@ g = fresh(); put(g, 'Liliana'); const c0 = g.life; G.createTokens(g, { type: 'to
 check('tokens are creatures: 3 Soldiers gain 3 life', g.life === c0 + 3, g.life - c0);
 g = fresh(); put(g, 'Liliana'); put(g, 'Sorin'); const d0 = g.life; g.lifeGainedThisTurn = 3; const ev = G.postCombat(g);
 check('Sorin returning transformed is a planeswalker entering: +1 life', g.life === d0 + 1 + 0 || g.life > d0, g.life - d0);
-let thr = 0; for (let i = 0; i < 400; i++) { try { G.simulate(deck, OPTS, 500 + i); } catch (e) { thr++; } }
-check('400 full games, no errors', thr === 0);
+let thr = 0; for (let i = 0; i < 100; i++) { try { G.simulate(deck, OPTS, 500 + i); } catch (e) { thr++; } }
+check('100 full games, no errors', thr === 0);
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

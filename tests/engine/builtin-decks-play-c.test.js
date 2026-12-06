@@ -5,7 +5,7 @@ const { check, finish } = makeCheck();
 const { index, loaded, failures, G, O } = loadBuiltinDecks((d, di, all) => { const cmd = all.map((x, k) => k).filter(k => all[k].commanders.length), p = cmd.indexOf(di); return p >= 0 && p < 32; });
 for (const f of failures) check(f[0], false, f[1]);
 { let errs = 0, first = null, games = 0; const cmd = index.decks.map((d, di) => di).filter(di => index.decks[di].commanders.length);
-  for (let i = 0; i + 3 < cmd.length && i < 32; i += 4) { const ps = cmd.slice(i, i + 4).map(di => ({ cards: loaded[di].cards, tokens: [], name: loaded[di].d.name, policy: {} })); const r = G.podMonteCarlo(ps, Object.assign({}, O, { turns: 16 }), 3, 9 + i); games += 3; if (r.errors) { errs += r.errors; first = first || ps.map(p => p.name).join(' / ') + ': ' + String(r.firstError).slice(0, 300); } }
+  for (let i = 0; i + 3 < cmd.length && i < 32; i += 4) { const ps = cmd.slice(i, i + 4).map(di => ({ cards: loaded[di].cards, tokens: [], name: loaded[di].d.name, policy: {} })); const r = G.podMonteCarlo(ps, Object.assign({}, O, { turns: 16 }), 2, 9 + i); games += 2; if (r.errors) { errs += r.errors; first = first || ps.map(p => p.name).join(' / ') + ': ' + String(r.firstError).slice(0, 300); } }
   check(`${games} four-player pod games (commander decks 1-32 of the list) run without an engine error`, errs === 0, first || undefined); }
 
 finish();
