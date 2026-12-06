@@ -14,11 +14,11 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 ## Roster
 | Id | Decks | Branch | Status |
 |---|---|---|---|
-| PRE-W2A | exquisite-invention, wretched-ranks (8) | claude/pre-w2a | Planned |
+| PRE-W2A | exquisite-invention, wretched-ranks (8) | claude/pre-w2a | Integrated 4cb727c6 |
 | PRE-W2B | mind-flayarrrs, silverquill-statement (10) | claude/pre-w2b | Integrated aa7dd866 |
 | PRE-W2C | 20-ways-to-win, rebellion-rising (11) | claude/pre-w2c | Integrated a880e9b3 |
 | PRE-W2D | animated-army, squirreled-away (12) | claude/pre-w2d | Integrated f02163e5 |
-| PRE-W2E | arm-for-battle, token-triumph (12) | claude/pre-w2e | Planned |
+| PRE-W2E | arm-for-battle, token-triumph (12) | claude/pre-w2e | Integrated e4124b60 |
 | PRE-W2F | corrupting-influence, dance-of-the-elements (11) | claude/pre-w2f | Integrated 9248c576 |
 | PRE-W2G | jeskai-striker, scions-spellcraft (12) | claude/pre-w2g | Integrated 3123140f |
 | PRE-W2H | lorehold-legacies (6) | claude/pre-w2h | Integrated cba934e2 |
@@ -35,3 +35,4 @@ Briefs: docs/teach/precon-wave2.md (branch claude/precon-wave2-briefs). Owner me
 - 13:36Z GitHub engine green on 2339d56a (batches 2-3, run 47655432424, all 4 shards). Batch-3 worktree (985360b2 = C + H + F): fingerprint --olog byte-identical to v411 (06dacb41); sweep bad 0, 3213 turns, 10739 questions (= v411).
 - 13:37Z batch 5: PRE-W2D f02163e5 then PRE-W2G 3123140f merged (both auto-merge) -> 0235aa36. Hand checks: abilityGate (B, G: separate gate names), TU_KIND (H 'artifact creature', G pool artOrCre: separate keys), Food sacrifice now fires sacEvent (D; combo-more passes), Magma Opus Treasure only from its discard line, Demonstrate read for Transforming Flourish only (G). node --check ok; pre-w2b/c/d/f/g/h, builtin-rules, precon-decks, rules-batch57, combo-more pass; matrix-check --strict d 12, g 12 cards 0/0.
 - 13:43Z GitHub engine green on 3b4e72bd (batch 4, run 47655998635). Batch-4 worktree (c92dfa5a = C + H + F + B): fingerprint --olog byte-identical to v411; sweep bad 0, 3213 turns, 10739 questions (= v411).
+- 13:47Z batch 6: PRE-W2A 4cb727c6 (auto-merge) then PRE-W2E e4124b60 (6 conflicts in sim.js, all union: own blocks G/E; anthemsFor per-ternary 'pre2dSqueak' (D) + 'opps' (E) on one line; typesOf pre2gSub + Wings legend line; FXH lines D + E; combat blocks: B's Leonin call kept, then E's Warcraft blocks line; castBlocked B Hex + E Warcraft / attackHit) -> 58a707ac. E also loosens tools: oracle-probe.js (attacking-creature probe board, landcycling exemption, watchUpgrade for WAIT), deck-watch.js require, r15-01 exclusion list (no conflict). node --check ok; 24 files pass (pre-w2a..h, builtin-rules, precon-decks, rules-batch57, combo-more, r15-01, eng-combat2, attach-double-combat, timing-combat-phases, full-support-combat, oracle-probe*, legality); matrix-check --strict on all 8 files at 58a707ac: 82 cards, 0 gaps 0 warnings. Batch-5 worktree (0235aa36): fingerprint byte-identical to v411; sweep running.
