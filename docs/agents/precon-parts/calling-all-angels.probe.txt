@@ -1,0 +1,134 @@
+<!-- iceyfish-teach-probe -->
+**ICEYfish Teach probe** (automatic; each card cast and played once in a linked 1v1 on the probe board, see docs/agents/ORACLE-PROBE.md)
+
+Summary: 49 ok, 20 unmeasured.
+
+- **Giada, Font of Hope**: nothing failed, some lines not exercised
+  - STATIC: Flying, vigilance
+  - WAIT: Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.
+  - MANA: \{T\}: Add \{W\}. Spend this mana only to cast an Angel spell.
+- **Always Watching**: every line ok
+- **Angel of the Ruins**: every line ok
+- **Angelic Destiny**: nothing failed, some lines not exercised
+  - STATIC: Enchant creature
+  - STATIC: Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.
+  - WAIT: When enchanted creature dies, return ~ to its owner's hand.
+- **Angelic Field Marshal**: every line ok
+- **Angelic Sleuth**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: Whenever another permanent you control leaves the battlefield, if it had counters on it, investigate.
+- **Archangel of Tithes**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: As long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays \{1\} for each of those creatures.
+  - WAIT: As long as ~ is attacking, creatures can't block unless their controller pays \{1\} for each of those creatures.
+- **Austere Command**: nothing failed, some lines not exercised
+  - WAIT: Destroy all artifacts.
+  - EXECUTED: Destroy all enchantments.
+  - EXECUTED(scene): Destroy all creatures with mana value 3 or less.
+  - EXECUTED: Destroy all creatures with mana value 4 or greater.
+- **Bishop of Wings**: nothing failed, some lines not exercised
+  - WAIT: Whenever an Angel you control enters, you gain 4 life.
+  - WAIT: Whenever an Angel you control dies, create a 1/1 white Spirit creature token with flying.
+- **Cleansing Nova**: every line ok
+- **Court of Grace**: every line ok
+- **Day of Judgment**: every line ok
+- **Emeria Shepherd**: every line ok
+- **Exemplar of Light**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: Whenever you gain life, put a +1/+1 counter on ~.
+  - WAIT: Whenever you put one or more +1/+1 counters on ~, draw a card. This ability triggers only once each turn.
+- **Fateful Absence**: every line ok
+- **Firemane Commando**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: Whenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you.
+  - EXECUTED(scene): Whenever you attack with two or more creatures, draw a card.
+- **Grasp of Fate**: every line ok
+- **Herald of Eternal Dawn**: every line ok
+- **Herald of War**: every line ok
+- **Linvala, the Preserver**: every line ok
+- **Lyra Dawnbringer**: every line ok
+- **Merchant of Truth**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: Whenever a nontoken creature you control dies, investigate.
+  - STATIC: Clues you control have exalted.
+- **Metropolis Reformer**: nothing failed, some lines not exercised
+  - STATIC: Flying, vigilance
+  - STATIC: You have hexproof.
+  - WAIT: Whenever ~ is dealt damage, you gain that much life.
+- **Norn's Choirmaster**: nothing failed, some lines not exercised
+  - STATIC: Flying, first strike
+  - WAIT: Whenever a commander you control enters or attacks, proliferate.
+- **Reya Dawnbringer**: every line ok
+- **Righteous Valkyrie**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: Whenever another Angel or Cleric you control enters, you gain life equal to that creature's toughness.
+  - WAIT: As long as you have at least 7 life more than your starting life total, creatures you control get +2/+2.
+- **Search the Premises**: nothing failed, some lines not exercised
+  - WAIT: Whenever a creature attacks you or a planeswalker you control, investigate.
+- **Sephara, Sky's Blade**: every line ok
+- **Seraph of the Sword**: every line ok
+- **Serra Avenger**: every line ok
+- **Speaker of the Heavens**: nothing failed, some lines not exercised
+  - STATIC: Vigilance, lifelink
+  - PROBE-LIMIT: \{T\}: Create a 4/4 white Angel creature token with flying. Activate only if you have at least 7 life more than your starting life total and only as a sorcery. (ability not usable on the probe board: it needs 7 more life than your starting life total)
+- **Sunblast Angel**: every line ok
+- **Wojek Investigator**: every line ok
+- **Endless Atlas**: every line ok
+- **Metallic Mimic**: nothing failed, some lines not exercised
+  - STATIC: As ~ enters, choose a creature type.
+  - STATIC: ~ is the chosen type in addition to its other types.
+  - WAIT: Each other Pirate you control enters with an additional +1/+1 counter on it.
+- **Tome of Legends**: nothing failed, some lines not exercised
+  - STATIC: ~ enters with a page counter on it.
+  - WAIT: Whenever your commander enters or attacks, put a page counter on ~.
+  - EXECUTED: \{1\}, \{T\}, Remove a page counter from ~: Draw a card.
+- **Vanquisher's Banner**: every line ok
+- **Bonders' Enclave**: every line ok
+- **War Room**: every line ok
+- **Angel of Finality**: every line ok
+- **Angel of Vitality**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: If you would gain life, you gain that much life plus 1 instead.
+  - STATIC: ~ gets +2/+2 as long as you have 25 or more life.
+- **Cut a Deal**: every line ok
+- **Dazzling Angel**: every line ok
+- **Defy Death**: every line ok
+- **Destroy Evil**: every line ok
+- **Exorcise**: every line ok
+- **Inspiring Overseer**: every line ok
+- **Invoke the Divine**: every line ok
+- **Secret Rendezvous**: every line ok
+- **Segovian Angel**: every line ok
+- **Starnheim Aspirant**: every line ok
+- **Swords to Plowshares**: every line ok
+- **Thraben Watcher**: every line ok
+- **Valorous Stance**: every line ok
+- **Vanguard Seraph**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: Whenever you gain life for the first time each turn, surveil 1.
+- **Youthful Valkyrie**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: Whenever another Angel you control enters, put a +1/+1 counter on ~.
+- **Arcane Signet**: every line ok
+- **Commander's Sphere**: every line ok
+- **Heraldic Banner**: every line ok
+- **Marble Diamond**: every line ok
+- **Mind Stone**: every line ok
+- **Patchwork Banner**: every line ok
+- **Sol Ring**: every line ok
+- **Swiftfoot Boots**: every line ok
+- **Radiant Fountain**: every line ok
+- **Secluded Steppe**: every line ok
+- **Seraph Sanctuary**: nothing failed, some lines not exercised
+  - WAIT: Whenever an Angel you control enters, you gain 1 life.
+  - MANA: \{T\}: Add \{C\}.
+  - EXECUTED: When ~ enters, you gain 1 life.
+- **Temple of the False God**: every line ok
+- **Plains**: every line ok
+
+No line failed, but some are not exercised by the probe (waits and limits): re-test those cards in the app before a Teach session.
+
+**How to start a Teach session** (writes the six-mode test skeleton for the cards above; fill in each SPEC, then `VERBOSE=1 node tools/matrix-check.js` on the file):
+```
+node tools/new-card-test.js "Giada, Font of Hope" "Angelic Destiny" "Angelic Sleuth" "Archangel of Tithes" "Austere Command" "Bishop of Wings" "Exemplar of Light" "Firemane Commando" "Merchant of Truth" "Metropolis Reformer" "Norn's Choirmaster" "Righteous Valkyrie" "Search the Premises" "Speaker of the Heavens" "Metallic Mimic" "Tome of Legends" "Angel of Vitality" "Vanguard Seraph" "Youthful Valkyrie" "Seraph Sanctuary" --task teach-NNN
+```

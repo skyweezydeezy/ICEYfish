@@ -1,0 +1,59 @@
+{
+ "file": "calling-all-angels.txt",
+ "entry": {
+  "file": "calling-all-angels.txt",
+  "name": "Calling All Angels (Giada, Font of Hope)",
+  "stated": 2,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 7,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "by5": 0.3,
+   "by6": 9.4,
+   "by7": 58.6,
+   "by8": 86.6,
+   "byT": 97.5,
+   "earliestKill": 5,
+   "killHist": [
+    0,
+    0,
+    0,
+    0,
+    0.3,
+    9.105,
+    49.18,
+    28.005,
+    7.215,
+    3.685,
+    2.51
+   ],
+   "cmdrMedian": 2,
+   "mana4": 4.35,
+   "winBy": {
+    "damage": 97,
+    "commander": 0.5
+   },
+   "topLine": null
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "twoCardInfinite": 0,
+   "cheapTwoCard": [],
+   "floor": 1,
+   "why": []
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T7); card rules say at least B1",
+  "version": 407,
+  "date": "2026-12-06"
+ }
+}
