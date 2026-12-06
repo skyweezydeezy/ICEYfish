@@ -6,27 +6,12 @@
   {
    "slots": [
     [
-     "Basalt Monolith"
-    ],
-    [
-     "Forsaken Monument",
-     "Rings of Brighthearth"
-    ]
-   ],
-   "source": "engine",
-   "why": "Self-untapping rock"
-  },
-  {
-   "slots": [
-    [
      "Lithoform Engine"
     ],
     [
      "Tezzeret the Seeker"
     ],
     [
-     "Basalt Monolith",
-     "Mana Vault",
      "Thran Dynamo"
     ]
    ],
@@ -50,14 +35,5 @@
    "why": "Eldrazi copies (mana)"
   }
  ],
- "free": [
-  {
-   "cards": [
-    "Basalt Monolith",
-    "Mana Vault",
-    "Thran Dynamo"
-   ],
-   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
-  }
- ]
+ "free": []
 }

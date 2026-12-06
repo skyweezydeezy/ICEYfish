@@ -14,18 +14,6 @@
    ],
    "source": "engine",
    "why": "Copy loop"
-  },
-  {
-   "slots": [
-    [
-     "Aggravated Assault"
-    ],
-    [
-     "Savage Ventmaw"
-    ]
-   ],
-   "source": "engine",
-   "why": "Combat after combat"
   }
  ],
  "free": []

@@ -18,33 +18,6 @@
   {
    "slots": [
     [
-     "Rings of Brighthearth"
-    ],
-    [
-     "Basalt Monolith"
-    ]
-   ],
-   "source": "guide",
-   "why": "**Rings of Brighthearth + Basalt Monolith:** copy Basalt's untap ability with Rings for infinite colorless mana."
-  },
-  {
-   "slots": [
-    [
-     "Rings of Brighthearth"
-    ],
-    [
-     "Forsaken Monument"
-    ],
-    [
-     "Grim Monolith"
-    ]
-   ],
-   "source": "guide",
-   "why": "**Rings of Brighthearth + Forsaken Monument + Grim Monolith:** the same loop with Grim."
-  },
-  {
-   "slots": [
-    [
      "Krark-Clan Ironworks"
     ],
     [
@@ -96,8 +69,7 @@
      "Grim Monolith"
     ],
     [
-     "Forsaken Monument",
-     "Rings of Brighthearth"
+     "Forsaken Monument"
     ],
     [
      "Walking Ballista"
@@ -125,13 +97,5 @@
    "why": "Top of the library (free)"
   }
  ],
- "free": [
-  {
-   "cards": [
-    "Basalt Monolith",
-    "Grim Monolith"
-   ],
-   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
-  }
- ]
+ "free": []
 }

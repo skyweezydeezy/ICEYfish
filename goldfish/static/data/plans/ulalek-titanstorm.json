@@ -9,8 +9,7 @@
      "Basalt Monolith"
     ],
     [
-     "Forsaken Monument",
-     "Rings of Brighthearth"
+     "Forsaken Monument"
     ]
    ],
    "source": "engine",
@@ -47,12 +46,5 @@
    "why": "Eldrazi copies (mana)"
   }
  ],
- "free": [
-  {
-   "cards": [
-    "Basalt Monolith"
-   ],
-   "why": "makes mana: a mana source that is part of a combo is cast on curve, never held"
-  }
- ]
+ "free": []
 }
