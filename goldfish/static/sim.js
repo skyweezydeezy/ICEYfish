@@ -2190,6 +2190,7 @@
       if (fam3Line(line, raw, rec, a)) continue;          // FAM-3: counters read generically
       if (r2010Line(line, raw, rec, a)) continue;          // R20-10: Sequence Engine (own block)
       if (r2204Line(line, raw, rec, a)) continue;          // R22-04: X-gated {X} abilities (own block)
+      if (pre2bLine(line, raw, rec, a)) continue;          // PRE-W2B: mind-flayarrrs + silverquill-statement (own block)
       if (r2103Line(line, raw, rec, a)) continue;          // R21-03: Dominate (own block)
       if (r2004Line(line, raw, rec, a)) continue;          // R20-04: Star Trek "other" group (own block)
       if (r2102Line(line, raw, rec, a, gid)) continue;          // R21-02: Star Trek "other" leftovers (own block)
@@ -6648,6 +6649,7 @@
       if (/(?:^|\n)(?:Grand Summon — )?\{T\}: Add one mana of any color\. When you next cast a creature spell this turn, that creature enters with two additional \+1\/\+1 counters on it\.?(?=\n|$)/i.test(text)) { a.yunaGrand = 2; a.produce = { colors: new Set(COLORS), amount: 1 }; }          // Yuna, Grand Summoner: the mana, and the counters on the next creature that enters this turn (g.nextCreatureCounter)
       const hm = text.match(/(?:^|\n)\{T\}, Pay (\d+) life, Tap X untapped tokens you control: Add X mana in any combination of colors\.?(?=\n|$)/i);          // Hazel of the Rootbloom: X is the number of tokens tapped
       if (hm) { a.xTapMana = +hm[1]; a.tapPain = +hm[1]; a.produce = { colors: new Set(COLORS), amount: 1 }; }
+      if (/(?:^|\n)\{T\}: Choose a player\. That player adds one mana of any color they choose\.?[ \t]*(?=\n|$)/i.test(text)) a.produce = { colors: new Set(COLORS), amount: 1 };          // PRE-W2B Spectral Searchlight: the autopilot always names itself
       if (/(?:^|\n)\{T\}, Mill a card: Add \{C\}\.?[ \t]*(?=\n|$)/i.test(text)) { a.tapMill = 1; a.produce = parseAdd('add {C}'); }          // FIX-325: Millikin: the cost mills the top card of your library, so it makes mana only while there is one (manaUnits), and pay() mills it
     }
     if (a.produce && !a.fetch) {          // CT43: a mana ability whose amount or colour depends on the game: Sarevok's Tome (the initiative), Muraganda Raceway (max speed), River of Tears (a land played this turn)
@@ -10578,7 +10580,7 @@
   // snapshot; one that tapEvent already reported is marked _tapSeen). Nothing is done unless some card at the table watches taps.
   let TAP_DEPTH = 0;
   function tapSnap(g) {
-    if (g.dry || !(tableHas(g, 'tapWatch') || tableHas(g, 'questTap') || tableHas(g, 'tapTreasure') || tableHas(g, 'deeproot'))) return null;
+    if (g.dry || !(tableHas(g, 'tapWatch') || tableHas(g, 'questTap') || tableHas(g, 'tapTreasure') || tableHas(g, 'deeproot') || tableHas(g, 'pre2bHaunted'))) return null;
     const games = [g].concat(otherPlayers(g)), was = new Map();
     for (const gg of games) for (const q of gg.battlefield) { q._tapSeen = false; was.set(q, q.tapped); }
     return { games, was };
@@ -20716,6 +20718,11 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["redirectSpell", fxc_redirectSpell],
     ["redirectToSelf", fxc_redirectToSelf],
     ["emissaryChoose", fxc_emissaryChoose],
+    ["pre2bRegent", (g, fx, f, n, source, ev) => pre2bRegentFx(g, f, source, ev)],
+    ["pre2bGrace", (g, fx, f, n, source, ev) => pre2bGraceFx(g, f, source, ev)],
+    ["pre2bHex", (g, fx, f, n, source, ev) => pre2bHexFx(g, f, source, ev)],
+    ["pre2bSponsor", (g, fx, f, n, source, ev) => pre2bSponsorFx(g, f, source, ev)],
+    ["pre2bLight", (g, fx, f, n, source, ev) => pre2bLightFx(g, f, source, ev)],
     ["wyllReversal", fxc_wyllReversal],
     ["suddenSub", fxc_suddenSub],
     ["performerCopy", fxc_performerCopy],
@@ -21700,7 +21707,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
       case 'sumPower': return bf.filter(isCreaturePerm).reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0);
       case 'sumMv': return bf.filter(q => isCreaturePerm(q) && matchesFilter(q.card, k.t)).reduce((t, q) => t + (q.card.a.mv || 0), 0);
       case 'gySpells': return g.graveyard.filter(i => i.card.a.isInstantSorcery).length;
-      case 'gyCreatures': return g.graveyard.filter(i => i.card.a.isCreature).length + (k.all && g.opp ? g.opp.graveyard.filter(i => i.card.a.isCreature).length : 0);
+      case 'gyCreatures': return g.graveyard.filter(i => i.card.a.isCreature).length + (k.all ? otherPlayers(g).reduce((t, o) => t + o.graveyard.filter(i => i.card.a.isCreature).length, 0) : 0);          // PRE-W2B: "all graveyards" is every opponent's in a pod, not only the nearest
       case 'gy': return g.graveyard.length;
       case 'landCounters': for (let i = 0; i < bf.length; i++) if (bf[i].asLand) n += (bf[i].counters || 0) + ((bf[i].other && bf[i].other['+1/+1']) || 0); return n;
       case 'creaturesAll': return [g].concat(otherPlayers(g)).reduce((t, o) => t + o.battlefield.filter(isCreaturePerm).length, 0);
@@ -24760,6 +24767,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'r22Stench') v += r22AllCreatures(g).some(x => x.q.blkSeq === turnSeq(g)) ? 2 : -50;          // R22-07: only after blockers
       if (f.type === 'r22Lupari') v += g.battlefield.filter(q => isCreaturePerm(q) && hasSubtype(q.card, ['human'])).length >= 2 ? 2 : -50;          // R22-07
       if (f.type === 'r22AdvTgt') v += f.op === 'tapHold' ? (otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q))) ? 2 : -50) : g.battlefield.some(q => isCreaturePerm(q) && !q.sick && !q.tapped) ? (f.op === 'ctr' ? 2 : 1) : -50;          // R22-07
+      if (f.type === 'pre2bHex') v += 8;          // PRE-W2B Hex: six creatures at once
       if (f.type === 'r2005Hero') v += 3;          // R20-05: a Hero token grown by the lands
       if (f.type === 'r1902Rummage') v += g.hand.length ? 2 : 0;          // R19-02: discard a card, draw two
       if (f.type === 'r2002Yard') v += ![g].concat(otherPlayers(g)).some(o => o.graveyard.length) ? -50 : otherPlayers(g).some(o => o.graveyard.some(i => reanimateValue(g, i) > 0)) ? 4 : 3;          // R20-02 Test of Courage / Loyalty: needs a card in a graveyard; worth most with a reanimation target to exile
@@ -26888,6 +26896,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (ab.gate === 'r2203Copy') return r2203CopyWorth(g);          // R22-03 Gwyndala
     if (ab.gate === 'r2203Mana') return r2203ManaWorth(g, p);          // R22-03 Starfleet Academy
     if (ab.gate === 'r2203Food') return r2203FoodWorth(g);          // R22-03 Spot, Felis catus
+    if (ab.gate === 'pre2bPort') return !g.dry && g.activeTurn !== false && g.graveyard.some(i => i.card.a.isCreature && !i.card.commander && reanimateValue(g, i) >= 3);          // PRE-W2B Port of Karfell: a creature worth bringing back is already in the graveyard
     if (ab.gate === 'r2102Echo') return !g.dry && !!g.opp && g.battlefield.some(q => q !== p && isCreaturePerm(q) && !q.phased && r2102EchoValue(g, q) >= 2);          // R21-02 Lwaxana: only with a creature whose triggers are worth a second time
     if (ab.gate === 'r2004Pump') { const f0 = ab.fx[0]; return !g.dry && !g.combatDone && g.activeTurn !== false && !!g.opp && (f0.x === 'TYPES' ? r1901Types(g) > 0 : powerOf(g, p) > 0) && g.battlefield.some(q => q !== p && isCreaturePerm(q) && canAttack(g, q)); }          // R20-04 Archer, Picard: before combat, with another creature that can attack
     if (ab.gate === 'never') return false;          // a person's ability: the autopilot has no use for it
@@ -27904,6 +27913,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     { const st = c.card.a.statics;                                                                        // symmetrical pieces only pay off against a real opponent
       if (st.stony) return !!g.opp && g.opp.battlefield.filter(q => q.card.a.isArtifact && q.produce).length >= g.battlefield.filter(q => q.card.a.isArtifact && q.produce).length;
       if (st.torpor || st.breachLand || st.taxAll || (st.taxNoncreature && !c.card.a.isCreature)) return !!g.opp; }
+    if (c.card.a.pre2bHex) { const ps = pre2bHexPool(g); return ps.length >= 6 && ps.filter(x => x.o !== g).length >= 4; }          // PRE-W2B Hex: six targets, at least four of them theirs
     if (c.card.a.tabernacle) return !!g.opp && g.opp.battlefield.filter(isCreaturePerm).length > g.battlefield.filter(isCreaturePerm).length;          // The Tabernacle: when they have more creatures to pay for
     if (c.card.a.chasm) return !!g.opp && g.battlefield.filter(q => q.asLand).length >= 5 && g.opp.battlefield.filter(isCreaturePerm).reduce((t, q) => t + Math.max(0, powerOf(g.opp, q)), 0) >= g.life / 2;          // Glacial Chasm: when their attackers threaten you
     if (c.card.a.braidsEach) return !!g.opp && g.battlefield.filter(q => q.token && !isCreaturePerm(q)).length >= 2;          // Braids: with spare Treasures and Clues to feed it
@@ -30782,6 +30792,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function resolveCombatVs(g, attackers, ev) {
     const d = g.opp;
     if (!g.dry && d) r2106BlockAbs(g, d, attackers, ev);          // R21-06: the defender's reach abilities, before blockers are declared
+    if (!g.dry && d && tableHas(d, 'pre2bLeonin')) pre2bLeoninUse(g, d, attackers, ev);          // PRE-W2B Stalking Leonin
     const blocks = d.forcedBlocks ? forcedBlockMap(d, g, attackers) : chooseBlocks(d, g, attackers);
     if (!g.dry && (tableHas(g, 'fighterLure') && g.battlefield.some(q => q.card.a.fighterLure && (q.level || 1) >= 3))) { const used = new Set([].concat(...[...blocks.values()])); for (const a of attackers) { const cands = d.battlefield.filter(x => isCreaturePerm(x) && !x.tapped && !used.has(x) && canBlock(g, a, d, x)); let b = cands.filter(x => (hasKw(g, a, 'deathtouch') || powerOf(g, a) >= toughnessOf(d, x)) && !(hasKw(d, x, 'deathtouch') || powerOf(d, x) >= toughnessOf(g, a))).sort((x, y) => threat(d, g, y) - threat(d, g, x))[0];
       if (g.ask && cands.length) { const ans = decide(g, { kind: 'target', what: 'lure', options: cands, def: b || null, optional: true, n: 1, source: g.battlefield.find(q => q.card.a.fighterLure && (q.level || 1) >= 3), text: `Fighter Class: up to one target creature blocks ${a.card.name} this combat if able` }); b = ans || null; }          // R12-08: the person chooses (up to one: none is a choice); the autopilot's pick is the default
@@ -31920,9 +31931,112 @@ g.actSeq = (g.actSeq || 0) + 1;
       } }
   }
   // everything that taps a permanent (not entering tapped): Magda's Treasure, "whenever ~ becomes tapped", Quest for Renewal. skipTreasure: the attack made them in one batch
+  // ---- PRE-W2B (own block): precon wave 2, mind-flayarrrs + silverquill-statement. Returns true when the line is read.
+  // Deathbringer Regent (pre2bRegent), Haunted One (a.pre2bHaunted, read in tapEvent), Hex (pre2bHex: six targets chosen as it is cast), Magister of Worth (pre2bGrace: castVote),
+  // Nighthowler (attachBonus while bestowed), Plague Spitter (blastAll), Port of Karfell (mill four + reanimate tapped), Scholarship Sponsor, Spectral Searchlight, Stalking Leonin.
+  function pre2bLine(line, raw, rec, a) {
+    let m; const ok = () => { rec.status = 'ok'; return true; };
+    line = line.replace(/ \([^)]*\)$/, '');
+    if (/^when (?:~|this creature) enters, if you cast it from your hand and there are five or more other creatures on the battlefield, destroy all other creatures\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'pre2bRegent' }], text: raw }); return ok(); }          // Deathbringer Regent
+    if (/^commander creatures you own have "whenever (?:~|this creature) becomes tapped, it and other creatures you control that share a creature type with it each get \+2\/\+0 and gain undying until end of turn\."$/i.test(line)) { a.pre2bHaunted = true; return ok(); }          // Haunted One
+    if (/^destroy six target creatures\.?$/i.test(line)) { a.pre2bHex = true; a.spellFx.push({ type: 'pre2bHex' }); return ok(); }          // Hex
+    if (/^(?:will of the council — )?when (?:~|this creature) enters, starting with you, each player votes for grace or condemnation\. if grace gets more votes, each player returns each creature card from their graveyard to the battlefield\. if condemnation gets more votes or the vote is tied, destroy all creatures other than (?:~|this creature)\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'pre2bGrace' }], text: raw }); return ok(); }          // Magister of Worth
+    if (/^(?:~|this creature) and enchanted creature each get \+x\/\+x, where x is the number of creature cards in all graveyards\.?$/i.test(line)) { a.cda = { what: 'creature cards in all graveyards', t: true }; a.attachBonus = { p: 1, t: 1, per: 'creature cards in all graveyards', keywords: [] }; return ok(); }          // Nighthowler: its own size as a creature (cda), the host's while it is bestowed (attachBonus)
+    if (/^at the beginning of your upkeep, (?:~|this creature) deals 1 damage to each creature and each player\.?$/i.test(line)) { a.triggers.push({ kinds: ['upkeep'], fx: [{ type: 'blastAll', n: 1 }], text: raw }); return ok(); }          // Plague Spitter
+    if (/^when (?:~|this creature) dies, it deals 1 damage to each creature and each player\.?$/i.test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'blastAll', n: 1 }], text: raw }); return ok(); }          // Plague Spitter
+    if ((m = line.match(/^((?:\{[^}]+\})+), \{t\}, sacrifice (?:~|this land): mill four cards, then return a creature card from your graveyard to the battlefield tapped\.?$/i))) { a.activated.push({ cost: parseCost(m[1]), tap: true, sacSelf: true, autoGate: 'pre2bPort', fx: [{ type: 'mill', n: 4 }, { type: 'reanimate', from: 'own', tapped: true }], text: raw }); return ok(); }          // Port of Karfell
+    if (/^when (?:~|this creature) enters, each player who controls fewer lands than the player who controls the most lands searches their library for a number of basic land cards less than or equal to the difference, puts those cards onto the battlefield tapped, then shuffles\.?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'pre2bSponsor' }], text: raw }); return ok(); }          // Scholarship Sponsor
+    if (/^\{t\}: choose a player\. that player adds one mana of any color they choose\.?$/i.test(line)) { a.pre2bLight = true; a.activated.push({ cost: parseCost(''), tap: true, fx: [{ type: 'pre2bLight' }], text: raw, autoGate: 'never' }); return ok(); }          // Spectral Searchlight (a mana source for its controller too: produce, set where mana abilities are read)
+    if (/^when (?:~|this creature) enters, secretly choose an opponent\.?$/i.test(line)) { a.pre2bLeonin = true; a.triggers.push({ kinds: ['etb'], fx: [{ type: 'emissaryChoose' }], text: raw }); return ok(); }          // Stalking Leonin (the choice is source.chosenPid, as Emissary of Grudges)
+    if (/^reveal the player you chose: exile target creature that's attacking you if it's controlled by the chosen player\. activate only once\.?$/i.test(line)) { a.pre2bLeonin = true; return ok(); }          // Stalking Leonin (used in the declare-attackers step: pre2bLeoninUse)
+    return false;
+  }
+  function pre2bRegentFx(g, f, source, ev) {          // "if you cast it from your hand and there are five or more other creatures": checked as it resolves (intervening if, 603.4)
+    const si = source && source.iid != null ? source : null, lc = g.lastCast;
+    if (!si || !(lc && lc.iid === si.iid && si.enteredTurn === g.turn)) return;          // not cast (a flickered or reanimated copy does nothing)
+    if (lc._yardCast || lc.fbCast || lc.escaping || lc.retracing || lc.breaching || lc.castYardNow || lc.temp != null) return;          // not from the hand (a graveyard, exile or library cast)
+    const others = [g].concat(otherPlayers(g)).reduce((t, x) => t + x.battlefield.filter(q => q !== si && isCreaturePerm(q) && !q.phased).length, 0);
+    if (others < 5) { ev.push({ type: 'note', text: `${si.card.name}: only ${others} other creature${others === 1 ? '' : 's'} (five needed): nothing is destroyed`, source }); return; }
+    ev.push({ type: 'note', text: `${si.card.name}: ${others} other creatures: destroy all other creatures`, source });
+    applyEffects(g, [{ type: 'wrath', minPower: 0, except: true }], source, ev, null);
+  }
+  function pre2bGraceFx(g, f, source, ev) {          // Magister of Worth: starting with you, each player votes (a tie, or more condemnation, destroys every other creature)
+    const own = p => p.battlefield.filter(q => isCreaturePerm(q) && q !== source).length, yard = p => p.graveyard.filter(i => i.card.a.isCreature && !i.card.commander).length;
+    const r = castVote(g, source, ev, { options: ['grace', 'condemnation'], labels: { grace: 'grace (every graveyard creature returns)', condemnation: 'condemnation (destroy all other creatures)' }, why: 'Magister of Worth', auto: v => { const p = v || g; return yard(p) > own(p) ? 'grace' : 'condemnation'; } });
+    const gr = r.tally.get('grace') || 0, co = r.tally.get('condemnation') || 0;
+    if (gr > co) {
+      for (const p of [g].concat(otherPlayers(g))) for (const i of p.graveyard.filter(x => x.card.a.isCreature && !x.card.commander)) {
+        if (!p.graveyard.includes(i) || entryBlocked(p, { a: { isCreature: true } }, 'gy') || p.battlefield.length >= 250) continue;
+        p.graveyard.splice(p.graveyard.indexOf(i), 1); enterWithTriggers(p, i, {}, ev);
+      }
+      if (!g.dry) ev.push({ type: 'note', text: 'Magister of Worth: grace wins, every player returns each creature card from their graveyard to the battlefield', source });
+    } else {
+      if (!g.dry) ev.push({ type: 'note', text: `Magister of Worth: ${gr === co ? 'a tie' : 'condemnation wins'}, destroy all creatures other than Magister of Worth`, source });
+      applyEffects(g, [{ type: 'wrath', minPower: 0, except: true }], source, ev, null);
+    }
+  }
+  function pre2bHexPool(g) { return r22AllCreatures(g).filter(x => (x.o === g ? !hasKw(g, x.q, 'shroud') : targetable(x.o, x.q)) && !x.q.phased); }
+  function pre2bHexFx(g, f, source, ev) {          // Destroy six target creatures: all six are chosen as it is cast (601.2c, Cancel backs out) and each is re-checked as it resolves (608.2b)
+    const N = 6, F = { type: 'removal', how: 'destroy', what: 'creature' }, L = lockRec ? null : tgtLock(g, f);
+    let cs;
+    if (L) { const ts = L.ts || [], legal = ts.filter(x => lockLegal(g, x.q, F)); if (legal.length < ts.length) ev.push({ type: 'note', text: `${ts.filter(x => !legal.includes(x)).map(x => x.q.card.name).join(', ')} is no longer a legal target`, source }); cs = legal.map(x => x.q); }
+    else {
+      const pool = pre2bHexPool(g).map(x => x.q), mine = q => g.battlefield.includes(q);
+      if (pool.length < N) { if (!lockRec) ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Hex'}: fewer than six target creatures`, source }); return; }
+      const rank = q => (mine(q) ? -9 : 0) + (holderOf(g, q) && !mine(q) ? threat(holderOf(g, q), g, q) : 0);
+      const def = pool.slice().sort((x, y) => rank(y) - rank(x)).slice(0, N); cs = def;
+      if (g.ask && !g.dry) {          // a person picks all six, one at a time: the options are the creatures still unchosen (any player's, their own too)
+        const chosen = [], left = pool.slice();
+        for (let k = 0; k < N; k++) { let pk = decide(g, { kind: 'target', what: 'pre2bHex', options: left.slice(), def: def.find(q => left.includes(q)) || left[0], source }); if (!pk || !left.includes(pk)) pk = def.find(q => left.includes(q)) || left[0]; chosen.push(pk); left.splice(left.indexOf(pk), 1); }
+        cs = chosen;
+      }
+    }
+    if (lockRec) { if (cs.length) lockRec.map.set(f, { ts: cs.map(q => ({ q })) }); cs.forEach(q => lockRec.taken.add(q)); return; }
+    if (!cs.length) { ev.push({ type: 'note', text: 'Hex: no legal target: the spell does nothing', source }); return; }
+    for (const q of cs) { const o = holderOf(g, q) || g; if (!o.battlefield.includes(q)) continue; against(g, q, () => { if (!answered(g, q, 'destroy', source, ev)) removalOf(g, F, source, ev, q); }); }
+    ev.push({ type: 'note', text: `Hex: ${cs.map(q => q.card.name).join(', ')} destroyed`, source });
+  }
+  function pre2bHauntedTap(g, q, ev) {          // Haunted One: a commander creature of yours becomes tapped: it and the other creatures you control that share a creature type with it get +2/+0 and undying until end of turn
+    if (g.dry || !q || !q.card || !q.card.commander || !isCreaturePerm(q) || q.phased || !g.battlefield.includes(q)) return;
+    const n = g.battlefield.filter(x => x.card.a.pre2bHaunted && !x.phased).length; if (!n) return;
+    const group = g.battlefield.filter(x => isCreaturePerm(x) && !x.phased && (x === q || pre1aShares(q.card, x.card)));
+    for (let k = 0; k < n; k++) for (const x of group) { x.eotP = (x.eotP || 0) + 2; if (!x.token) grantKw(g, x, ['undying']); }
+    touch(g); ev.push({ type: 'note', text: `Haunted One: ${q.card.name} became tapped: ${group.map(x => x.card.name).join(', ')} get +${2 * n}/+0 and undying until end of turn`, source: q });
+  }
+  function pre2bSponsorFx(g, f, source, ev) {          // Scholarship Sponsor: each player with fewer lands than the player with the most searches for up to the difference in basic lands (put onto the battlefield tapped), then shuffles
+    const all = [g].concat(otherPlayers(g)).filter(p => !p.dead), lc = p => p.battlefield.filter(q => q.asLand && !q.phased).length;
+    const cnt = new Map(all.map(p => [p, lc(p)])), mx = Math.max(...cnt.values());          // counted once, before anyone searches
+    for (const p of all) { const d = mx - cnt.get(p); if (d > 0) applyEffects(p, [{ type: 'ramp', bf: d, hand: 0, tapped: true, basicOnly: true }], source, ev, null); }
+    if (!g.dry) ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Scholarship Sponsor'}: most lands ${mx}; ${all.map(p => `${voteName(g, p)} ${cnt.get(p)}`).join(', ')}`, source });
+  }
+  function pre2bLightFx(g, f, source, ev) {          // Spectral Searchlight: choose a player; that player adds one mana of any color they choose (a person is asked who, then the colour)
+    const all = [g].concat(otherPlayers(g)).filter(p => !p.dead); let who = g;
+    if (g.ask && !g.dry && all.length > 1) { const r = decide(g, { kind: 'player', options: all, def: g, source: source && source.card ? source : null }); if (r && all.includes(r)) who = r; }
+    const need = new Map(); who.hand.concat(who.command || []).forEach(i => { if (!i.card.a.isLand) (i.card.a.cost.pips || []).forEach(pp => pp.forEach(c => need.set(c, (need.get(c) || 0) + 1))); });
+    const cols = ['W', 'U', 'B', 'R', 'G'], auto = cols.slice().sort((x, y) => (need.get(y) || 0) - (need.get(x) || 0))[0];
+    let col = auto; if (g.ask && !g.dry) { const r = decide(g, { kind: 'color', options: cols, def: auto, source: source && source.card ? source : null }); if (r && cols.includes(r)) col = r; }
+    who.floating.push({ src: null, colors: new Set([col]), floating: true }); touch(who);
+    if (!g.dry) ev.push({ type: 'note', text: `${source && source.card ? source.card.name : 'Spectral Searchlight'}: ${who === g ? 'you add' : voteName(g, who) + ' adds'} one mana (${col})`, source });
+  }
+  function pre2bLeoninUse(g, d, attackers, ev) {          // Stalking Leonin: the defender d reveals the chosen player: exile target creature attacking d if the chosen player (the attacker g) controls it. Once.
+    for (const p of d.battlefield.slice()) {
+      if (!p.card.a.pre2bLeonin || p.phased || p.leoninUsed || p.chosenPid == null || p.chosenPid !== g.pid || !d.battlefield.includes(p)) continue;
+      const cands = attackers.filter(q => g.battlefield.includes(q) && isCreaturePerm(q) && !q.phased && targetable(g, q));
+      if (!cands.length) continue;
+      const best = cands.slice().sort((x, y) => creatureValue(g, y) - creatureValue(g, x))[0], total = attackers.reduce((t, q) => t + Math.max(0, powerOf(g, q)), 0);
+      if (!d.ask && !(powerOf(g, best) >= 3 || total * 4 >= d.life)) continue;          // the autopilot saves its one activation for a real threat
+      let t = best;
+      if (d.ask && !d.dry) { t = decide(d, { kind: 'target', what: 'pre2bLeonin', options: cands.slice(), def: best, optional: true, source: p }); if (!t || !cands.includes(t)) continue; }
+      p.leoninUsed = true; touch(d);
+      ev.push({ type: 'note', text: `${p.card.name}: reveals the chosen player (${voteName(d, g)}); ${t.card.name} is exiled`, source: p });
+      if (!answered(d, t, 'exile', p, ev)) { leavePerm(g, t, ev, 'exile'); flushLeaves(g, ev); }
+    }
+  }
+  CAST_LOCK.push(f => f.type === 'pre2bHex');          // PRE-W2B Hex: all six creatures are chosen as it is cast (Cancel backs it out)
   function tapEvent(g, q, ev, skipTreasure) {
     if (g.dry || !q || !q.card || !q.card.a) return;
     q._tapSeen = true;          // acting() does not report it a second time
+    if (q.card.commander && tableHas(g, 'pre2bHaunted')) pre2bHauntedTap(g, q, ev || []);          // PRE-W2B Haunted One
     if (!skipTreasure && !q.asLand) magdaTap(g, q, ev);
     if (q.card.a.tapWatch && !q.phased) for (const t of q.card.a.triggers) if (t.kinds.includes('selfTapped')) fire(g, t, q, ev || [], q);
     if (q.eotTapDmg === turnSeq(g) && g.opp && isCreaturePerm(q)) { ev.push({ type: 'note', text: `${q.card.name} became tapped: it deals damage equal to its power to a creature`, source: q }); applyEffects(g, [{ type: 'burnCreature', n: Math.max(0, powerOf(g, q)) }], q, ev || [], null); sba(g, ev || []); [g].concat(otherPlayers(g)).forEach(x => flushLeaves(x, ev || [])); }          // Legolas's Quick Reflexes (NL-IN): every way a creature becomes tapped, not only an attack
@@ -32474,6 +32588,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function castBlocked(g, inst, W) {
     if (inst.exCtr && g.exile.includes(inst) && !permitMatch(g, inst, inst.card.a.isLand ? 'land' : 'spell', 'exile')) return blk(W, permitWhy(g, inst, inst.card.a.isLand ? 'land' : 'spell') || 'the permanent that lets you play it is gone');          // R7-04: Grolnok, Haldan, Evelyn, Tinybones: a card exiled with a counter needs its permission (a.permits)
     const a = inst.card.a; if (a.isLand) return false;
+    if (a.pre2bHex && pre2bHexPool(g).length < 6) return blk(W, 'Hex needs six target creatures');          // PRE-W2B
     if (g.graveyard.includes(inst) && !g.dry && !permitMatch(g, inst, 'spell', 'graveyard')) { const pw = permitWhy(g, inst, 'spell'); if (pw && /life to pay/.test(pw)) return blk(W, pw); }          // R8-04: Noctis: the 3 life is checked for every cast (a permit that needs more life than you have is not a permit)
     if (g.nameBan && g.nameBan.length && g.nameBan.some(x => x.name === inst.card.name && x.by.turn === x.turn)) return blk(W, 'Reflector Mage: not that name until its controller\'s next turn');          // Reflector Mage: not that name until its controller's next turn
     if (g.hand.includes(inst) && handBan(g)) return blk(W, 'you cannot cast spells from your hand');
