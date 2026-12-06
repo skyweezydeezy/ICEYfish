@@ -49,6 +49,10 @@ jobs:
             sleep 3
           done
           echo "could not push the new version number" >&2; exit 1
+      # What start.bat's updater downloads (goldfish/update.py): a zip of this commit and a small manifest, published on the site itself,
+      # so updating works when the repository is private. Built before any deploy-only file is added below, from the committed files.
+      - name: Update bundle for start.bat copies
+        run: python3 tools/make-update-bundle.py goldfish/static/update >> "$GITHUB_STEP_SUMMARY"
       # The Mana Pool referral code is kept in the repository secret MANAPOOL_REF, not in the code. It is written into the
       # uploaded copy only (never committed), and only when the secret is a plain code; otherwise the placeholder stays.
       - name: Fill in the Mana Pool referral code (deploy copy only)

@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '   [' + detail + ']' : '')); };
 const VIEWS = [[390, 844], [844, 390], [820, 1180], [1280, 800], [1920, 1080]];
-const IDS = ['oppBox', 'plOpp', 'plOppN', 'plOppList', 'labBox', 'plDecision', 'plMode', 'plN', 'plRun', 'plOut', 'plSaved', 'nbBox', 'nbTarget', 'nbRun', 'nbOut', 'tnBox', 'tnGoal', 'tnTarget', 'tnRun', 'tnOut', 'plRoles', 'plRolesOut', 'abBox', 'abOpp', 'abN', 'abDiag', 'abChanges', 'abRun', 'abOut'];
+const IDS = ['oppBox', 'plOpp', 'plOppN', 'plOppList', 'labBox', 'plN', 'plRun', 'plOut', 'plSaved', 'nbBox', 'nbTarget', 'nbRun', 'nbOut', 'tnBox', 'tnGoal', 'tnTarget', 'tnRun', 'tnOut', 'plRoles', 'plRolesOut', 'abBox', 'abOpp', 'abN', 'abDiag', 'abChanges', 'abRun', 'abOut'];
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });

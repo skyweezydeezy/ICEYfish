@@ -5,6 +5,7 @@ No internet needed: a small local web server plays the part of GitHub.
 
     python tests/launch/test_launch.py
 """
+import hashlib
 import importlib.util
 import io
 import json
@@ -58,6 +59,7 @@ class FakeGitHub:
     def __init__(self):
         self.head = SHA1
         self.zips = {}
+        self.site = {}          # path under /site/ -> bytes: what the ICEYfish site publishes (update/manifest.json, update/app.zip)
         self.hits = []
         fake = self
 
@@ -70,6 +72,8 @@ class FakeGitHub:
                 if self.path.startswith("/repo.git/info/refs"):
                     body = (pkt("# service=git-upload-pack\n") + b"0000" + pkt(fake.head.encode() + b" HEAD\0multi_ack side-band\n")
                             + pkt(fake.head + " refs/heads/main\n") + pkt(SHA2 + " refs/heads/other\n") + b"0000")
+                elif self.path.startswith("/site/") and self.path[len("/site/"):] in fake.site:
+                    body = fake.site[self.path[len("/site/"):]]
                 elif self.path.startswith("/repo/archive/") and self.path[len("/repo/archive/"):-4] in fake.zips:
                     body = fake.zips[self.path[len("/repo/archive/"):-4]]
                 else:
@@ -82,6 +86,7 @@ class FakeGitHub:
 
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
         self.url = "http://127.0.0.1:%d/repo" % self.srv.server_address[1]
+        self.site_url = "http://127.0.0.1:%d/site" % self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
     def close(self):
@@ -108,6 +113,71 @@ class UpdateTests(unittest.TestCase):
 
     def run_update(self, root=None, sub=""):
         return update.update(root or self.root, sub, self.gh.url, "HEAD")
+
+    def publish_site(self, sha, files, bad=None):
+        """What pages.yml's update bundle step puts on the site for one release."""
+        data = make_zip(files)
+        m = {"sha": sha, "version": 1, "zip": "app.zip", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "files": len(files)}
+        m.update(bad or {})
+        self.gh.site["update/manifest.json"] = json.dumps(m).encode()
+        self.gh.site["update/app.zip"] = data
+
+    def run_site(self, repo=None, ref="HEAD", site=True):
+        return update.update(self.root, "", repo or self.gh.url, ref, self.gh.site_url if site else "")
+
+    def test_site_is_asked_first_and_github_is_not_touched(self):
+        v2 = dict(BASE, **{"goldfish/static/index.html": b"<html>site v2</html>"})
+        self.publish_site(SHA2, v2)
+        self.assertEqual(self.run_site(), "updated")
+        self.assertEqual((self.root / "goldfish/static/index.html").read_bytes(), b"<html>site v2</html>")
+        self.assertEqual(json.loads((self.root / update.MANIFEST).read_text())["sha"], SHA2)
+        self.assertFalse([h for h in self.gh.hits if h.startswith("/repo")], "a private repository is never asked: %s" % self.gh.hits)
+        self.gh.hits.clear()
+        self.assertEqual(self.run_site(), "current")
+        self.assertEqual(self.gh.hits, ["/site/update/manifest.json"], "up to date: only the small manifest is read")
+
+    def test_install_made_by_the_old_updater_is_current_on_the_site(self):
+        self.run_update()                      # old path: GitHub zip, records SHA1
+        self.publish_site(SHA1, BASE)
+        self.assertEqual(self.run_site(), "current")
+
+    def test_site_down_falls_back_to_github(self):
+        self.assertEqual(self.run_site(), "updated")        # no manifest on the fake site: 404
+        self.assertEqual(json.loads((self.root / update.MANIFEST).read_text())["sha"], SHA1)
+
+    def test_site_and_github_both_down_say_so_and_leave_the_app(self):
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        with self.assertRaises(RuntimeError) as cm:
+            update.update(self.root, "", "http://127.0.0.1:1/none", "HEAD", "http://127.0.0.1:1/none")
+        self.assertIn("the site:", str(cm.exception))
+        self.assertIn("GitHub:", str(cm.exception))
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+
+    def test_bad_site_downloads_are_refused(self):
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        self.gh.head = SHA2
+        self.gh.zips[SHA2] = make_zip(BASE)
+        for bad in ({"sha256": "0" * 64}, {"bytes": 5}, {"sha": "nope"}, {"zip": "../app.zip"}, {"zip": "app.exe"}, {"bytes": update.MAX_ZIP + 1}):
+            self.publish_site(SHA2, dict(BASE, **{"goldfish/static/index.html": b"evil"}), bad)
+            self.assertEqual(self.run_site(), "updated", "falls back to GitHub, %s" % bad)    # the fake GitHub holds the good copy
+            self.assertEqual((self.root / "goldfish/static/index.html").read_bytes(), b"<html>v1</html>", bad)
+            (self.root / update.MANIFEST).unlink()
+        self.assertNotEqual(before, {})
+
+    def test_named_ref_skips_the_site(self):
+        self.publish_site(SHA2, dict(BASE, **{"goldfish/static/index.html": b"site"}))
+        self.assertEqual(self.run_site(ref=SHA1), "updated")
+        self.assertEqual((self.root / "goldfish/static/index.html").read_bytes(), b"<html>v1</html>")
+        self.assertFalse([h for h in self.gh.hits if h.startswith("/site")])
+
+    def test_repo_override_alone_turns_the_site_off(self):
+        code = "import importlib.util as u;s=u.spec_from_file_location('x',r'%s');m=u.module_from_spec(s);s.loader.exec_module(m);print(repr(m.SITE))" % (REPO_ROOT / "goldfish" / "update.py")
+        for env, want in (({"GOLDFISH_UPDATE_REPO": "http://x/y"}, "''"), ({"GOLDFISH_UPDATE_REPO": "http://x/y", "GOLDFISH_UPDATE_SITE": "http://s/"}, "'http://s'"),
+                          ({}, "'https://iceyfish.com'")):
+            e = {k: v for k, v in os.environ.items() if not k.startswith("GOLDFISH_UPDATE")}
+            e.update(env)
+            r = subprocess.run([sys.executable, "-c", code], env=e, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.stdout.strip(), want, r.stderr)
 
     def test_first_run_then_current(self):
         self.assertEqual(self.run_update(), "updated")
@@ -211,6 +281,36 @@ class UpdateTests(unittest.TestCase):
 
 
 class RealAppTests(unittest.TestCase):
+    def test_update_bundle_is_what_the_updater_accepts(self):
+        """tools/make-update-bundle.py (run by pages.yml) on this checkout: a manifest the updater validates and a zip it installs."""
+        out = Path(tempfile.mkdtemp(prefix="goldfish-bundle-"))
+        dest = Path(tempfile.mkdtemp(prefix="goldfish-install-"))
+        try:
+            subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "make-update-bundle.py"), str(out)], check=True, capture_output=True, timeout=300)
+            srv_dir = out.parent / (out.name + "-site")
+            (srv_dir / "update").mkdir(parents=True)
+            for n in ("manifest.json", "app.zip"):
+                shutil.copy(out / n, srv_dir / "update" / n)
+            gh = FakeGitHub()
+            gh.site = {"update/" + n: (out / n).read_bytes() for n in ("manifest.json", "app.zip")}
+            os.environ["NO_PROXY"] = os.environ["no_proxy"] = "127.0.0.1,localhost"
+            try:
+                m = update.site_latest(gh.site_url)
+                self.assertRegex(m["sha"], r"^[0-9a-f]{40}$")
+                self.assertLess(m["bytes"], 60 * 1024 * 1024, "keep the zip small")
+                self.assertEqual(update.update(dest, "", "http://127.0.0.1:1/none", "HEAD", gh.site_url), "updated")
+            finally:
+                gh.close()
+                shutil.rmtree(srv_dir, ignore_errors=True)
+            for f in ("start.bat", "goldfish/server.py", "goldfish/update.py", "goldfish/static/index.html", "goldfish/static/sw.js"):
+                self.assertTrue((dest / f).is_file(), f)
+            self.assertFalse((dest / "tests").exists() or (dest / "docs").exists(), "tests and docs are not part of the update")
+            self.assertEqual(json.loads((dest / update.MANIFEST).read_text())["sha"], m["sha"])
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+            shutil.rmtree(dest, ignore_errors=True)
+
+
     def test_real_app_files_are_served(self):
         """The real goldfish folder starts and serves every file the service worker lists."""
         port = 8792
