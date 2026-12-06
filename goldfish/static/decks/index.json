@@ -2,6 +2,23 @@
  "about": "Built-in decks. Rebuild with: node tools/build-deck-index.js",
  "decks": [
   {
+   "file": "20-ways-to-win.txt",
+   "name": "20 Ways to Win (Go-Shintai of Life's Origin)",
+   "commanders": [
+    "Go-Shintai of Life's Origin"
+   ],
+   "colors": "WUBRG",
+   "cards": 100,
+   "bracket": 4,
+   "checkedMedian": 10,
+   "by5": 0.4,
+   "by7": 6.1,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
+  },
+  {
    "file": "blinking-bridge.txt",
    "name": "Blinking Bridge (Esika, God of the Tree // The Prismatic Bridge)",
    "commanders": [
@@ -65,6 +82,23 @@
    "floor": 4,
    "speedBracket": 2,
    "checkedAt": "2026-11-23"
+  },
+  {
+   "file": "dance-of-the-elements.txt",
+   "name": "Dance of the Elements (Ashling, the Limitless)",
+   "commanders": [
+    "Ashling, the Limitless"
+   ],
+   "colors": "WUBRG",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 8,
+   "by5": 1,
+   "by7": 28.2,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "friendship-is-magic.txt",
@@ -358,6 +392,23 @@
    "checkedAt": "2026-11-28"
   },
   {
+   "file": "corrupting-influence.txt",
+   "name": "Corrupting Influence (Ixhel, Scion of Atraxa)",
+   "commanders": [
+    "Ixhel, Scion of Atraxa"
+   ],
+   "colors": "WBG",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 7,
+   "by5": 3.6,
+   "by7": 72.9,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0.1
+  },
+  {
    "file": "court-of-ruin.txt",
    "name": "Court of Ruin (Kefka, Court Mage)",
    "commanders": [
@@ -542,6 +593,23 @@
    "checkedAt": "2026-12-06"
   },
   {
+   "file": "jeskai-striker.txt",
+   "name": "Jeskai Striker (Shiko and Narset, Unified)",
+   "commanders": [
+    "Shiko and Narset, Unified"
+   ],
+   "colors": "WUR",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 8,
+   "by5": 0.1,
+   "by7": 19.4,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
+  },
+  {
    "file": "nights-curfew.txt",
    "name": "Night's Curfew (Y'shtola, Night's Blessed)",
    "commanders": [
@@ -724,6 +792,23 @@
    "checkedAt": "2026-11-29"
   },
   {
+   "file": "scions-spellcraft-final-fantasy-xiv.txt",
+   "name": "Scions & Spellcraft (FINAL FANTASY XIV) (Y'shtola, Night's Blessed)",
+   "commanders": [
+    "Y'shtola, Night's Blessed"
+   ],
+   "colors": "WUB",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0,
+   "by7": 14.9,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
+  },
+  {
    "file": "second-breakfast.txt",
    "name": "Second Breakfast (Frodo, Adventurous Hobbit + Sam, Loyal Attendant)",
    "commanders": [
@@ -747,6 +832,40 @@
    "speedBracket": 3,
    "speedRule": 2,
    "checkedAt": "2026-12-06"
+  },
+  {
+   "file": "animated-army.txt",
+   "name": "Animated Army (Bello, Bard of the Brambles)",
+   "commanders": [
+    "Bello, Bard of the Brambles"
+   ],
+   "colors": "RG",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 7,
+   "by5": 1.5,
+   "by7": 68.3,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
+  },
+  {
+   "file": "arm-for-battle.txt",
+   "name": "Arm for Battle (Wyleth, Soul of Steel)",
+   "commanders": [
+    "Wyleth, Soul of Steel"
+   ],
+   "colors": "WR",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0,
+   "by7": 7.3,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "black-mage-blackout.txt",
@@ -981,6 +1100,23 @@
    "checkedAt": "2026-12-06"
   },
   {
+   "file": "exquisite-invention.txt",
+   "name": "Exquisite Invention (Saheeli, the Gifted)",
+   "commanders": [
+    "Saheeli, the Gifted"
+   ],
+   "colors": "UR",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0.1,
+   "by7": 15.3,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
+  },
+  {
    "file": "finale-of-the-floodborn.txt",
    "name": "Finale of the Floodborn (Hakbal of the Surging Soul)",
    "commanders": [
@@ -1115,6 +1251,23 @@
    "checkedAt": "2026-12-06"
   },
   {
+   "file": "lorehold-legacies.txt",
+   "name": "Lorehold Legacies (Osgir, the Reconstructor)",
+   "commanders": [
+    "Osgir, the Reconstructor"
+   ],
+   "colors": "WR",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0.2,
+   "by7": 15.5,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
+  },
+  {
    "file": "mermaids.txt",
    "name": "Mermaids (Hakbal of the Surging Soul)",
    "commanders": [
@@ -1132,6 +1285,23 @@
    "floor": 4,
    "speedBracket": 3,
    "checkedAt": "2026-11-23"
+  },
+  {
+   "file": "mind-flayarrrs.txt",
+   "name": "Mind Flayarrrs (Captain N'ghathrod)",
+   "commanders": [
+    "Captain N'ghathrod"
+   ],
+   "colors": "UB",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 9,
+   "by5": 0.3,
+   "by7": 13.9,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "nuts-to-you.txt",
@@ -1193,6 +1363,23 @@
    "checkedAt": "2026-11-23"
   },
   {
+   "file": "rebellion-rising.txt",
+   "name": "Rebellion Rising (Neyali, Suns' Vanguard)",
+   "commanders": [
+    "Neyali, Suns' Vanguard"
+   ],
+   "colors": "WR",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 7,
+   "by5": 8.5,
+   "by7": 56.9,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0.8
+  },
+  {
    "file": "rules-lawyers.txt",
    "name": "Rules Lawyers (Winota, Joiner of Forces)",
    "commanders": [
@@ -1252,6 +1439,23 @@
    "checkedAt": "2026-11-24"
   },
   {
+   "file": "silverquill-statement.txt",
+   "name": "Silverquill Statement (Breena, the Demagogue)",
+   "commanders": [
+    "Breena, the Demagogue"
+   ],
+   "colors": "WB",
+   "cards": 100,
+   "bracket": 2,
+   "checkedMedian": 10,
+   "by5": 0,
+   "by7": 4,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
+  },
+  {
    "file": "soul-brokers.txt",
    "name": "Soul Brokers (Teysa Karlov)",
    "commanders": [
@@ -1269,6 +1473,23 @@
    "floor": 3,
    "speedBracket": 1,
    "checkedAt": "2026-11-23"
+  },
+  {
+   "file": "squirreled-away.txt",
+   "name": "Squirreled Away (Hazel of the Rootbloom)",
+   "commanders": [
+    "Hazel of the Rootbloom"
+   ],
+   "colors": "BG",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 8,
+   "by5": 0.5,
+   "by7": 21.2,
+   "earliestKill": 4,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "tap-water.txt",
@@ -1377,6 +1598,23 @@
    "floor": 4,
    "speedBracket": 1,
    "checkedAt": "2026-11-23"
+  },
+  {
+   "file": "token-triumph.txt",
+   "name": "Token Triumph (Emmara, Soul of the Accord)",
+   "commanders": [
+    "Emmara, Soul of the Accord"
+   ],
+   "colors": "WG",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 7,
+   "by5": 0.6,
+   "by7": 61.7,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "triple-tap.txt",
@@ -1838,6 +2076,23 @@
    "floor": 4,
    "speedBracket": 2,
    "checkedAt": "2026-11-29"
+  },
+  {
+   "file": "wretched-ranks.txt",
+   "name": "Wretched Ranks (Ghoulcaller Gisa)",
+   "commanders": [
+    "Ghoulcaller Gisa"
+   ],
+   "colors": "B",
+   "cards": 100,
+   "bracket": 3,
+   "checkedMedian": 8,
+   "by5": 0.2,
+   "by7": 25.6,
+   "earliestKill": 5,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0
   },
   {
    "file": "eldrazi-unbound.txt",

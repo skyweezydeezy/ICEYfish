@@ -40,6 +40,85 @@
  },
  "decks": [
   {
+   "file": "20-ways-to-win.txt",
+   "name": "20 Ways to Win (Go-Shintai of Life's Origin)",
+   "stated": 2,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 10,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.4,
+    "by6": 1.7,
+    "by7": 6.1,
+    "by8": 18.7,
+    "byT": 69.8,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.015,
+     0.37,
+     1.315,
+     4.39,
+     12.575,
+     25.165,
+     25.995,
+     30.175
+    ],
+    "cmdrMedian": 5,
+    "mana4": 3.88,
+    "winBy": {
+     "damage": 50.5,
+     "effect": 17.1,
+     "combo": 0.5,
+     "commander": 1.8
+    },
+    "topLine": {
+     "kind": "effect",
+     "text": "Felidar Sovereign",
+     "share": 0.1356,
+     "avgTurn": 8.041297935103245
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Seedborn Muse"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 2,
+    "cheapTwoCard": [
+     {
+      "cards": [
+       "Triskaidekaphile",
+       "Drown in Dreams"
+      ],
+      "mv": 5,
+      "does": [
+       "Win the game at the beginning of your next upkeep"
+      ]
+     }
+    ],
+    "floor": 4,
+    "why": [
+     "1 Game Changer (B1-B2 allow none)",
+     "1 cheap two-card infinite combo (e.g. Triskaidekaphile + Drown in Dreams, 5 mana)"
+    ]
+   },
+   "speedBracket": 2,
+   "speedRule": 2,
+   "reason": "speed says B2 (median kill T10); card rules say at least B4 (1 Game Changer (B1-B2 allow none); 1 cheap two-card infinite combo (e.g. Triskaidekaphile + Drown in Dreams, 5 mana))",
+   "version": 414,
+   "date": "2026-12-06"
+  },
+  {
    "file": "angels-theyre-just-like-us-but-cooler-and-with-wings.txt",
    "name": "Angels: They're Just Like Us but Cooler and with Wings (Gisela, the Broken Blade // Brisela, Voice of Nightmares)",
    "stated": 2,
@@ -99,6 +178,118 @@
    "speedRule": 2,
    "reason": "speed says B3 (median kill T8); card rules say at least B1",
    "version": 407,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "animated-army.txt",
+   "name": "Animated Army (Bello, Bard of the Brambles)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 1.5,
+    "by6": 19.9,
+    "by7": 68.3,
+    "by8": 90.7,
+    "byT": 96.4,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.03,
+     1.485,
+     18.37,
+     48.445,
+     22.38,
+     4.335,
+     1.4,
+     3.555
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.81,
+    "winBy": {
+     "damage": 96.3,
+     "commander": 0.1
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "arm-for-battle.txt",
+   "name": "Arm for Battle (Wyleth, Soul of Steel)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0,
+    "by6": 0.9,
+    "by7": 7.3,
+    "by8": 29,
+    "byT": 80.8,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.005,
+     0.035,
+     0.85,
+     6.45,
+     21.705,
+     30.345,
+     21.43,
+     19.18
+    ],
+    "cmdrMedian": 3,
+    "mana4": 3.53,
+    "winBy": {
+     "damage": 54.4,
+     "commander": 26.5
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B1",
+   "version": 414,
    "date": "2026-12-06"
   },
   {
@@ -841,6 +1032,62 @@
    "date": "2026-12-06"
   },
   {
+   "file": "corrupting-influence.txt",
+   "name": "Corrupting Influence (Ixhel, Scion of Atraxa)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.1,
+    "by5": 3.6,
+    "by6": 30.8,
+    "by7": 72.9,
+    "by8": 92.6,
+    "byT": 99.3,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.08,
+     3.5,
+     27.265,
+     42.05,
+     19.655,
+     5.185,
+     1.56,
+     0.705
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.55,
+    "winBy": {
+     "poison": 96.7,
+     "damage": 2.6
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
+  },
+  {
    "file": "counter-culture.txt",
    "name": "Counter Culture (Rishkar, Peema Renegade)",
    "stated": 3,
@@ -1064,6 +1311,61 @@
    "reason": "speed says B1 (median kill T9); card rules say at least B4 (11 Game Changers (B3 allows 3); 1 cheap two-card infinite combo (e.g. Kinnan, Bonder Prodigy + Basalt Monolith, 5 mana))",
    "version": 193,
    "date": "2026-11-26"
+  },
+  {
+   "file": "dance-of-the-elements.txt",
+   "name": "Dance of the Elements (Ashling, the Limitless)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 1,
+    "by6": 5.8,
+    "by7": 28.2,
+    "by8": 66.3,
+    "byT": 96.6,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.02,
+     0.935,
+     4.84,
+     22.41,
+     38.045,
+     23.685,
+     6.65,
+     3.415
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.63,
+    "winBy": {
+     "damage": 96.6
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
   },
   {
    "file": "dead-ringers.txt",
@@ -1703,6 +2005,61 @@
    "speedRule": 2,
    "reason": "speed says B3 (median kill T7); card rules say at least B1",
    "version": 407,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "exquisite-invention.txt",
+   "name": "Exquisite Invention (Saheeli, the Gifted)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.1,
+    "by6": 2.4,
+    "by7": 15.3,
+    "by8": 46.5,
+    "byT": 88.5,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.07,
+     2.375,
+     12.87,
+     31.165,
+     29.32,
+     12.745,
+     11.455
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.38,
+    "winBy": {
+     "damage": 88.5
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B1",
+   "version": 414,
    "date": "2026-12-06"
   },
   {
@@ -2646,6 +3003,62 @@
    "date": "2026-12-06"
   },
   {
+   "file": "jeskai-striker.txt",
+   "name": "Jeskai Striker (Shiko and Narset, Unified)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.1,
+    "by6": 1.7,
+    "by7": 19.4,
+    "by8": 61.1,
+    "byT": 95.9,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.05,
+     1.695,
+     17.62,
+     41.71,
+     26.255,
+     8.61,
+     4.06
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.28,
+    "winBy": {
+     "damage": 88.8,
+     "commander": 7.1
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
+  },
+  {
    "file": "keen-engineering.txt",
    "name": "Keen Engineering (Sai, Master Thopterist)",
    "stated": 2,
@@ -2863,6 +3276,62 @@
    "date": "2026-12-06"
   },
   {
+   "file": "lorehold-legacies.txt",
+   "name": "Lorehold Legacies (Osgir, the Reconstructor)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.2,
+    "by6": 2.3,
+    "by7": 15.5,
+    "by8": 47.1,
+    "byT": 84.6,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.16,
+     2.16,
+     13.16,
+     31.6,
+     24.87,
+     12.6,
+     15.45
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.2,
+    "winBy": {
+     "damage": 83.2,
+     "commander": 1.4
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
+  },
+  {
    "file": "loyalty-program.txt",
    "name": "Loyalty Program (Atraxa, Praetors' Voice)",
    "stated": 3,
@@ -2999,6 +3468,62 @@
    },
    "speedBracket": 3,
    "reason": "speed says B3 (median kill T7); card rules say at least B4 (11 Game Changers (B3 allows 3))"
+  },
+  {
+   "file": "mind-flayarrrs.txt",
+   "name": "Mind Flayarrrs (Captain N'ghathrod)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.3,
+    "by6": 4.1,
+    "by7": 13.9,
+    "by8": 34.9,
+    "byT": 84.4,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.02,
+     0.295,
+     3.805,
+     9.8,
+     20.975,
+     30.57,
+     18.985,
+     15.55
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.2,
+    "winBy": {
+     "damage": 83.6,
+     "commander": 0.9
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
   },
   {
    "file": "mob-storm.txt",
@@ -4041,6 +4566,62 @@
    "date": "2026-12-02"
   },
   {
+   "file": "rebellion-rising.txt",
+   "name": "Rebellion Rising (Neyali, Suns' Vanguard)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.8,
+    "by5": 8.5,
+    "by6": 26.6,
+    "by7": 56.9,
+    "by8": 79.7,
+    "byT": 92.8,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.84,
+     7.705,
+     18.035,
+     30.3,
+     22.845,
+     8.72,
+     4.315,
+     7.24
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.17,
+    "winBy": {
+     "damage": 92.1,
+     "commander": 0.7
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
+  },
+  {
    "file": "red-rum-raiders.txt",
    "name": "Red Rum Raiders (Admiral Beckett Brass)",
    "stated": 3,
@@ -4413,6 +4994,61 @@
    "reason": "speed says B1 (median kill T9); card rules say at least B4 (14 Game Changers (B3 allows 3); 3 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))",
    "version": 249,
    "date": "2026-11-29"
+  },
+  {
+   "file": "scions-spellcraft-final-fantasy-xiv.txt",
+   "name": "Scions & Spellcraft (FINAL FANTASY XIV) (Y'shtola, Night's Blessed)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0,
+    "by6": 1.5,
+    "by7": 14.9,
+    "by8": 48.4,
+    "byT": 87.5,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.04,
+     1.43,
+     13.39,
+     33.565,
+     25.68,
+     13.435,
+     12.46
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.33,
+    "winBy": {
+     "damage": 87.5
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
   },
   {
    "file": "scorched-sky.txt",
@@ -4800,6 +5436,62 @@
    "date": "2026-11-24"
   },
   {
+   "file": "silverquill-statement.txt",
+   "name": "Silverquill Statement (Breena, the Demagogue)",
+   "stated": 2,
+   "verified": 2,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 10,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0,
+    "by6": 0.3,
+    "by7": 4,
+    "by8": 19.9,
+    "byT": 71.3,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.005,
+     0.3,
+     3.74,
+     15.815,
+     27.62,
+     23.785,
+     28.735
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.07,
+    "winBy": {
+     "damage": 67.5,
+     "commander": 3.8
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 2,
+   "speedRule": 2,
+   "reason": "speed says B2 (median kill T10); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
+  },
+  {
    "file": "sodium-seraphim.txt",
    "name": "Sodium Seraphim (Gisela, the Broken Blade)",
    "stated": 4,
@@ -4978,6 +5670,62 @@
    "speedRule": 2,
    "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
    "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "squirreled-away.txt",
+   "name": "Squirreled Away (Hazel of the Rootbloom)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.5,
+    "by6": 4,
+    "by7": 21.2,
+    "by8": 53.1,
+    "byT": 91.9,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.015,
+     0.485,
+     3.535,
+     17.18,
+     31.905,
+     27.02,
+     11.775,
+     8.085
+    ],
+    "cmdrMedian": 4,
+    "mana4": 3.98,
+    "winBy": {
+     "damage": 88.3,
+     "commander": 3.6
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B1",
+   "version": 414,
    "date": "2026-12-06"
   },
   {
@@ -5644,6 +6392,62 @@
    },
    "speedBracket": 2,
    "reason": "speed says B2 (median kill T8); card rules say at least B4 (19 Game Changers (B3 allows 3); 5 cheap two-card infinite combos (e.g. Demonic Consultation + Thassa's Oracle, 3 mana))"
+  },
+  {
+   "file": "token-triumph.txt",
+   "name": "Token Triumph (Emmara, Soul of the Accord)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.6,
+    "by6": 19.2,
+    "by7": 61.7,
+    "by8": 88.8,
+    "byT": 98.7,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.59,
+     18.645,
+     42.415,
+     27.105,
+     8.04,
+     1.88,
+     1.325
+    ],
+    "cmdrMedian": 2,
+    "mana4": 4.67,
+    "winBy": {
+     "commander": 0.7,
+     "damage": 98
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
   },
   {
    "file": "tookens.txt",
@@ -6480,6 +7284,62 @@
    "reason": "speed says B3 (median kill T7); card rules say at least B4 (6 Game Changers (B3 allows 3); mass land denial: Magus of the Moon; 1 cheap two-card infinite combo (e.g. Breath of Fury + Loyal Apprentice, 6 mana))",
    "version": 213,
    "date": "2026-11-26"
+  },
+  {
+   "file": "wretched-ranks.txt",
+   "name": "Wretched Ranks (Ghoulcaller Gisa)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.2,
+    "by6": 4.4,
+    "by7": 25.6,
+    "by8": 62.1,
+    "byT": 95.4,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.185,
+     4.175,
+     21.265,
+     36.425,
+     24.06,
+     9.28,
+     4.61
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.47,
+    "winBy": {
+     "damage": 95.2,
+     "commander": 0.2
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B1",
+   "version": 414,
+   "date": "2026-12-06"
   },
   {
    "file": "zimone-infinite-analyst.txt",
@@ -7337,6 +8197,31 @@
    "seed": 20261123,
    "seconds": 126,
    "jobs": 4
+  },
+  {
+   "only": [
+    "20-ways-to-win.txt",
+    "animated-army.txt",
+    "arm-for-battle.txt",
+    "corrupting-influence.txt",
+    "dance-of-the-elements.txt",
+    "exquisite-invention.txt",
+    "jeskai-striker.txt",
+    "lorehold-legacies.txt",
+    "mind-flayarrrs.txt",
+    "rebellion-rising.txt",
+    "scions-spellcraft-final-fantasy-xiv.txt",
+    "silverquill-statement.txt",
+    "squirreled-away.txt",
+    "token-triumph.txt",
+    "wretched-ranks.txt"
+   ],
+   "version": 414,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "seed": 20261123,
+   "parts": 15,
+   "seconds": 2836
   }
  ]
 }

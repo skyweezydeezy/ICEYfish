@@ -21,7 +21,7 @@ for (const d of index) {
 check('colors are written in WUBRG order with no other letters', index.every(d => /^W?U?B?R?G?$/.test(d.colors)));
 check('the index is sorted from five colors down to colorless', index.every((d, i) => i === 0 || index[i - 1].colors.length >= d.colors.length));
 check('every color count from 5 down to 0 has at least one deck (as of the first import)', [5, 4, 3, 2, 1, 0].every(k => index.some(d => d.colors.length === k)), [5, 4, 3, 2, 1, 0].map(k => k + ':' + index.filter(d => d.colors.length === k).length).join(' '));
-check('known identities: Atraxa decks are WUBG, Teysa decks WB, Void Tax colorless', index.filter(d => /Atraxa/.test(d.name)).every(d => d.colors === 'WUBG') && index.filter(d => /Teysa/.test(d.name)).every(d => d.colors === 'WB') && index.find(d => /Void Tax/.test(d.name)).colors === '');
+check('known identities: Atraxa decks are WUBG, Teysa decks WB, Void Tax colorless', index.filter(d => /Atraxa, Praetors/.test(d.name)).every(d => d.colors === 'WUBG') && index.filter(d => /Teysa/.test(d.name)).every(d => d.colors === 'WB') && index.find(d => /Void Tax/.test(d.name)).colors === '');
 check('section headers are exact (extra cards sit under a plain "// SIDEBOARD" line)', files.every(f => fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/).every(l => !/^\/\/\s*(sideboard|deck|mainboard|commander)\b/i.test(l) || /^\/\/\s*(SIDEBOARD|DECK|MAINBOARD|COMMANDER)\s*$/.test(l))));
 
 // every line of a deck file is either a "//" comment (the deck name, the commander note, section markers) or a card with a quantity

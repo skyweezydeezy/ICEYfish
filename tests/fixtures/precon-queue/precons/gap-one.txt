@@ -4,5 +4,5 @@
 // COMMANDER
 1 Sol Ring
 // MAINBOARD
-1 Plague Spitter
+1 Widespread Panic
 1 Arcane Signet

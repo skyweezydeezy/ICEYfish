@@ -1,4 +1,5 @@
 // BRIEF-GAPS: tools/engine/brief-gaps.js. Grouping, ownership, timing/not-found handling on a stubbed verdicts result (exact, no probe), then the real probe on
+// Fixture cards must be gap cards on live: PRE-W2 taught the first ones (Bad Moon, Hex, Plague Spitter), so they were swapped for untaught cards.
 // two small fixture decks through the CLI. Modes: not applicable (a repository tool, no card behaviour).
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const B = require('../../tools/engine/brief-gaps.js');
@@ -35,8 +36,8 @@ check('no gap cards at all: no areas, no crash', r.json.areas.length === 0 && /N
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'brief-')), md = path.join(tmp, 'b.md'), js = path.join(tmp, 'b.json');
 const p = cp.spawnSync('node', [TOOL, path.join(FX, 'small-a.txt'), path.join(FX, 'small-b.txt'), path.join(FX, 'small-c.txt'), '--groups=2', '--prefix=T-', '--out=' + md, '--json=' + js, '--date=2026-12-06'], { encoding: 'utf8' });
 const j = p.status === 0 ? JSON.parse(fs.readFileSync(js, 'utf8')) : null, m = p.status === 0 ? fs.readFileSync(md, 'utf8') : '';
-check('CLI on fixtures: exit 0, two areas (small-a: Bad Moon + Hex; small-b: Plague Spitter), Bad Moon not repeated in small-b', !!j && j.areas.length === 2 && j.areas[0].cards.map(c => c.name).join() === 'Bad Moon,Hex' && j.areas[1].cards.map(c => c.name).join() === 'Plague Spitter' && j.noGapDecks.join() === 'small-c', p.stderr + JSON.stringify(j && j.areas));
-check('CLI on fixtures: the brief names the probe date and lists the real lines', /2026-12-06/.test(m) && /### Bad Moon\n  IGNORED: Black creatures get \+1\/\+1\./.test(m) && /### Hex\n  SILENT:/.test(m), m);
+check('CLI on fixtures: exit 0, two areas (small-a: Knight of New Alara + Possibility Storm; small-b: Widespread Panic), Knight not repeated in small-b', !!j && j.areas.length === 2 && j.areas[0].cards.map(c => c.name).join() === 'Knight of New Alara,Possibility Storm' && j.areas[1].cards.map(c => c.name).join() === 'Widespread Panic' && j.noGapDecks.join() === 'small-c', p.stderr + JSON.stringify(j && j.areas));
+check('CLI on fixtures: the brief names the probe date and lists the real lines', /2026-12-06/.test(m) && /### Knight of New Alara\n  IGNORED: Each other multicolored creature you control gets \+1\/\+1/.test(m) && /### Possibility Storm\n  IGNORED: Whenever a player casts a spell from their hand/.test(m), m);
 check('CLI: no --groups/--per is a usage error (exit 2)', cp.spawnSync('node', [TOOL, path.join(FX, 'small-a.txt')], { encoding: 'utf8' }).status === 2);
 check('CLI: an unknown deck is an error (exit 2)', cp.spawnSync('node', [TOOL, 'no-such-deck-xyz', '--groups=1'], { encoding: 'utf8' }).status === 2);
 

@@ -95,6 +95,7 @@ function probe(card) {
     if (!mine) { res.error = 'not in the built deck'; return res; }
     const an = mine.a, cov = an.coverage || [];
     const { g, b, refresh } = setup(deck, 3);
+    if (/\btarget attacking (?:or blocking )?creature\b/i.test(mine.oracle_text || '')) b.battlefield.forEach(p => { if (/Creature/.test(p.card.type_line || '')) p.attacking = true; });          // PRE-W2E: an attack-only removal spell (Condemn, Devouring Light, Set Phasers to Kill) needs an attacking creature on the probe board
     const before = snap(g, b), ptkw0 = ptkw(g, b), pool0 = poolOf(g, b);
     const inst = { iid: g.nextIid++, card: mine }; g.hand.push(inst);
     const all = [];
@@ -162,7 +163,7 @@ function probe(card) {
       else if (notHit && /condition/.test(notHit.e.why)) v = 'COND';          // a trigger whose "if" was not true on the probe's board
       else if (/^counter (target|it|that)\b|^change the target|^exile any number of target spells|^gain control of target (noncreature )?spell/i.test(raw)) v = 'WAIT';          // needs another spell on the stack
       else if (nowTrig) v = 'SILENT';
-      else if (isSpell && !keyw && !waits && !/^(flashback|kicker|buyback|cycling|storm|cascade|convoke|delve|escape|overload|entwine|casualty|replicate|retrace|madness|miracle|foretell|jump-start|splice|flash|aftermath|rebound|affinity|echo|evoke|prototype|bargain|spree|offspring|gift|squad|exploit|cleave|disturb|ward|partner|companion|suspend|beam me up)\b/i.test(r.text)) v = 'SILENT';
+      else if (isSpell && !keyw && !waits && !/^(flashback|kicker|buyback|(?:basic )?(?:land|plains|island|swamp|mountain|forest)?cycling|storm|cascade|convoke|delve|escape|overload|entwine|casualty|replicate|retrace|madness|miracle|foretell|jump-start|splice|flash|aftermath|rebound|affinity|echo|evoke|prototype|bargain|spree|offspring|gift|squad|exploit|cleave|disturb|ward|partner|companion|suspend|beam me up)\b/i.test(r.text)) v = 'SILENT';
       else if (waits) v = 'WAIT';
       else v = 'STATIC';
       if (v === 'NOOP' && (res.movedNew || []).some(k => ({ ctr: /counter/i, ctrOther: /counter/i, loyalty: /loyalty|counter/i, defense: /defense|counter/i, energy: /\{E\}|energy/i, phased: /phase|phasing/i, ctrSig: /counter|loyalty|defense|\bmove\b|\bremove\b|\bdouble\b|\bproliferate\b/i, plrCtr: /experience|\brad\b|radiation|speed|poison|\binfect|\btoxic|counter/i })[k].test(r.text))) v = 'EXECUTED';          // r8-10: it changed counters / energy / phasing, which the old snap could not see
@@ -279,10 +280,10 @@ function sceneUpgrade(r, card) {
 // R15-01: a NOOP line the generic board could not show (no Forest in the library, only untapped lands, a delayed draw ...) is run again on the scene tools/engine/deck-watch.js builds for it.
 // The real state must show the effect: then the line is EXECUTED(scene:watch); when it does not, the line stays NOOP and carries l.watchGap (a real gap, listed in docs/coverage/DECK-WATCH-R15.md).
 function watchUpgrade(r, card) {
-  if (r.error || !r.lines.some(l => l.verdict === 'NOOP' || l.verdict === 'SILENT')) return;          // R15-08: SILENT too (Dredge 3)
+  if (r.error || !r.lines.some(l => l.verdict === 'NOOP' || l.verdict === 'SILENT' || l.verdict === 'WAIT')) return;          // R15-08: SILENT too (Dredge 3); PRE-W2E: WAIT too (a trigger that needs a later game event, with its own scene entry)
   const DW = require('./deck-watch.js'); const mine = DW.W.filter(w => w.card === card.name); if (!mine.length) return;
   const res = DW.results(card.name);
-  for (const l of r.lines) if (l.verdict === 'NOOP' || l.verdict === 'SILENT') { const k = mine.findIndex(w => w.line.test(l.line)); if (k < 0) continue; const x = res[k]; if (x && x.verdict === 'EXECUTED(watch)') { l.verdict = 'EXECUTED(scene)'; l.scene = 'watch'; l.watch = x.note; } else if (x) l.watchGap = x.note; }
+  for (const l of r.lines) if (l.verdict === 'NOOP' || l.verdict === 'SILENT' || l.verdict === 'WAIT') { const k = mine.findIndex(w => w.line.test(l.line)); if (k < 0) continue; const x = res[k]; if (x && x.verdict === 'EXECUTED(watch)') { l.verdict = 'EXECUTED(scene)'; l.scene = 'watch'; l.watch = x.note; } else if (x) l.watchGap = x.note; }
 }
 
 // phase 4: the autopilot plays a deck against a fixed deck; every oracle event of every turn is collected by card name.

@@ -60,3 +60,4 @@ if (require.main === module) {
   const only = process.argv[2];
   for (const r of results(only)) console.log(`${r.verdict.padEnd(16)} ${r.card} | ${String(r.line).slice(0, 60)} :: ${r.note}`);
 }
+require('./deck-watch-pre-w2e.js');          // PRE-W2E: probe scenes for precon wave 2 (arm-for-battle, token-triumph)
