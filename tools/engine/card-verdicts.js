@@ -13,7 +13,7 @@
 //       node tools/engine/card-verdicts.js "Card A" "Card B" [--json OUT] [--md OUT]
 const fs = require('fs');
 const MARKER = '<!-- iceyfish-teach-probe -->';
-const GAP = ['SILENT', 'ERROR', 'PLAY-PERMISSION', 'IGNORED', 'UNREAD', 'PARTIAL', 'HANG'];          // NOOP (applied, nothing visible changed on the probe board) is a watch line, not a gap: status 'unmeasured'
+const GAP = ['SILENT', 'ERROR', 'PLAY-PERMISSION', 'IGNORED', 'UNREAD', 'PARTIAL', 'HANG', 'LEGAL-EARLY', 'LEGAL-NEVER'];          // NOOP (applied, nothing visible changed on the probe board) is a watch line, not a gap: status 'unmeasured'
 const OK = ['EXECUTED', 'EXECUTED(autopilot)', 'EXECUTED(scene)', 'STATIC', 'MANA'];
 
 function parseTeachIssue(body) {
