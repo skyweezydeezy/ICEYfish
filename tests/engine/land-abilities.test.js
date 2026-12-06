@@ -151,13 +151,31 @@ const S = {
   'Waterlogged Grove': drawSpec({ sac: true }),
   'Windswept Heath': fetch(['Forest', 'Plains'], { life: 1, tapped: false }),
   'Wooded Foothills': fetch(['Mountain', 'Forest'], { life: 1, tapped: false }),
+  // PRE-DECKS (2026-12-06): the lands of the ten official precons added as built-in decks
+  'Desolate Lighthouse': { pre: g => { g.hand.push(inst(g, 'Brainstorm')); g.library.unshift(inst(g, 'Memnite')); }, chk: (g, os, s0, x) => [g.hand.length === s0.hand && g.graveyard.length === s0.gy + 1 && x.land.tapped, 'hand ' + s0.hand + '->' + g.hand.length + ' gy ' + s0.gy + '->' + g.graveyard.length] },
+  'Foundry of the Consuls': tokSpec(/Thopter/, 2, { extra: (g, t) => t.every(p => G.hasKw(g, p, 'flying') && G.powerOf(g, p) === 1 && G.toughnessOf(g, p) === 1) && !g.battlefield.some(p => p.card.name === 'Foundry of the Consuls') }),
+  'Gargoyle Castle': tokSpec(/Gargoyle/, 1, { extra: (g, t) => G.hasKw(g, t[0], 'flying') && G.powerOf(g, t[0]) === 3 && G.toughnessOf(g, t[0]) === 4 && !g.battlefield.some(p => p.card.name === 'Gargoyle Castle') }),
+  'Kher Keep': tokSpec(/Kobold/, 1, { extra: (g, t) => G.powerOf(g, t[0]) === 0 && G.toughnessOf(g, t[0]) === 1 && g.battlefield.some(p => p.card.name === 'Kher Keep' && p.tapped) }),
+  'Krosan Verge': fetch(['Forest', 'Plains'], { two: true, tapped: true }),
+  'Mage-Ring Network': { re: /storage counter/, chk: (g, os, s0, x) => [x.land.tapped && (x.land.other && x.land.other.storage) === 1, 'storage ' + JSON.stringify(x.land.other)] },
+  'Mirrorpool': { re: /copy of target creature/, pre: (g, os, x) => { put(g, 'Sol Ring'); x.c = put(g, 'Serra Angel'); }, chk: (g, os, s0, x) => { const t = g.battlefield.filter(p => p.token && p.card.name === 'Serra Angel'); return [t.length === 1 && !g.battlefield.includes(x.land) && g.battlefield.includes(x.c), nm(g)]; } },
+  'Naya Panorama': fetch(['Mountain', 'Forest', 'Plains'], { tapped: true }),
+  'Prismari Campus': { pre: g => { g.library.unshift(inst(g, 'Memnite')); }, chk: (g, os, s0, x) => [x.land.tapped && g.library.length === s0.lib && x.ev.some(e => /Scry/.test(e.text || '')), x.ev.map(e => e.text || e.type).join('|').slice(0, 200)] },
+  'Sea Gate Wreckage': drawSpec({ pre: g => { put(g, 'Sol Ring'); } }),
+  'Throne of the High City': { chk: (g, os, s0, x) => [!!g.monarch && os.every(o => !o.monarch) && !g.battlefield.includes(x.land), 'monarch ' + g.monarch] },
+  'Tyrite Sanctum': { re: /becomes a God/, pre: (g, os, x) => { x.c = put(g, 'Thalia, Guardian of Thraben'); }, chk: (g, os, s0, x) => [(x.c.addTypes || []).includes('God') && (x.c.counters || 0) === 1 && G.powerOf(g, x.c) === 3, JSON.stringify(x.c.addTypes) + ' ' + x.c.counters] },
+  'Wandering Fumarole': { anim: [1, 4, []] },
+  'Windbrisk Heights': { trig: true, pre: (g, os, x) => { g.library.unshift(inst(g, 'Sol Ring'), inst(g, 'Memnite'), inst(g, 'Lightning Bolt'), inst(g, 'Ornithopter')); }, post: (g, os, x) => { for (let i = 0; i < 3; i++) put(g, 'Memnite').attackedTurn = g.turn; if (!x.land.hidden) x.land.hidden = inst(g, 'Sol Ring'); x.hid = x.land.hidden; }, chk: (g, os, s0, x) => [!!x.hid && !x.land.hidden && x.land.tapped && (g.battlefield.some(p => p.iid === x.hid.iid) || g.graveyard.includes(x.hid)), (x.hid ? x.hid.card.name : 'nothing hidden') + ' ' + nm(g)] },          // (the Mosswort Bridge pattern: three creatures attacked this turn)
+  // lines that read 'neutral' (the engine does not model the effect; it does nothing and is not offered): checked to stay neutral and out of the menu
+  'Arcane Lighthouse': { neutral: 'opponents\' creatures lose hexproof and shroud: not modelled' },
+  "Witch's Clinic": { neutral: 'a commander gains lifelink: not modelled' },
 };
 // the fetch specs that are not plain type fetches
 S["Urza's Cave"].chk = (g, os, s0, x) => { const nl = g.battlefield.filter(p => p.asLand && !s0.iids.has(p.iid)); return [nl.length === 1 && nl[0].tapped && !g.battlefield.includes(x.land), nm(g)]; };
 S['Thawing Glaciers'].chk = (g, os, s0, x) => { const nl = g.battlefield.filter(p => p.asLand && !s0.iids.has(p.iid)); return [nl.length === 1 && nl[0].tapped && /\bBasic\b/.test(nl[0].card.type_line) && x.land.tapped, nm(g)]; };
 S['Myriad Landscape'].pre = (g, os, x) => { for (const n of ['Forest', 'Forest', 'Island', 'Island']) g.library.splice(3, 0, inst(g, n)); x.land.heldFetch = true; };          // two of a type, so two can share one
 S['Myriad Landscape'].chk = (g, os, s0, x) => { const nl = g.battlefield.filter(p => p.asLand && !s0.iids.has(p.iid)); return [nl.length === 2 && nl.every(p => p.tapped) && nl[0].card.name === nl[1].card.name && !g.battlefield.includes(x.land), nm(g)]; };
-const TYPES = { 'Celestial Colonnade': /Elemental/, 'Creeping Tar Pit': /Elemental/, 'Hissing Quagmire': /Elemental/, 'Inkmoth Nexus': /^Artifact .*Phyrexian Blinkmoth/, 'Lumbering Falls': /Elemental/, 'Mutavault': /Shapeshifter/, "Mishra's Factory": /^Artifact .*Assembly-Worker/, 'Restless Cottage': /Horror/, 'Treetop Village': /Ape/, 'Great Hall of the Biblioplex': /Wizard/, 'Raging Ravine': /Elemental/ };
+const TYPES = { 'Wandering Fumarole': /Elemental/, 'Celestial Colonnade': /Elemental/, 'Creeping Tar Pit': /Elemental/, 'Hissing Quagmire': /Elemental/, 'Inkmoth Nexus': /^Artifact .*Phyrexian Blinkmoth/, 'Lumbering Falls': /Elemental/, 'Mutavault': /Shapeshifter/, "Mishra's Factory": /^Artifact .*Assembly-Worker/, 'Restless Cottage': /Horror/, 'Treetop Village': /Ape/, 'Great Hall of the Biblioplex': /Wizard/, 'Raging Ravine': /Elemental/ };
 S['Creeping Tar Pit'].anim[2] = ['unblockable'];
 for (const k of Object.keys(S)) if (S[k].anim) { const [P, T, kws] = S[k].anim; S[k].chk = (g, os, s0, x) => [isC(g, x.land) && G.powerOf(g, x.land) === P && G.toughnessOf(g, x.land) === T && kws.every(w => G.hasKw(g, x.land, w)) && x.land.asLand && TYPES[k].test(x.land.card.type_line) && (k !== 'Mutavault' || x.land.card.a.kw.has('changeling')), G.powerOf(g, x.land) + '/' + G.toughnessOf(g, x.land) + ' ' + kws.map(w => w + ':' + G.hasKw(g, x.land, w)) + ' ' + x.land.card.type_line]; }
 
@@ -199,7 +217,7 @@ function runOne(n, mode, seed) {
 }
 
 const MODES = ['practice', 'practiceAuto', 'auto', 'seat', 'pod'];
-for (const n of LANDS) { if (process.env.ONLY && !process.env.ONLY.split('|').includes(n)) continue; const sp = S[n]; if (!sp || sp.combat || sp.mana) continue; for (const m of MODES) { try { runOne(n, m, 3 + MODES.indexOf(m)); } catch (e) { check(label(n, m) + ' (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); mark(n, m, 'FAIL'); } } }
+for (const n of LANDS) { if (process.env.ONLY && !process.env.ONLY.split('|').includes(n)) continue; const sp = S[n]; if (!sp || sp.combat || sp.mana || sp.neutral) continue; for (const m of MODES) { try { runOne(n, m, 3 + MODES.indexOf(m)); } catch (e) { check(label(n, m) + ' (threw)', false, String(e.stack).split('\n').slice(0, 3).join(' | ')); mark(n, m, 'FAIL'); } } }
 
 // ---- until end of turn: a creature land is a land again (its printed card back), Hall of Echoes is itself again, Thawing Glaciers returns to its owner's hand
 for (const n of ["Mishra's Factory", 'Mutavault', 'Inkmoth Nexus', 'Creeping Tar Pit', 'Hall of Echoes', 'Thawing Glaciers']) {
@@ -225,7 +243,7 @@ for (const n of ['Strip Mine', 'Wasteland', 'Ghost Quarter', 'Rishadan Port', 'O
 
 // ---- Remote: two devices; the question goes to seat 0 only and both devices end identical
 for (const n of LANDS) {
-  const sp = S[n]; if (!sp || sp.combat || sp.mana) continue;
+  const sp = S[n]; if (!sp || sp.combat || sp.mana || sp.neutral) continue;
   const dev = () => { const P = G.newPod([deck, deck], [O, O], 21, ['Alex', 'Sam'], 0, [0, 1]); P.games.forEach(g => { G.keepOpening(g, []); D.seat(g); }); D.turn.begin(P.games[0]); P.games.forEach(clear); const g = P.games[0], o = P.games[1]; mana(g); mana(o); const x = {};
     if (sp.hand) { x.land = inst(g, n); g.hand.push(x.land); } else x.land = put(g, n, { trig: sp.trig }); if (sp.pre) sp.pre(g, [o], x); if (sp.post) sp.post(g, [o], x); return { P, x }; };
   try {
@@ -316,6 +334,13 @@ const ent = (g, p, re) => { const m = G.abilityMenu(g, p); const i = m.findIndex
   check('#341-7 Flumph in a pod: you and one opponent draw, not every seat', d[0] === 1 && d.slice(1).filter(v => v === 1).length === 1 && d.slice(1).filter(v => v === 0).length === 2, d.join());
   const h1 = [g].concat(os).map(x => x.hand.length); G.applyEffects(g, G.parseEffects('Each player draws a card.').fx, null, [], null);
   check('#341-7 ...a table-wide "each player draws a card" still draws for every seat', [g].concat(os).every((x, k) => x.hand.length === h1[k] + 1), [g].concat(os).map((x, k) => x.hand.length - h1[k]).join()); }
+
+// ---- neutral lines (PRE-DECKS): the ability reads 'neutral' (understood, no game effect modelled), is not in the menu, and does not crash a game (Goldfish above)
+for (const n of LANDS) { const sp = S[n]; if (!sp || !sp.neutral) continue; const c = by(n), lines = (c.a.coverage || []).filter(v => !/^\{T\}: Add/.test(v.text));
+  const { g } = scene('practice', 91); mana(g); const p = put(g, n), m = G.abilityMenu(g, p);
+  const ok = lines.length > 0 && lines.every(v => v.status === 'neutral') && !m.some(e => e.ok);
+  check(`${n}: its non-mana line reads neutral (${sp.neutral}) and is not offered`, ok, JSON.stringify(lines.map(v => v.status)) + ' ' + JSON.stringify(m));
+  ['practice', 'practiceAuto', 'auto', 'seat', 'pod', 'remote'].forEach(md => mark(n, md, ok ? 'n/a (neutral line)' : 'FAIL')); }
 
 // ---- the matrix (one row per land)
 if (process.env.MATRIX) { const cols = ['practice', 'goldfish', 'auto', 'seat', 'pod', 'remote']; console.log('| Land | ' + cols.join(' | ') + ' |'); for (const n of LANDS) { const r = matrix[n] || {}; console.log('| ' + n + ' | ' + cols.map(c => (c === 'practice' && r.practice === 'ok' && r.practiceAuto !== 'ok' ? 'FAIL' : r[c] || 'not tested')).join(' | ') + ' |'); } }

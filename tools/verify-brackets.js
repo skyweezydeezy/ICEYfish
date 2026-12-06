@@ -118,6 +118,16 @@ if (!isMainThread) {
 }
 
 // ---------- the card rules (no simulation needed) ----------
+// A combo result "Infinite mana <kind> you control can produce" (Commander Spellbook) makes mana only through permanents of that kind with a mana
+// ability: an infinite untap of creatures makes no mana in a deck with no creature that taps for mana (PRE-DECKS 2026-12-06, MAIN: Gilraen,
+// Dunedain Protector + Village Bell-Ringer in Riders of Rohan, which has no mana creature). Such a result counts only if the deck has one.
+const MANA_ABILITY = /(^|\n|\()[^\n]*:\s[^\n]*\bAdd\b/;
+function canProduce(f, cards) {
+  const m = /^(?:near-)?infinite mana (.+?) you control can produce/i.exec(f); if (!m) return true;
+  const kind = m[1].toLowerCase(), typeOf = c => c.type_line || '', text = c => [c.oracle_text || ''].concat((c.faces || []).map(x => x.oracle_text || '')).join('\n');
+  const noun = /creature/.test(kind) ? /Creature/ : /land/.test(kind) && !/nonland/.test(kind) ? /Land/ : /artifact/.test(kind) ? /Artifact/ : /myr/.test(kind) ? /\bMyr\b/ : /(Creature|Artifact|Enchantment|Land|Planeswalker|Battle)/;
+  return cards.some(c => { const t = typeOf(c); return noun.test(t) && (!/basic/.test(kind) || /Basic/.test(t)) && (!/legendary/.test(kind) || /Legendary/.test(t)) && (!/nonland/.test(kind) || !/Land/.test(t)) && (MANA_ABILITY.test(text(c)) || /Basic/.test(t) && /Land/.test(t)); });
+}
 function cardRules(L) {
   const names = L.cards.map(c => c.name), front = n => n.split(' // ')[0];
   const gc = L.cards.filter(c => GAME_CHANGERS.some(g => g === c.name || front(g) === front(c.name))).map(c => c.name);
@@ -125,8 +135,9 @@ function cardRules(L) {
   const mld = L.cards.filter(c => MLD_NAMES.includes(c.name) || MLD_TEXT.test(text(c))).map(c => c.name);
   const extra = L.cards.filter(c => /takes? (an|two|three|\w+) extra turns?|extra turn after this one/i.test(text(c))).map(c => c.name);
   const mv = n => { const c = L.cards.find(x => x.name === n || front(x.name) === front(n)); return c ? c.cmc || 0 : 99; };
-  const two = L.found.included.filter(c => c.cards.length === 2 && !c.needs.length && c.does.some(f => ENDS.test(f)))
-    .map(c => ({ cards: c.cards, mv: c.cards.reduce((s, n) => s + mv(n), 0), does: c.does.filter(f => ENDS.test(f)).slice(0, 2) }));
+  const ends = f => ENDS.test(f) && canProduce(f, L.cards);
+  const two = L.found.included.filter(c => c.cards.length === 2 && !c.needs.length && c.does.some(ends))
+    .map(c => ({ cards: c.cards, mv: c.cards.reduce((s, n) => s + mv(n), 0), does: c.does.filter(ends).slice(0, 2) }));
   const cheap = two.filter(c => c.mv <= RULES.cheapComboMv);
   let floor = 1; const why = [];
   const up = (b, w) => { if (b > floor) floor = b; why.push(w); };
@@ -317,5 +328,5 @@ function report() {
   fs.writeFileSync(md, text); console.log('Wrote the table into', path.relative(ROOT, md));
 }
 
-if (require.main !== module) module.exports = { RULES, GAME_CHANGERS, BRACKET_NAME, cardRules, speedBracket, medianTurn, loadAll, OUT };
+if (require.main !== module) module.exports = { RULES, GAME_CHANGERS, BRACKET_NAME, cardRules, canProduce, speedBracket, medianTurn, loadAll, OUT };
 else if (process.argv.includes('--apply')) apply(); else if (process.argv.includes('--report')) report(); else simulate().catch(e => { console.error(e); process.exit(1); });

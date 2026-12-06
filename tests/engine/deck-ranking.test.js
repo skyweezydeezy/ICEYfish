@@ -21,7 +21,8 @@ check('the speed bracket follows the median kill turn (rule 1: < 4 B5, < 6 B4, <
 check('the fields match the last simulation (docs/agents/deck-brackets.json)', measured.every(d => { const v = doc.decks.find(x => x.file === d.file); return v && v.goldfish.medianKill === d.medianKill && (!d.commanders.length || v.verified === d.bracket); }));
 check('every measured deck file carries its verified bracket and the "Checked by ICEYfish" line', measured.filter(d => d.commanders.length).every(d => { const t = fs.readFileSync(path.join(DECKS, d.file), 'utf8'); return new RegExp('^// Bracket ' + d.bracket + '\\s*$', 'm').test(t) && /^\/\/ Checked by ICEYfish/m.test(t); }));
 
-const files = Object.values(sync.files), decks = fs.readdirSync(DECKS).filter(f => f.endsWith('.txt'));
+// official Commander precons (a "// Official precon" line, PRE-DECKS 2026-12-06) are not Drive decks: no drive-sync entry
+const files = Object.values(sync.files), decks = fs.readdirSync(DECKS).filter(f => f.endsWith('.txt') && !/^\/\/ Official precon/m.test(fs.readFileSync(path.join(DECKS, f), 'utf8')));
 check('drive-sync.json is for the folder Magic Commanders/ManaBox', sync.folder === 'Magic Commanders/ManaBox', sync.folder);
 check('drive-sync.json lists one Drive file per deck file (' + decks.length + ')', files.length === decks.length && decks.every(f => files.some(r => r.deck === f)), files.length + ' vs ' + decks.length);
 // driveFile: false = a list the owner has not put in the Drive folder yet (Sunk Cost): no id, no time

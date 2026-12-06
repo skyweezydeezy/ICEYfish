@@ -23,5 +23,12 @@ check('the rules give the same verdict on the current cards (else re-run tools/v
 check('thresholds: median kill before T4 is B5, before T6 B4, before T8 B3, before T9 B2', [3, 4, 5, 6, 7, 8, 9, 11].map(m => V.speedBracket(m)).join('') === '54433211');
 check('speed rule 2 (the owner 2026-12-05): B4 = 15%+ by T5 and median T7 or earlier; B3 = median T7-9 (under 15% by T5); a median later than T9 is B2; before T4 is B5', [[7, 15], [7, 14.9], [6, 20], [7, 10], [9, 3], [10, 1], [3, 60], [8, 30]].map(([m, b]) => V.speedBracket(m, b)).join('') === '43433253');
 check('Game Changers: the 53 of Scryfall is:gamechanger (2026-11-23)', V.GAME_CHANGERS.length === 53 && V.GAME_CHANGERS.includes('Farewell') && !V.GAME_CHANGERS.includes('Food Chain'));
+// a combo whose only game-ending result is "Infinite mana creatures you control can produce" counts only when the deck has a creature with a mana
+// ability (PRE-DECKS 2026-12-06): Riders of Rohan's Gilraen, Dunedain Protector + Village Bell-Ringer makes no mana without one
+{ const R = decks.find(L => L.d.file === 'riders-of-rohan.txt'), r = R && V.cardRules(R);
+  check('combo floor: Riders of Rohan (no mana creature): Gilraen + Village Bell-Ringer is not a two-card win, floor below B4', !!r && r.twoCard === 0 && r.floor < 4, r && JSON.stringify([r.twoCard, r.floor, r.why]));
+  const dork = { name: "Avacyn's Pilgrim", type_line: 'Creature — Human Monk', oracle_text: '{T}: Add {W}.', cmc: 1, qty: 1 }, r2 = R && V.cardRules(Object.assign({}, R, { cards: R.cards.concat([dork]) }));
+  check('combo floor: the same list plus a mana creature: the combo counts (cheap two-card infinite, B4)', !!r2 && r2.twoCard === 1 && r2.floor === 4, r2 && JSON.stringify([r2.twoCard, r2.floor]));
+  check('canProduce: creature/land/artifact kinds need a permanent of that kind with a mana ability; other results always count', V.canProduce('Infinite mana creatures you control can produce', [dork]) && !V.canProduce('Infinite mana artifacts you control can produce', [dork]) && V.canProduce('Infinite mana lands you control can produce', [{ type_line: 'Basic Land — Plains', oracle_text: '({T}: Add {W}.)' }]) && V.canProduce('Infinite colorless mana', []) && !V.canProduce('Infinite mana creatures you control can produce', [{ type_line: 'Creature — Human', oracle_text: 'Flash' }])); }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
