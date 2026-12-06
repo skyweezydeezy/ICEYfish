@@ -10,14 +10,17 @@
 //                                               result, and fit again: the way to rate a deck that was just added (or whose list changed)
 //   node tools/rate-decks.js --missing          play only the pairings with no stored result (every new deck against the field)
 //   node tools/rate-decks.js --fit              no games: fit the stored results again
+//   node tools/rate-decks.js --deck=path/to/new.txt   rate a deck that is not in decks/index.json yet (a path to a .txt, or a stem; comma list): it plays the field
+//                                               like --only. Add --pairs=<file> --out=<file> to keep a scratch run out of the stored results.
 //
 // Writes goldfish/static/decks/ratings.json (what the app reads) and goldfish/static/decks/ratings-pairs.json (every pairing's results, kept so a
 // new deck needs only its own games). Results depend on the engine: after a big engine change, run the full round robin again.
 'use strict';
 const path = require('path'), fs = require('fs'), { fork } = require('child_process');
-const F = require('./lib/fastest.js');
-const OUT = path.join(F.DECKS, 'ratings.json'), PAIRS = path.join(F.DECKS, 'ratings-pairs.json');
-const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
+const F = require('./lib/fastest.js'), DF = require('./lib/deck-files.js');
+const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+const OUT = arg('out', '') ? path.resolve(arg('out')) : path.join(F.DECKS, 'ratings.json'), PAIRS = arg('pairs', '') ? path.resolve(arg('pairs')) : path.join(F.DECKS, 'ratings-pairs.json');
+const EXTRA = { deck: arg('deck', ''), only: '' };
 const flag = k => process.argv.includes('--' + k);
 const stem = f => f.replace(/\.txt$/, '');
 const key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
@@ -25,7 +28,7 @@ const key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 // ---- a worker: plays the pairings it is sent and returns [winsA, winsB, draws] for each (A = the first stem of the key) ----
 if (process.env.ISF_RATE_WORKER) {
   process.on('message', ({ pairs, games, stems }) => {
-    const { decks } = F.loadDecks(stems), by = new Map(decks.map(d => [stem(d.file), d])), out = {};
+    const { decks } = F.loadDecks(stems, EXTRA), by = new Map(decks.map(d => [stem(d.file), d])), out = {};
     let done = 0;
     for (const k of pairs) {
       const [a, b] = k.split('|'), A = by.get(a), B = by.get(b), r = [0, 0, 0];
@@ -65,10 +68,10 @@ function fit(stems, pairs) {
 }
 
 async function main() {
-  const index = JSON.parse(fs.readFileSync(path.join(F.DECKS, 'index.json'), 'utf8'));
-  const stems = index.decks.map(d => stem(d.file)), games = Math.max(2, +arg('games', 12));
+  const index = JSON.parse(fs.readFileSync(path.join(F.DECKS, 'index.json'), 'utf8')), all = DF.withExtras(F.DECKS, index.decks, EXTRA);
+  const stems = all.map(d => stem(d.file)), games = Math.max(2, +arg('games', 12));
   const stored = fs.existsSync(PAIRS) ? JSON.parse(fs.readFileSync(PAIRS, 'utf8')) : { games, pairs: {} };
-  const only = arg('only', '') ? arg('only').split(',').map(stem) : null;
+  const only = arg('only', '') || EXTRA.deck ? DF.csv(arg('only', '')).concat(DF.csv(EXTRA.deck).map(DF.stemOf)).map(stem) : null;
   for (const s of only || []) if (!stems.includes(s)) throw new Error('not a built-in deck: ' + s);
   const todo = [];
   if (!flag('fit')) for (let i = 0; i < stems.length; i++) for (let j = i + 1; j < stems.length; j++) {
@@ -81,7 +84,7 @@ async function main() {
     let done = 0;
     const parts = await Promise.all(Array.from({ length: shards }, (_, s) => new Promise((res, rej) => {
       const mine = todo.filter((_, i) => i % shards === s), need = [...new Set(mine.flatMap(k => k.split('|')))];
-      const w = fork(__filename, [], { env: Object.assign({}, process.env, { ISF_RATE_WORKER: '1' }) });
+      const w = fork(__filename, process.argv.slice(2), { env: Object.assign({}, process.env, { ISF_RATE_WORKER: '1' }) });
       w.on('message', m => { if (m.progress) { done += 20; if (done % 200 === 0) process.stdout.write(`  ${done}/${todo.length} pairings, ${((Date.now() - t0) / 1000).toFixed(0)} s\n`); } if (m.out) { res(m.out); w.kill(); } });
       w.on('error', rej); w.on('exit', c => { if (c) rej(new Error('worker exit ' + c)); });
       w.send({ pairs: mine, games, stems: need });
