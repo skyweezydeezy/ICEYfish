@@ -1,5 +1,6 @@
 // Explorers of the Deep (Hakbal of the Surging Soul)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v407, 20,000 games): median kill T7, 2% by T5, 69.7% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: LCC (2023-11-17), list from MTGJSON ExplorersOfTheDeep_LCC
 // COMMANDER
 1 Hakbal of the Surging Soul

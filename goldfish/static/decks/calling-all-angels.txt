@@ -1,7 +1,7 @@
 // Calling All Angels (Giada, Font of Hope)
 // Bracket 3
+// Checked by ICEYfish (v407, 20,000 games): median kill T7, 0.3% by T5, 58.6% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: FDC (2026-10-02), list from MTGJSON CallingAllAngels_FDC
-// Checked by ICEYfish (20,000 games): median kill T7, 0.3% by T5; B3 confirmed
 // COMMANDER
 1 Giada, Font of Hope
 // DECK

@@ -1,7 +1,7 @@
 // Angels: They're Just Like Us but Cooler and with Wings (Gisela, the Broken Blade // Brisela, Voice of Nightmares)
 // Bracket 3
+// Checked by ICEYfish (v407, 20,000 games): median kill T8, 2.5% by T5, 42.1% by T7; fastest T4: 0% by T2, 0% by T3, 0.2% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: SLD (2023-08-14), list from MTGJSON AngelsTheyReJustLikeUsButCoolerAndWithWings_SLD
-// Checked by ICEYfish (v407, 20,000 games): median kill T8, 2.5% by T5; fastest T5; B3 confirmed
 // COMMANDER
 1 Gisela, the Broken Blade
 // DECK

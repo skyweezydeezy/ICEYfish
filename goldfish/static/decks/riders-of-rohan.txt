@@ -1,5 +1,6 @@
 // Riders of Rohan (Éowyn, Shieldmaiden)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v407, 20,000 games): median kill T7, 6.9% by T5, 76.6% by T7; fastest T4: 0% by T2, 0% by T3, 0.8% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: LTC (2023-06-23), list from MTGJSON RidersOfRohan_LTC
 // COMMANDER
 1 Éowyn, Shieldmaiden

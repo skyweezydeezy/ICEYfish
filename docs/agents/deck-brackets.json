@@ -40,6 +40,68 @@
  },
  "decks": [
   {
+   "file": "angels-theyre-just-like-us-but-cooler-and-with-wings.txt",
+   "name": "Angels: They're Just Like Us but Cooler and with Wings (Gisela, the Broken Blade // Brisela, Voice of Nightmares)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.2,
+    "by5": 2.5,
+    "by6": 14.3,
+    "by7": 42.1,
+    "by8": 75.6,
+    "byT": 95.9,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.175,
+     2.32,
+     11.815,
+     27.77,
+     33.55,
+     14.655,
+     5.575,
+     4.14
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.24,
+    "winBy": {
+     "damage": 83.1,
+     "commander": 4.5,
+     "effect": 8.2
+    },
+    "topLine": {
+     "kind": "effect",
+     "text": "Angel of Destiny",
+     "share": 0.0812,
+     "avgTurn": 6.472906403940887
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B1",
+   "version": 407,
+   "date": "2026-12-06"
+  },
+  {
    "file": "black-mage-blackout.txt",
    "name": "Black Mage Blackout (Vivi Ornitier)",
    "stated": 4,
@@ -334,6 +396,62 @@
    "speedRule": 2,
    "reason": "speed says B2 (median kill T10); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
    "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "calling-all-angels.txt",
+   "name": "Calling All Angels (Giada, Font of Hope)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.3,
+    "by6": 9.4,
+    "by7": 58.6,
+    "by8": 86.6,
+    "byT": 97.5,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.3,
+     9.105,
+     49.18,
+     28.005,
+     7.215,
+     3.685,
+     2.51
+    ],
+    "cmdrMedian": 2,
+    "mana4": 4.35,
+    "winBy": {
+     "damage": 97,
+     "commander": 0.5
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 407,
    "date": "2026-12-06"
   },
   {
@@ -1354,6 +1472,240 @@
    "date": "2026-12-06"
   },
   {
+   "file": "draconic-dissent.txt",
+   "name": "Draconic Dissent (Firkraag, Cunning Instigator)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.1,
+    "by6": 1.6,
+    "by7": 11.1,
+    "by8": 38.2,
+    "byT": 83.9,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.075,
+     1.525,
+     9.495,
+     27.115,
+     28.985,
+     16.71,
+     16.095
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.33,
+    "winBy": {
+     "damage": 78,
+     "commander": 5.9
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B1",
+   "version": 407,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "eldrazi-unbound.txt",
+   "name": "Eldrazi Unbound (Zhulodok, Void Gorger)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.8,
+    "by6": 7.4,
+    "by7": 33.4,
+    "by8": 65.5,
+    "byT": 88,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.02,
+     0.79,
+     6.615,
+     25.985,
+     32.095,
+     16.18,
+     6.325,
+     11.99
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.44,
+    "winBy": {
+     "damage": 69,
+     "commander": 19.2
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [
+     "Rise of the Eldrazi"
+    ],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 2,
+    "why": [
+     "1 extra-turn card"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B2 (1 extra-turn card)",
+   "version": 407,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "enduring-enchantments.txt",
+   "name": "Enduring Enchantments (Anikthea, Hand of Erebos)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0,
+    "by6": 1,
+    "by7": 14.9,
+    "by8": 51.6,
+    "byT": 86.7,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.015,
+     1.005,
+     13.85,
+     36.7,
+     25.65,
+     9.485,
+     13.295
+    ],
+    "cmdrMedian": 5,
+    "mana4": 3.91,
+    "winBy": {
+     "damage": 85.7,
+     "commander": 1
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B1",
+   "version": 407,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "explorers-of-the-deep.txt",
+   "name": "Explorers of the Deep (Hakbal of the Surging Soul)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 2,
+    "by6": 26.4,
+    "by7": 69.7,
+    "by8": 86.2,
+    "byT": 93.5,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.01,
+     1.98,
+     24.445,
+     43.27,
+     16.495,
+     4.955,
+     2.355,
+     6.49
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.06,
+    "winBy": {
+     "damage": 88,
+     "commander": 5.4,
+     "effect": 0.1
+    },
+    "topLine": {
+     "kind": "effect",
+     "text": "Simic Ascendancy",
+     "share": 0.0004,
+     "avgTurn": 9
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 407,
+   "date": "2026-12-06"
+  },
+  {
    "file": "fae-accompli.txt",
    "name": "Fae Accompli (Korvold, Fae-Cursed King)",
    "stated": 5,
@@ -2291,6 +2643,62 @@
    "speedRule": 2,
    "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3))",
    "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "keen-engineering.txt",
+   "name": "Keen Engineering (Sai, Master Thopterist)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.5,
+    "by6": 5.7,
+    "by7": 32.3,
+    "by8": 72.5,
+    "byT": 98.5,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.485,
+     5.22,
+     26.56,
+     40.23,
+     21.555,
+     4.475,
+     1.475
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.8,
+    "winBy": {
+     "damage": 98.3,
+     "commander": 0.2
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B1",
+   "version": 407,
    "date": "2026-12-06"
   },
   {
@@ -3445,6 +3853,61 @@
    "date": "2026-12-06"
   },
   {
+   "file": "primal-genesis.txt",
+   "name": "Primal Genesis (Ghired, Conclave Exile)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 1.5,
+    "by6": 9.1,
+    "by7": 34.2,
+    "by8": 63.7,
+    "byT": 84.1,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     1.545,
+     7.505,
+     25.17,
+     29.515,
+     13.43,
+     6.98,
+     15.855
+    ],
+    "cmdrMedian": 5,
+    "mana4": 3.7,
+    "winBy": {
+     "damage": 84.1
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B1",
+   "version": 407,
+   "date": "2026-12-06"
+  },
+  {
    "file": "q-a.txt",
    "name": "Q & A (Q, Your Illustrious Host)",
    "stated": 4,
@@ -3637,6 +4100,61 @@
    "speedRule": 2,
    "reason": "speed says B3 (median kill T7); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
    "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "riders-of-rohan.txt",
+   "name": "Riders of Rohan (Éowyn, Shieldmaiden)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.8,
+    "by5": 6.9,
+    "by6": 41.7,
+    "by7": 76.6,
+    "by8": 89.6,
+    "byT": 98,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.77,
+     6.115,
+     34.81,
+     34.945,
+     12.93,
+     5.965,
+     2.48,
+     1.985
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.28,
+    "winBy": {
+     "damage": 98
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 407,
    "date": "2026-12-06"
   },
   {
@@ -5182,6 +5700,62 @@
    },
    "speedBracket": 3,
    "reason": "speed says B3 (median kill T7); card rules say at least B3 (2 Game Changers (B1-B2 allow none))"
+  },
+  {
+   "file": "tramplesaurus-rex.txt",
+   "name": "Tramplesaurus Rex (Ghalta, Primal Hunger)",
+   "stated": 2,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.1,
+    "by5": 5.4,
+    "by6": 33.5,
+    "by7": 71.5,
+    "by8": 91.4,
+    "byT": 99.1,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.115,
+     5.28,
+     28.11,
+     37.975,
+     19.875,
+     6.21,
+     1.495,
+     0.94
+    ],
+    "cmdrMedian": 5,
+    "mana4": 4.98,
+    "winBy": {
+     "damage": 93,
+     "commander": 6.1
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 407,
+   "date": "2026-12-06"
   },
   {
    "file": "triple-tap.txt",

@@ -1,5 +1,6 @@
 // Enduring Enchantments (Anikthea, Hand of Erebos)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v407, 20,000 games): median kill T8, 0% by T5, 14.9% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: CMM (2023-08-04), list from MTGJSON EnduringEnchantments_CMM
 // COMMANDER
 1 Anikthea, Hand of Erebos

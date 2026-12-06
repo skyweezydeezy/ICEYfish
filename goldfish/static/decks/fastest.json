@@ -1580,6 +1580,216 @@
    "v": 401,
    "stage1": 20000,
    "stage2": 400
+  },
+  "calling-all-angels.txt": {
+   "opp": "second-draw.txt",
+   "seed": 6269,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 2,
+    "counters": 0,
+    "removal": 1,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 67,
+    "oneIn": 299
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "enduring-enchantments.txt": {
+   "opp": "second-draw.txt",
+   "seed": 13684,
+   "first": 0,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 1,
+    "counters": 1,
+    "removal": 0,
+    "total": 2
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 4,
+    "oneIn": 5000
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "draconic-dissent.txt": {
+   "opp": "second-draw.txt",
+   "seed": 14673,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 0,
+    "counters": 4,
+    "removal": 2,
+    "total": 6
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 15,
+    "oneIn": 1333
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "explorers-of-the-deep.txt": {
+   "opp": "second-draw.txt",
+   "seed": 14893,
+   "first": 1,
+   "turn": 4,
+   "round": 4,
+   "interaction": {
+    "blocks": 1,
+    "counters": 0,
+    "removal": 0,
+    "total": 1
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 1,
+    "oneIn": 20000
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "keen-engineering.txt": {
+   "opp": "second-draw.txt",
+   "seed": 3703,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 4,
+    "counters": 0,
+    "removal": 1,
+    "total": 5
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 83,
+    "oneIn": 241
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "primal-genesis.txt": {
+   "opp": "second-draw.txt",
+   "seed": 9482,
+   "first": 0,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 4,
+    "counters": 0,
+    "removal": 0,
+    "total": 4
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 293,
+    "oneIn": 68
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "riders-of-rohan.txt": {
+   "opp": "second-draw.txt",
+   "seed": 11911,
+   "first": 1,
+   "turn": 3,
+   "round": 3,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 0,
+    "total": 0
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 2,
+    "oneIn": 10000
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "tramplesaurus-rex.txt": {
+   "opp": "second-draw.txt",
+   "seed": 12029,
+   "first": 1,
+   "turn": 4,
+   "round": 4,
+   "interaction": {
+    "blocks": 3,
+    "counters": 0,
+    "removal": 0,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 28,
+    "oneIn": 714
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "angels-theyre-just-like-us-but-cooler-and-with-wings.txt": {
+   "opp": "second-draw.txt",
+   "seed": 863,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 1,
+    "counters": 1,
+    "removal": 0,
+    "total": 2
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 473,
+    "oneIn": 42
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "eldrazi-unbound.txt": {
+   "opp": "second-draw.txt",
+   "seed": 4313,
+   "first": 1,
+   "turn": 4,
+   "round": 4,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 0,
+    "total": 0
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 2,
+    "oneIn": 10000
+   },
+   "v": 407,
+   "stage1": 20000,
+   "stage2": 400
   }
  }
 }

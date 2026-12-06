@@ -1,1 +1,58 @@
-{"file":"riders-of-rohan.txt","entry":{"file":"riders-of-rohan.txt","name":"Riders of Rohan (Éowyn, Shieldmaiden)","stated":null,"verified":4,"commander":true,"goldfish":{"games":20000,"errors":0,"medianKill":7,"by2":0,"by3":0,"by4":0.8,"by5":6.9,"by6":41.7,"by7":76.6,"by8":89.6,"byT":98,"earliestKill":4,"killHist":[0,0,0,0.77,6.115,34.81,34.945,12.93,5.965,2.48,1.985],"cmdrMedian":5,"mana4":4.28,"winBy":{"damage":98},"topLine":null},"field":null,"rules":{"gameChangers":[],"massLandDenial":[],"extraTurns":[],"twoCardInfinite":1,"cheapTwoCard":[{"cards":["Gilraen, Dúnedain Protector","Village Bell-Ringer"],"mv":6,"does":["Infinite mana creatures you control can produce"]}],"floor":4,"why":["1 cheap two-card infinite combo (e.g. Gilraen, Dúnedain Protector + Village Bell-Ringer, 6 mana)"]},"speedBracket":3,"speedRule":2,"reason":"speed says B3 (median kill T7); card rules say at least B4 (1 cheap two-card infinite combo (e.g. Gilraen, Dúnedain Protector + Village Bell-Ringer, 6 mana))","version":407,"date":"2026-12-06"}}
+{
+ "file": "riders-of-rohan.txt",
+ "entry": {
+  "file": "riders-of-rohan.txt",
+  "name": "Riders of Rohan (Éowyn, Shieldmaiden)",
+  "stated": 2,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 7,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0.8,
+   "by5": 6.9,
+   "by6": 41.7,
+   "by7": 76.6,
+   "by8": 89.6,
+   "byT": 98,
+   "earliestKill": 4,
+   "killHist": [
+    0,
+    0,
+    0,
+    0.77,
+    6.115,
+    34.81,
+    34.945,
+    12.93,
+    5.965,
+    2.48,
+    1.985
+   ],
+   "cmdrMedian": 5,
+   "mana4": 4.28,
+   "winBy": {
+    "damage": 98
+   },
+   "topLine": null
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "twoCardInfinite": 0,
+   "cheapTwoCard": [],
+   "floor": 1,
+   "why": []
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T7); card rules say at least B1",
+  "version": 407,
+  "date": "2026-12-06"
+ }
+}
