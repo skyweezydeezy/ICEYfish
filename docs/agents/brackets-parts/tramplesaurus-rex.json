@@ -1,0 +1,59 @@
+{
+ "file": "tramplesaurus-rex.txt",
+ "entry": {
+  "file": "tramplesaurus-rex.txt",
+  "name": "Tramplesaurus Rex (Ghalta, Primal Hunger)",
+  "stated": 2,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 7,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0.1,
+   "by5": 5.4,
+   "by6": 33.5,
+   "by7": 71.5,
+   "by8": 91.4,
+   "byT": 99.1,
+   "earliestKill": 4,
+   "killHist": [
+    0,
+    0,
+    0,
+    0.115,
+    5.28,
+    28.11,
+    37.975,
+    19.875,
+    6.21,
+    1.495,
+    0.94
+   ],
+   "cmdrMedian": 5,
+   "mana4": 4.98,
+   "winBy": {
+    "damage": 93,
+    "commander": 6.1
+   },
+   "topLine": null
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "twoCardInfinite": 0,
+   "cheapTwoCard": [],
+   "floor": 1,
+   "why": []
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T7); card rules say at least B1",
+  "version": 407,
+  "date": "2026-12-06"
+ }
+}
