@@ -1,0 +1,24 @@
+{
+  "key": "zimone-infinite-analyst.txt",
+  "entry": {
+    "opp": "second-draw.txt",
+    "seed": 17603,
+    "first": 1,
+    "turn": 5,
+    "round": 5,
+    "interaction": {
+      "blocks": 3,
+      "counters": 0,
+      "removal": 1,
+      "total": 4
+    },
+    "rarity": {
+      "goldfish": 20000,
+      "atOrBelow": 46,
+      "oneIn": 435
+    },
+    "v": 401,
+    "stage1": 20000,
+    "stage2": 400
+  }
+}
