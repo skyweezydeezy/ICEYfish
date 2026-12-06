@@ -37,7 +37,9 @@ check('table: original printings on one day: lowest collector number', at('old s
 check('table: in the window but no USD price -> original printing', at('unpriced card') === 'u1/3', at('unpriced card'));
 check('table: digital, oversized, art series, mtgo-only and non-English printings are skipped', at('digital card') === 'eee/2' && at('big card') === 'bbb/2' && at('art card') === 'cmm/2' && at('online only') === undefined && at('foreign card') === 'en/2',
   [at('digital card'), at('big card'), at('art card'), at('online only'), at('foreign card')].join(' '));
-check('table: a two-faced card is listed by its full name and its front name', at('front face // back face') === 'dfc/4' && at('front face') === 'dfc/4');
+check('table: a two-faced card is listed by its full name (source.js adds the front name)', at('front face // back face') === 'dfc/4' && at('front face') === undefined);
+Source.setDefaultArt(t);
+check('lookup: the front name of a two-faced card finds it', Source.defaultPrinting('Front Face').set === 'dfc' && Source.defaultPrinting('front face // back face').cn === '4');
 check('table: letters in a collector number survive', at('promo card') === 'slp/ELD-291', at('promo card'));
 check('table: n matches the entries, built and since are recorded', t.n === Object.keys(t.c).length && t.built === TODAY && t.since === '2011-12-06');
 const t2 = build([P('Edge Card', 'x', 1, '2011-12-06', '2.00'), P('Edge Card', 'y', 2, '2011-12-05', '8.00')], TODAY);

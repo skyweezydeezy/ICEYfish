@@ -168,16 +168,22 @@
   // (offline before the first visit, Node tools) a name-only line is looked up by name, as before. Printings you pick are written on the line
   // itself, so they never reach this table.
   let artTable = null, artLoad = null;
-  function setDefaultArt(t) { artTable = t && t.c ? t : null; artLoad = Promise.resolve(artTable); }
+  // a two-faced card is stored under "front // back"; its front name answers too (unless another card owns that name)
+  function withFronts(t) {
+    if (!t || !t.c) return null;
+    if (!t.fronts) { t.fronts = {}; for (const k in t.c) { const i = k.indexOf(' // '); if (i > 0) { const f = k.slice(0, i); if (!(f in t.c) && !(f in t.fronts)) t.fronts[f] = t.c[k]; } } }
+    return t;
+  }
+  function setDefaultArt(t) { artTable = withFronts(t); artLoad = Promise.resolve(artTable); }
   function loadDefaultArt() {
     if (!artLoad) artLoad = (typeof location === 'undefined' ? Promise.resolve(null)
-      : fetch('data/default-art.json').then(r => r.ok ? r.json() : null)).then(t => (artTable = t && t.c ? t : null)).catch(() => null);
+      : fetch('data/default-art.json').then(r => r.ok ? r.json() : null)).then(t => (artTable = withFronts(t))).catch(() => null);
     return artLoad;
   }
   // {set, cn} of the table's printing for a card name, or null
   function defaultPrinting(name) {
     if (!artTable) return null;
-    const v = artTable.c[norm(name).replace(/ \/ /g, ' // ')];
+    const k = norm(name).replace(/ \/ /g, ' // '), v = artTable.c[k] || artTable.fronts[k];
     const i = v ? v.indexOf('/') : -1;
     return i > 0 ? { set: v.slice(0, i), cn: v.slice(i + 1) } : null;
   }

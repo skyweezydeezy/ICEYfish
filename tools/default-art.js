@@ -12,8 +12,8 @@
 //   node tools/default-art.js --in file.jsonl[.gz]  build from a local bulk file (tests, offline)
 //   node tools/default-art.js --today 2026-12-06    the build date (the 15-year window ends here); default: today
 //   node tools/default-art.js --out path.json       write somewhere else
+// A two-faced card is listed under its full name only; source.js also answers to its front name (built when the table loads).
 // File shape: {"v":1,"built":"2026-12-06","since":"2011-12-06","n":<cards>,"c":{"<lowercase name>":"<set>/<collector number>", ...}}.
-// A two-faced card is listed under its full name ("front // back") and, when no other card owns it, under its front name.
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), readline = require('readline'), { Readable } = require('stream');
 const { HEADERS } = require('./ua.js');
 const OUT = path.join(__dirname, '..', 'goldfish', 'static', 'data', 'default-art.json');
@@ -34,7 +34,7 @@ const older = (a, b) => a.released_at !== b.released_at ? a.released_at < b.rele
 
 // cards: iterable of Scryfall card objects. Returns the table object.
 function build(cards, today) {
-  const since = sinceOf(today), best = new Map(), orig = new Map(), fronts = new Map();
+  const since = sinceOf(today), best = new Map(), orig = new Map();
   for (const c of cards) {
     if (!eligible(c)) continue;
     const k = norm(c.name), rec = { released_at: c.released_at, collector_number: String(c.collector_number), set: c.set, p: usd(c) };
@@ -43,11 +43,9 @@ function build(cards, today) {
       const b = best.get(k);
       if (!b || rec.p > b.p || (rec.p === b.p && newer(rec, b))) best.set(k, rec);
     }
-    if (/ \/\/ /.test(c.name)) fronts.set(norm(c.name.split(' // ')[0]), k);   // a two-faced card answers to its front name
   }
   const c = {};
   for (const [k, o] of [...orig].sort((x, y) => x[0] < y[0] ? -1 : 1)) { const r = best.get(k) || o; c[k] = r.set + '/' + r.collector_number; }
-  for (const [f, k] of fronts) if (!(f in c) && c[k]) c[f] = c[k];
   return { v: 1, built: today, since, n: Object.keys(c).length, c };
 }
 

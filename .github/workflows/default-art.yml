@@ -1,0 +1,45 @@
+name: Default art table
+# Rebuilds goldfish/static/data/default-art.json (tools/default-art.js, Scryfall's default_cards bulk file) every week, because the
+# 15-year window and the prices move. It never commits to the live branch: when the file changed it pushes claude/default-art-refresh
+# and opens a draft pull request into the live branch; MAIN merges it when "engine" is green.
+on:
+  schedule:
+    - cron: '23 11 * * 0'          # Sundays 11:23 UTC (03:23 Pacific, outside the 06-09 Pacific busy hours)
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: default-art
+  cancel-in-progress: false
+env:
+  LIVE: claude/visual-goldfish-calculator-1ztks5
+  BRANCH: claude/default-art-refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.LIVE }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild the table
+        run: node tools/default-art.js
+      - name: Push the branch and open a draft pull request when the table changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- goldfish/static/data/default-art.json; then echo "table unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add goldfish/static/data/default-art.json
+          git commit -q -m "Default art table: weekly rebuild"
+          git push -f origin "$BRANCH"
+          # a push made with the workflow's token starts no run, so start the tests ("engine") on the branch by hand
+          gh workflow run tests.yml --ref "$BRANCH" || echo "could not start the tests; push the branch again to run them"
+          if [ -z "$(gh pr list --head "$BRANCH" --base "$LIVE" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --draft --base "$LIVE" --head "$BRANCH" --title "Default art table: weekly rebuild" --body "Rebuilt by .github/workflows/default-art.yml from Scryfall's default_cards bulk file (priciest non-foil printing of the last 15 years; original printing for older cards). Merge when engine is green."
+          fi
