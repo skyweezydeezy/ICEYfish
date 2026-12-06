@@ -202,6 +202,10 @@
     tcShrink: ['which creature gets -4/-4?', 'Choose the creature that gets -4/-4 until end of turn: it dies if its toughness drops to 0 or less.'],
     stealArt: ['gain control of which artifact?', 'Choose an artifact an opponent controls (none is allowed): you control it for as long as you control the Saga.'],
     vaultPlay: ['play which exiled card for free?', 'Choose one of the exiled cards to play without paying its mana cost (a land counts as your land drop). Choose none to play nothing.'],
+    pre2dCache: ['Cache Grab: put which milled permanent into your hand?', 'Choose a permanent card from among the four milled cards to put into your hand (a Squirrel card, or a Squirrel you control, makes a Food token). Choose none to keep them all in the graveyard.'],          // PRE-W2D
+    pre2dHide: ['hideaway: exile which card face down?', 'Look at the top three cards of your library: exile one face down; the rest go to the bottom of your library in a random order. When this creature deals combat damage to a player you may play one of the exiled cards for free.'],
+    pre2dExile3: ['exile three cards from your graveyard?', 'You may exile exactly three cards from your graveyard; if you do, you create another Food and may do it again. Choose three cards, or none to stop.'],
+    pre2dAcorn: ['which Squirrel gets +2/+2 and trample?', 'Choose the target Squirrel (any Squirrel on the table): it gets +2/+2 and gains trample until end of turn. The Squirrel you tapped is tapped as the cost.'],
     sonicWings: ['return which creature?', 'Choose a creature you control with the greatest mana value: it returns to its owner\'s hand.'],
     rummageUpTo: ['discard up to two cards', 'You may discard up to two cards. If you do, you draw that many cards. Choose none, one or two.'],
     tapReflex: ['tap which creature?', 'The Faeries are created. When you do, tap target creature an opponent controls: choose it.'],
