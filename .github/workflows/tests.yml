@@ -3,9 +3,9 @@ name: Tests
 #   * pushes to the default branch and to bundle branches (claude/merge-*, claude/teach-ship-*),
 #   * pull requests (except a PR whose branch is one of those, already tested by its push run),
 #   * a manual dispatch: a work session runs it ONCE when it is ready to report (see CLAUDE.md, "Tests: on demand").
-# The job names ("engine shard i/4", "engine") and the notes-only skip are unchanged.
+# The job names ("engine shard i/8", "engine") and the notes-only skip are unchanged.
 # Runs the engine scenario tests (see above for when).
-# The engine job is split into SHARDS (4 here) that run at the same time; tests/run.js --shard i/N splits the files by their recorded
+# The engine job is split into SHARDS (8 here) that run at the same time; tests/run.js --shard i/N splits the files by their recorded
 # time (tests/timings.json) so the shards take about equally long, and starts the slowest file of each shard first.
 # The last job is still called "engine": it needs every shard and fails if any shard failed, so a merge check that reads "engine" works.
 # A push that changes only session notes skips the shards (see the plan job).
@@ -62,7 +62,7 @@ jobs:
           echo "notes=$notes" >> "$GITHUB_OUTPUT"
           echo "run engine tests: $run"
   shards:
-    name: engine shard ${{ matrix.shard }}/4
+    name: engine shard ${{ matrix.shard }}/8
     needs: plan
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
@@ -70,14 +70,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Engine tests (shard ${{ matrix.shard }} of 4)
-        run: node tests/run.js --shard ${{ matrix.shard }}/4 --write-timings timings-shard-${{ matrix.shard }}.json
+      - name: Engine tests (shard ${{ matrix.shard }} of 8)
+        run: node tests/run.js --shard ${{ matrix.shard }}/8 --write-timings timings-shard-${{ matrix.shard }}.json
       # The seconds each file took, for refreshing tests/timings.json (see docs/TEST-SPEED.md). Never committed from here.
       - uses: actions/upload-artifact@v4
         if: success()
