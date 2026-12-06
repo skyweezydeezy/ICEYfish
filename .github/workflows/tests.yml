@@ -1,12 +1,17 @@
 name: Tests
-# Runs the engine scenario tests on every push to a work branch and on every pull request that the push run has not already covered.
+# PRIVATE-REPOSITORY DESIGN (docs/agents/PRIV-CI.md): hosted minutes cost money, so the suite does NOT run on every work-branch push. It runs on
+#   * pushes to the default branch and to bundle branches (claude/merge-*, claude/teach-ship-*),
+#   * pull requests (except a PR whose branch is one of those, already tested by its push run),
+#   * a manual dispatch: a work session runs it ONCE when it is ready to report (see CLAUDE.md, "Tests: on demand").
+# The job names ("engine shard i/4", "engine") and the notes-only skip are unchanged.
+# Runs the engine scenario tests (see above for when).
 # The engine job is split into SHARDS (4 here) that run at the same time; tests/run.js --shard i/N splits the files by their recorded
 # time (tests/timings.json) so the shards take about equally long, and starts the slowest file of each shard first.
 # The last job is still called "engine": it needs every shard and fails if any shard failed, so a merge check that reads "engine" works.
 # A push that changes only session notes skips the shards (see the plan job).
 on:
   push:
-    branches: [main, master, 'claude/**']
+    branches: [main, master, claude/visual-goldfish-calculator-1ztks5, 'claude/merge-*', 'claude/teach-ship-*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -38,7 +43,7 @@ jobs:
           notes=false
           if [ "$EVENT" = pull_request ] && [ "$HEAD_REPO" = "$THIS_REPO" ]; then
             case "$HEAD_REF" in
-              main|master|claude/*) run=false ;;
+              main|master|claude/visual-goldfish-calculator-1ztks5|claude/merge-*|claude/teach-ship-*) run=false ;;
             esac
           fi
           # A push that changes only session notes (PROJECT_STATE.md, MAIN_HANDOFF.md, docs/agents/) cannot change what the
