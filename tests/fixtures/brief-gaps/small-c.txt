@@ -1,0 +1,3 @@
+// Fixture C: no gap cards
+1 Sol Ring
+1 Arcane Signet
