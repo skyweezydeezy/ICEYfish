@@ -27,6 +27,9 @@ const t = build([
   P('Online Only', 'ol', 1, '2022-01-01', '5.00', { games: ['mtgo'] }),
   P('Foreign Card', 'jp', 1, '2022-01-01', '70.00', { lang: 'ja' }), P('Foreign Card', 'en', 2, '2021-01-01', '1.00'),
   P('Front Face // Back Face', 'dfc', 4, '2022-02-02', '3.00', { layout: 'transform' }),
+  P('Legal Card', 'mh2', 3, '2021-06-01', '2.00'), P('Legal Card', '30a', 9, '2022-04-01', '90.00', { set_type: 'memorabilia' }), P('Legal Card', 'wcd', 4, '2020-01-01', '40.00', { border_color: 'gold' }), P('Legal Card', 'slx', 5, '2022-01-01', '30.00', { border_color: 'silver' }),
+  P('Lair Card', 'mh2', 3, '2021-06-01', '2.00'), P('Lair Card', 'sld', 8, '2022-01-01', '25.00', { set_type: 'box' }), P('Lair Card', 'plst', 'X-1', '2023-01-01', '20.00', { set_type: 'masterpiece' }),
+  P('Only Memorabilia', '30a', 1, '2022-04-01', '9.00', { set_type: 'memorabilia' }),
   P('Promo Card', 'slp', 'ELD-291', '2021-03-03', '12.00'),
 ], TODAY);
 const at = k => t.c[k];
@@ -41,6 +44,9 @@ check('table: a two-faced card is listed by its full name (source.js adds the fr
 Source.setDefaultArt(t);
 check('lookup: the front name of a two-faced card finds it', Source.defaultPrinting('Front Face').set === 'dfc' && Source.defaultPrinting('front face // back face').cn === '4');
 check('table: letters in a collector number survive', at('promo card') === 'slp/ELD-291', at('promo card'));
+check('table: a 30th Anniversary (memorabilia), gold-bordered or silver-bordered printing is never the default (Sol Ring-style)', at('legal card') === 'mh2/3', at('legal card'));
+check('table: Secret Lair and other non-memorabilia printings still win on price', at('lair card') === 'sld/8', at('lair card'));
+check('table: a card printed only as memorabilia is left out (the old lookup answers)', at('only memorabilia') === undefined);
 check('table: n matches the entries, built and since are recorded', t.n === Object.keys(t.c).length && t.built === TODAY && t.since === '2011-12-06');
 const t2 = build([P('Edge Card', 'x', 1, '2011-12-06', '2.00'), P('Edge Card', 'y', 2, '2011-12-05', '8.00')], TODAY);
 check('table: the cutoff day itself is in the window, the day before is not', t2.c['edge card'] === 'x/1', t2.c['edge card']);

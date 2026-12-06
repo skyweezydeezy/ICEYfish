@@ -6,7 +6,9 @@
 //   rule 2: a card with no such printing (all its paper printings are older than the window, or none in the window has a USD price)
 //           uses its ORIGINAL printing: the earliest paper printing by released_at, ties to the lowest collector number.
 //   a card with no paper printing at all is left out, so the old name lookup (Scryfall's own default) still answers for it.
-// Skipped printings: digital-only, oversized, art series / token / emblem layouts, non-English.
+// Skipped printings: digital-only, oversized, art series / token / emblem layouts, non-English, and printings that are not tournament-legal
+// paper cards (set_type memorabilia: 30th Anniversary, Collectors' Edition, World Championship decks...; gold or silver borders).
+// Secret Lair, The List and promos stay (the owner asked for the most expensive).
 //
 //   node tools/default-art.js                       download Scryfall's "default_cards" bulk file and rebuild the table
 //   node tools/default-art.js --in file.jsonl[.gz]  build from a local bulk file (tests, offline)
@@ -24,7 +26,7 @@ const cnNum = cn => { const m = /\d+/.exec(String(cn)); return m ? +m[0] : 1e9; 
 const sinceOf = today => { const d = new Date(today + 'T00:00:00Z'); d.setUTCFullYear(d.getUTCFullYear() - 15); return d.toISOString().slice(0, 10); };
 
 function eligible(c) {
-  return c && c.object === 'card' && c.lang === 'en' && !c.digital && !c.oversized && !SKIP_LAYOUT.has(c.layout) &&
+  return c && c.object === 'card' && c.lang === 'en' && !c.digital && !c.oversized && !SKIP_LAYOUT.has(c.layout) && c.set_type !== 'memorabilia' && c.border_color !== 'gold' && c.border_color !== 'silver' &&
     Array.isArray(c.games) && c.games.includes('paper') && c.released_at && c.set && c.collector_number;
 }
 const usd = c => { const p = parseFloat(c.prices && c.prices.usd); return Number.isFinite(p) ? p : null; };
@@ -76,7 +78,7 @@ async function main() {
   const today = opt('--today') || new Date().toISOString().slice(0, 10), out = opt('--out') || OUT;
   let file = opt('--in'), tmp = null;
   if (!file) { tmp = path.join(require('os').tmpdir(), 'iceyfish-default-cards.jsonl.gz'); await download(tmp); file = tmp; }
-  const all = []; for await (const c of cardsOf(file)) if (eligible(c)) all.push({ object: c.object, lang: c.lang, name: c.name, layout: c.layout, games: c.games, released_at: c.released_at, set: c.set, collector_number: c.collector_number, prices: { usd: c.prices && c.prices.usd } });
+  const all = []; for await (const c of cardsOf(file)) if (eligible(c)) all.push({ object: c.object, lang: c.lang, name: c.name, layout: c.layout, set_type: c.set_type, border_color: c.border_color, games: c.games, released_at: c.released_at, set: c.set, collector_number: c.collector_number, prices: { usd: c.prices && c.prices.usd } });
   const t = build(all, today);
   if (t.n < 20000 && !opt('--in')) throw new Error('only ' + t.n + ' cards: the bulk file looks wrong, table not written');
   const text = JSON.stringify(t).replace(/,"/g, ',\n"');                  // one card per line: a weekly rebuild diffs line by line
