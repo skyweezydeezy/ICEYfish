@@ -1783,6 +1783,154 @@
           if (n > 0) damageOpp(g, n, ev, source, false, true);
   }
   const r2102NoLife = x => !!x && !!x.battlefield && tableHas(x, 'r2102NoLife') && x.battlefield.some(q => q.card.a.r2102NoLife && !q.phased);
+  // ---- PRE-W2F (own block, precon wave 2 part F): Cavalier of Thorns, Elemental Spectacle, Expand the Sphere, Feed the Infection, Geth's Summons, Hoofprints of the Stag, Horde of Notions, Impulsivity,
+  // Mass of Mysteries, Noxious Assault, Phyrexian Atlas. Poison on a player = p2fPoison (g.poisonOn[victim pid], kept by addPoison; the goldfish opponent has no pid: g.poisonDealt); corrupted = p2fCorrupt.
+  const p2fPoison = (g, o) => !o ? (g.poisonDealt || 0) : [g].concat(otherPlayers(g)).reduce((t, x) => t + ((x.poisonOn && x.poisonOn[o.pid]) || 0), 0);
+  const p2fCorrupt = g => (!g.opp && !isPod(g)) ? ((g.poisonDealt || 0) >= 3 ? [null] : []) : otherPlayers(g).filter(o => !o.dead && p2fPoison(g, o) >= 3);          // each opponent who has three or more poison counters (null = the goldfish opponent)
+  const p2fWho = (g, o) => o ? plName(g, o) : 'the opponent';
+  const p2fName = (g, source, d) => source && source.card ? source.card.name : g._spellInst && g._spellInst.card ? g._spellInst.card.name : g.lastCast && g.lastCast.card ? g.lastCast.card.name : d;          // a spell has no source permanent
+  function p2fCorruptFx(g, f, source, ev) {          // Feed the Infection (3), Phyrexian Atlas (1): every opponent with three or more poison counters loses life (a loss, not damage)
+    const nm = p2fName(g, source, '') + ': ', opps = p2fCorrupt(g);
+    if (!opps.length) { if (!g.dry) ev.push({ type: 'note', text: `${nm}no opponent has three or more poison counters: nothing happens`, source }); return; }
+    for (const o of opps) { ev.push({ type: 'note', text: `${nm}${p2fWho(g, o)} has ${p2fPoison(g, o)} poison counters (corrupted): loses ${f.lose} life`, source }); atSeat(g, o, () => damageOpp(g, f.lose, ev, source, false, true)); }
+  }
+  function p2fGivePoison(g, c, n, ev, source) {          // "its controller gets a poison counter": c = the player who gets it (the engine keeps the counters on the other seat's poisonDealt, see di6EachPoison)
+    if (g.dry || !c) return;
+    if (c === g) { if (g.opp) addPoison(g.opp, n, ev, source, source && source.card ? source.card.name : 'Poison'); return; }
+    atSeat(g, c, () => addPoison(g, n, ev, source, source && source.card ? source.card.name : 'Poison'));
+  }
+  function p2fBlockPoison(g, d, blocks, ev) {          // Noxious Assault: afterBlocks, one poison counter for each creature that blocks (each blocker is its own trigger)
+    let k = 0; blocks.forEach(bl => bl.forEach(() => { k++; }));
+    for (let i = 0; i < k; i++) p2fGivePoison(g, d, 1, ev, g.p2fNoxSrc || null);
+    if (k && !g.dry) ev.push({ type: 'note', text: `Noxious Assault: ${k} creature${k === 1 ? '' : 's'} blocked: ${k} poison counter${k === 1 ? '' : 's'} for ${p2fWho(g, d === g ? null : d)}`, source: g.p2fNoxSrc || null });
+  }
+  function p2fNoxiousFx(g, f, source, ev) { g.p2fNoxious = turnSeq(g); g.p2fNoxSrc = source && source.card ? source : (g._spellInst && g._spellInst.card ? { card: g._spellInst.card } : null); if (!g.dry) ev.push({ type: 'note', text: 'Noxious Assault: whenever a creature blocks this turn, its controller gets a poison counter', source }); }
+  function p2fDigFx(g, f, source, ev) {          // Cavalier of Thorns (reveal 5, a land onto the battlefield, the rest into the graveyard), Expand the Sphere (look at 6, up to two lands tapped, the rest on the bottom at random, proliferate the shortfall)
+    const who = p2fName(g, source, 'Dig'), top = g.library.splice(0, Math.min(f.n, g.library.length));
+    let put = 0;
+    if (!top.length) ev.push({ type: 'note', text: `${who}: your library is empty, nothing to ${f.reveal ? 'reveal' : 'look at'}`, source });
+    else {
+      const seen = top.map(i => i.card.name).join(', '), ctx = tutorContext(g), best = l => l.slice().sort((x, y) => tutorScore(g, y, ctx) - tutorScore(g, x, ctx));
+      if (f.reveal) ev.push({ type: 'reveal', inst: top[0], source, pid: g.pid });
+      const ms = top.filter(i => i.card.a.isLand && !entryBlocked(g, i.card, 'lib')), cap = Math.min(f.max, ms.length), def = best(ms).slice(0, cap); let pk = def;
+      if (g.ask && !g.dry && ms.length) { const r = decide(g, { kind: 'arrange', what: 'put', options: ms.slice(), def: def.slice(), multi: true, pick: cap, upTo: !!f.upTo, rest: f.rest === 'gy' ? 'graveyard' : 'bottom', seen, source }); if (Array.isArray(r)) pk = r.filter(i => ms.includes(i)).slice(0, cap); }
+      const rest = top.filter(i => !pk.includes(i));
+      for (const i of pk) { const np = enterWithTriggers(g, i, f.tapped ? { tapped: true } : {}, ev); if (np && f.tapped) np.tapped = true; if (np) ev.push({ type: 'rampLand', inst: i, perm: np, source }); put++; }
+      if (f.rest === 'gy') rest.forEach(i => g.graveyard.push(i)); else { const r = rest.slice(); while (r.length) g.library.push(r.splice(Math.floor(g.rnd() * r.length), 1)[0]); }
+      if (!g.dry) ev.push({ type: 'note', text: `${who}: ${f.reveal ? 'reveals' : 'looks at'} ${seen}; ${pk.length ? 'onto the battlefield' + (f.tapped ? ' tapped' : '') + ': ' + pk.map(i => i.card.name).join(', ') : 'no land'}${rest.length ? '; ' + (f.rest === 'gy' ? 'into your graveyard' : 'on the bottom') + ': ' + rest.map(i => i.card.name).join(', ') : ''}`, source });
+      touch(g);
+    }
+    if (f.prolif) for (let k = put; k < f.max; k++) applyEffects(g, [{ type: 'proliferate' }], source, ev, null);          // Expand the Sphere: "proliferate a number of times equal to the difference"
+  }
+  function p2fVividFx(g, f, source, ev) {          // Elemental Spectacle: 5/5 red and green Elementals equal to the colors among permanents you control, then gain life equal to the creatures you control
+    const cols = new Set(); for (const q of g.battlefield) if (!q.phased) colorsOf(g, q.card).forEach(c => cols.add(c));
+    const n = cols.size, nm = p2fName(g, source, 'Elemental Spectacle') + ': ';
+    ev.push({ type: 'note', text: `${nm}${n} color${n === 1 ? '' : 's'} among permanents you control (${[...cols].join('') || 'none'}): ${n} 5/5 Elemental token${n === 1 ? '' : 's'}`, source });
+    if (n > 0) createTokens(g, { type: 'token', n: 1, tapped: false, creature: true, p: 5, t: 5, colors: ['R', 'G'], subtypes: ['Elemental'], keywords: [], artifact: false, name: 'Elemental' }, n, ev, source);
+    const k = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased).length; if (k > 0) gainLife(g, k, ev, source);
+  }
+  function p2fGethFx(g, f, source, ev) {          // Geth's Summons, corrupted: for each opponent with three or more poison counters AS YOU CAST it, up to one target creature card from that player's graveyard onto the battlefield under your control (picked as it is cast, re-checked as it resolves)
+    const nm = p2fName(g, source, "Geth's Summons") + ': ', L = lockRec ? null : tgtLock(g, f);
+    const opps = L ? L.list.map(x => x.o) : p2fCorrupt(g).filter(o => o), list = [];
+    for (const o of opps) {
+      if (!o) continue;
+      let t = null; const legal = i => o.graveyard.includes(i) && i.card.a.isCreature;
+      if (L) { const e = L.list.find(x => x.o === o); t = e && e.t; if (t && !legal(t)) { ev.push({ type: 'note', text: `${nm}${t.card.name} is no longer a legal target`, source }); t = null; } }
+      else { const pool = o.graveyard.filter(legal).filter(i => !(lockRec && lockRec.taken && lockRec.taken.has(i))); let b = pool.slice().sort((x, y) => reanimateValue(g, y) - reanimateValue(g, x))[0] || null; if (b) b = gyAsk(g, b, pool, 'battlefield', source, new Set(pool)); t = b || null; }
+      list.push({ o, t });
+    }
+    if (lockRec) { lockRec.map.set(f, { list }); list.forEach(x => { if (x.t && lockRec.taken) lockRec.taken.add(x.t); }); return; }
+    for (const { o, t } of list) {
+      if (!t) continue;
+      if (entryBlocked(g, t.card, 'gy')) { ev.push({ type: 'note', text: `${nm}${t.card.name} cannot enter the battlefield from a graveyard`, source }); continue; }
+      o.graveyard.splice(o.graveyard.indexOf(t), 1); const np = enterWithTriggers(g, t, {}, ev);
+      ev.push({ type: 'note', text: `${nm}${t.card.name} comes from ${p2fWho(g, o)}'s graveyard onto the battlefield under your control`, source }); if (np) ev.push({ type: 'rampLand', inst: t, perm: np, source });
+    }
+  }
+  function p2fCavFx(g, f, source, ev) {          // Cavalier of Thorns, dies: you may exile it; if you do, put another target card from your graveyard on top of your library
+    if (g.dry || lockRec) return;
+    const me = source && source.inst, pool = g.graveyard.filter(i => i !== me); if (!me || !g.graveyard.includes(me) || !pool.length) return;
+    const ctx = tutorContext(g), best = pool.slice().sort((x, y) => tutorScore(g, y, ctx) - tutorScore(g, x, ctx))[0];
+    let go = !best.card.a.isLand;
+    if (g.ask) { if (!askUse(g, `exile ${me.card.name} and put a card from your graveyard on top of your library`, me.card.name, source, null)) return; go = true; }
+    if (!go) return;
+    let t = best; if (g.ask && pool.length > 1) t = gyAsk(g, best, pool, 'top', source) || best;
+    g.graveyard.splice(g.graveyard.indexOf(me), 1); g.exile.push(me);
+    if (!g.graveyard.includes(t)) return;
+    g.graveyard.splice(g.graveyard.indexOf(t), 1); g.library.unshift(t); touch(g);
+    ev.push({ type: 'note', text: `${me.card.name} is exiled: ${t.card.name} goes on top of your library`, source });
+  }
+  function p2fPlayFree(g, f, source, ev, nm) {          // Horde of Notions / Impulsivity: cast a card from a graveyard without paying its mana cost (the target is picked as the ability goes on the stack)
+    const yards = f.type === 'pre2fHorde' ? [g] : [g].concat(otherPlayers(g)), L = lockRec ? null : tgtLock(g, f);
+    const okc = i => (f.type === 'pre2fHorde' ? /\bElemental\b/.test(String(i.card.type_line || '').split(' // ')[0]) && !i.card.a.isLand : /\b(?:Instant|Sorcery)\b/.test(String(i.card.type_line || '').split(' // ')[0])) && !i.card.commander && famCastLegal(g, i);
+    const ownerOf = c => yards.find(o => o.graveyard.includes(c)); let c = null;
+    if (L) { c = L.t; if (c && !(ownerOf(c) && okc(c))) { ev.push({ type: 'note', text: `${nm}${c.card.name} is no longer a legal target`, source }); c = null; } }
+    else {
+      const pool = yards.reduce((t, o) => t.concat(o.graveyard.filter(okc)), []).filter(i => !(lockRec && lockRec.taken && lockRec.taken.has(i)));
+      c = pool.slice().sort((x, y) => (f.type === 'pre2fHorde' ? reanimateValue(g, y) - reanimateValue(g, x) : fxValue(g, y.card.a.spellFx) - fxValue(g, x.card.a.spellFx)))[0] || null;
+      if (c) c = gyAsk(g, c, pool, 'yardCast', source, new Set(pool.filter(i => !g.graveyard.includes(i))));
+    }
+    if (lockRec) { lockRec.map.set(f, c ? { t: c } : { none: true }); if (c && lockRec.taken) lockRec.taken.add(c); return; }
+    if (!c || g.dry) { if (!g.dry) ev.push({ type: 'note', text: `${nm}no card to cast from a graveyard`, source }); return; }
+    const o = ownerOf(c); if (!o) return;
+    if (f.type === 'pre2fImpulse' && g.ask && !askUse(g, `cast ${c.card.name} from ${o === g ? 'your' : 'a'} graveyard without paying its mana cost`, nm.replace(/: $/, ''), source, null)) return;
+    if (o !== g) c.foreign = true; if (f.type === 'pre2fImpulse') c.exileInstead = true;
+    const ok = famFreeCast(g, c, o.graveyard, ev, source);
+    if (ok) ev.push({ type: 'note', text: `${nm}${c.card.name} is cast from ${o === g ? 'your' : p2fWho(g, o) + "'s"} graveyard without paying its mana cost${f.type === 'pre2fImpulse' ? '; if it would be put into a graveyard it is exiled instead' : ''}`, source });
+    else { c.foreign = false; c.exileInstead = false; ev.push({ type: 'note', text: `${nm}${c.card.name} cannot be cast`, source }); }
+  }
+  function p2fMyriadGrantFx(g, f, source, ev) {          // Mass of Mysteries: at the beginning of combat on your turn, another target Elemental you control gains myriad until end of turn
+    const nm = source && source.card ? source.card.name + ': ' : '', L = lockRec ? null : tgtLock(g, f);
+    const legal = q => q !== source && g.battlefield.includes(q) && isCreaturePerm(q) && !q.phased && hasSubtype(q.card, ['elemental']);
+    let t = null;
+    if (L) { t = L.t; if (t && !legal(t)) { ev.push({ type: 'note', text: `${nm}${t.card.name} is no longer a legal target`, source }); t = null; } if (!t) return; }
+    else {
+      const pool = g.battlefield.filter(q => legal(q) && targetable(g, q) && !(lockRec && lockRec.taken && lockRec.taken.has(q)));
+      t = pool.slice().sort((x, y) => (canAttack(g, y) ? 1 : 0) - (canAttack(g, x) ? 1 : 0) || powerOf(g, y) - powerOf(g, x))[0] || null;
+      if (t && g.ask && !g.dry) { const r = decide(g, { kind: 'target', what: 'p2fMyriad', options: pool, def: t, source }); if (r && pool.includes(r)) t = r; }
+    }
+    if (lockRec) { lockRec.map.set(f, t ? { t } : { none: true }); return; }
+    if (!t) { if (!g.dry) ev.push({ type: 'note', text: `${nm}no other Elemental to give myriad`, source }); return; }
+    t.eotMyriad = turnSeq(g); grantKw(g, t, ['myriad']); touch(g); ev.push({ type: 'note', text: `${nm}${t.card.name} gains myriad until end of turn`, source });
+  }
+  function p2fMyriadAttack(g, p, ev) {          // a creature with granted myriad attacks: for each opponent other than the defending player, you may create a token copy tapped and attacking that player (exiled at end of combat)
+    if (g.dry || p.eotMyriad !== turnSeq(g) || !g.battlefield.includes(p)) return;
+    const def = atkDef(g, p);
+    for (const o of otherPlayers(g)) {
+      if (o === def || o.dead || !g.battlefield.includes(p)) continue;
+      if (g.ask && !askUse(g, `create a token copy of ${p.card.name} tapped and attacking ${p2fWho(g, o)}`, `${p.card.name}: myriad`, p, null)) continue;
+      const n0 = g.battlefield.length; applyEffects(g, [{ type: 'copyToken', atk: true, exileEoc: true }], p, ev, p);
+      for (const q of g.battlefield.slice(n0)) if (q.token && q.attacking) { q.exileEoc = true; if (o !== g.opp) q.attackTo = o.pid; ev.push({ type: 'note', text: `${p.card.name}: myriad: a token copy attacks ${p2fWho(g, o)}`, source: p }); }
+    }
+  }
+  const p2fValue = (g, f) => {          // autopilot worth of the PRE-W2F effects (a number to add)
+    if (f.type === 'pre2fVivid') return 3 + 2 * new Set(g.battlefield.reduce((t, q) => t.concat(colorsOf(g, q.card)), [])).size;
+    if (f.type === 'pre2fDig') return f.prolif ? 3 : 2;
+    if (f.type === 'pre2fCorrupt') return p2fCorrupt(g).length ? 2 * f.lose : 0;
+    if (f.type === 'pre2fGeth') return p2fCorrupt(g).some(o => o && o.graveyard.some(i => i.card.a.isCreature)) ? 4 : 0;
+    if (f.type === 'pre2fNoxious') return otherPlayers(g).some(o => o.battlefield.some(q => isCreaturePerm(q))) ? 1 : 0;
+    if (f.type === 'pre2fHorde') return [g].some(o => o.graveyard.some(i => /\bElemental\b/.test(i.card.type_line || '') && !i.card.a.isLand && !i.card.commander)) ? 4 : -50;
+    if (f.type === 'pre2fImpulse') return [g].concat(otherPlayers(g)).some(o => o.graveyard.some(i => /\b(?:Instant|Sorcery)\b/.test(i.card.type_line || ''))) ? 3 : 0;
+    if (f.type === 'pre2fMyriad') return otherPlayers(g).length > 1 && g.battlefield.some(q => isCreaturePerm(q) && /\bElemental\b/.test(q.card.type_line || '')) ? 2 : 0;
+    return 0;
+  };
+  function p2fLine(line, raw, rec, a) {          // PRE-W2F parse lines (own block). Returns true when the line is read.
+    let m; const ok = () => { rec.status = 'ok'; return true; }, me = '(?:~|this creature|this enchantment|this artifact)';
+    line = line.replace(/ \([^)]*\)$/, '');
+    if (new RegExp('^when ' + me + ' enters, reveal the top five cards of your library\\. put a land card from among them onto the battlefield and the rest into your graveyard\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'pre2fDig', n: 5, reveal: true, max: 1, rest: 'gy' }], text: raw }); return ok(); }          // Cavalier of Thorns
+    if (new RegExp('^when ' + me + ' dies, you may exile it\\. if you do, put another target card from your graveyard on top of your library\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['dies'], who: '~', fx: [{ type: 'pre2fCav' }], text: raw }); return ok(); }          // Cavalier of Thorns
+    if (a.isInstantSorcery && /^(?:vivid — )?create a number of 5\/5 red and green elemental creature tokens equal to the number of colors among permanents you control\. then you gain life equal to the number of creatures you control\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2fVivid' }); return ok(); }          // Elemental Spectacle
+    if (a.isInstantSorcery && /^look at the top six cards of your library\. put up to two land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\. if you put fewer than two lands onto the battlefield this way, proliferate a number of times equal to the difference\.?/i.test(line)) { a.spellFx.push({ type: 'pre2fDig', n: 6, max: 2, tapped: true, upTo: true, rest: 'bottom', prolif: true }); return ok(); }          // Expand the Sphere
+    if (a.isInstantSorcery && /^(?:corrupted — )?each opponent who has three or more poison counters loses 3 life\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2fCorrupt', lose: 3 }); return ok(); }          // Feed the Infection
+    if (a.isInstantSorcery && /^(?:corrupted — )?for each opponent who has three or more poison counters as you cast (?:~|this spell), put up to one target creature card from that player's graveyard onto the battlefield under your control\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2fGeth' }); return ok(); }          // Geth's Summons
+    if (new RegExp('^(?:corrupted — )?whenever ' + me + ' becomes tapped, each opponent who has three or more poison counters loses 1 life\\.?$', 'i').test(line)) { a.tapWatch = true; a.triggers.push({ kinds: ['selfTapped'], fx: [{ type: 'pre2fCorrupt', lose: 1 }], text: raw }); return ok(); }          // Phyrexian Atlas
+    if (a.isInstantSorcery && /^creatures you control get \+2\/\+2 until end of turn\. whenever a creature blocks this turn, its controller gets a poison counter\.?$/i.test(line)) { a.spellFx.push({ type: 'pumpAll', p: 2, t: 2, keywords: [] }, { type: 'pre2fNoxious' }); return ok(); }          // Noxious Assault
+    if (/^\{2\}\{w\}, remove four hoofprint counters from (?:~|this enchantment): create a 4\/4 white elemental creature token with flying\. activate only during your turn\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{2}{W}'), gate: 'ct48', c48: { counter: 'hoofprint', counterN: 4 }, only: [{ k: 'turn' }], fx: [{ type: 'counterCost', kind: 'hoofprint', n: 4 }, { type: 'token', n: 1, tapped: false, creature: true, p: 4, t: 4, colors: ['W'], subtypes: ['Elemental'], keywords: ['flying'], artifact: false, name: 'Elemental' }], text: raw }); return ok(); }          // Hoofprints of the Stag
+    if (/^\{w\}\{u\}\{b\}\{r\}\{g\}: you may play target elemental card from your graveyard without paying its mana cost\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{W}{U}{B}{R}{G}'), fx: [{ type: 'pre2fHorde' }], text: raw }); return ok(); }          // Horde of Notions
+    if (new RegExp('^when ' + me + ' enters, you may cast target instant or sorcery card from a graveyard without paying its mana cost\\. if that spell would be put into a graveyard, exile it instead\\.?$', 'i').test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'pre2fImpulse' }], text: raw }); return ok(); }          // Impulsivity
+    if (/^at the beginning of combat on your turn, another target elemental you control gains myriad until end of turn\.?$/i.test(line)) { a.triggers.push({ kinds: ['combat'], fx: [{ type: 'pre2fMyriad' }], text: raw }); return ok(); }          // Mass of Mysteries
+    return false;
+  }
 
   // R21-07: "face a dilemma" (Star Trek): a player faces a dilemma as they choose one or more modes for a spell or ability (release notes: once per choice, even if the spell is countered; no modes chosen / a copy / "at random" is no dilemma). The count is per player per turn (any player's turn: the match's turn number), read by r2107N.
   function r2107Line(line, raw, rec, a) {
@@ -2177,6 +2325,7 @@
       if (/^equip abilities you activate that target ~ cost \{(\d+)\} less to activate\.?$/i.test(line)) { a.equipDisc = +line.match(/\{(\d+)\}/)[1]; rec.status = 'ok'; continue; }          // Dwarven Mauler
       if (r2005Line(line, raw, rec, a)) continue;          // R20-05: Adventure / Omen second halves (own block)
       if (r2106Line(line, raw, rec, a)) continue;          // R21-06: block-time reach abilities (own block)
+      if (p2fLine(line, raw, rec, a)) continue;          // PRE-W2F: Cavalier of Thorns ... Phyrexian Atlas (own block)
       if (r1702Line(line, raw, rec, a)) continue;          // R17-02: Star Trek counters (own block, before the generic counter lines)
       if (r1703Line(line, raw, rec, a)) continue;          // R17-03: Star Trek triggers of other permanents, draw / discard (own block)
       if (r2003Line(line, raw, rec, a, gid)) continue;          // R20-03 (own block)
@@ -21564,6 +21713,15 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["r1502Prot", fxc_r1502Prot],
     ["tzCrucible", fxc_tzCrucible],
     ["sweepDamage", fxc_sweepDamage],
+    ["pre2fDig", (g, fx, f, n, source, ev) => p2fDigFx(g, f, source, ev)],          // PRE-W2F
+    ["pre2fVivid", (g, fx, f, n, source, ev) => p2fVividFx(g, f, source, ev)],
+    ["pre2fCorrupt", (g, fx, f, n, source, ev) => p2fCorruptFx(g, f, source, ev)],
+    ["pre2fGeth", (g, fx, f, n, source, ev) => p2fGethFx(g, f, source, ev)],
+    ["pre2fCav", (g, fx, f, n, source, ev) => p2fCavFx(g, f, source, ev)],
+    ["pre2fNoxious", (g, fx, f, n, source, ev) => p2fNoxiousFx(g, f, source, ev)],
+    ["pre2fHorde", (g, fx, f, n, source, ev) => p2fPlayFree(g, f, source, ev, (source && source.card ? source.card.name : 'Horde of Notions') + ': ')],
+    ["pre2fImpulse", (g, fx, f, n, source, ev) => p2fPlayFree(g, f, source, ev, (source && source.card ? source.card.name : 'Impulsivity') + ': ')],
+    ["pre2fMyriad", (g, fx, f, n, source, ev) => p2fMyriadGrantFx(g, f, source, ev)],
   ]);
 
 
@@ -22216,6 +22374,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     if (!(n > 0) || solemnOn(g)) return;          // Solemnity: players can't get counters
     const was = g.poisonDealt || 0;
     g.poisonDealt = was + n;
+    if (g.opp && g.opp.pid != null) { const po = g.poisonOn = g.poisonOn || {}; po[g.opp.pid] = (po[g.opp.pid] || 0) + n; }          // PRE-W2F: poison per victim (corrupted looks at each opponent)
     const by = why || (source && source.card ? source.card.name : '');
     const prolif = why === 'Proliferate';
     ev.push({ type: 'note', text: `${by ? by + ': ' : ''}${n} poison counter${n > 1 ? 's' : ''} (${g.poisonDealt} in all)`, source: source && source.card ? source : null, explained: true });          // explained: the explain event below says the same, so the logs skip this one
@@ -24848,6 +25007,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       if (f.type === 'sacPower') v += 1.5 * g.battlefield.filter(q => isCreaturePerm(q)).reduce((m, q) => Math.max(m, Math.min(4, powerOf(g, q))), 0);
       if (f.type === 'kindredSummons') { const tr = g.deck.tribe || curTribe; v += tr ? 3 * g.battlefield.filter(q => isCreaturePerm(q) && matchesFilter(q.card, tr)).length : 0; }
       if (f.type === 'karnMinus' && (g.silver || []).length) v += 1.5;
+      if (f.type.slice(0, 5) === 'pre2f') v += p2fValue(g, f);          // PRE-W2F
       if (f.type === 'flickerMass') v += (g.opp || otherPlayers(g).length) ? 3 + 0.5 * Math.min(4, [].concat(...otherPlayers(g).map(o => o.battlefield)).filter(q => isCreaturePerm(q)).length) : (g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb'))) ? 2.5 : 0);          // teach-359
       if (f.type === 'anotherRound') v += g.battlefield.some(q => isCreaturePerm(q) && !q.token && q.card.a.triggers.some(t => t.kinds.includes('etb') && fxValue(g, t.fx) >= 1)) ? 3 : 0;          // teach-359
       if (f.type === 'preventToYouUntil') v += 0.5;
@@ -28639,6 +28799,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       for (const p of attackers) for (const t of p.card.a.triggers) if (t.kinds.includes('attack')) for (let k = 0; k < atkM; k++) underDef(g, p, () => { fire(g, t, p, ev, p); caused(p, () => fire(g, t, p, ev, p)); });
       if (!g.dry) { let fbN = 0; for (const p of attackers) if (g.battlefield.includes(p)) for (const n of firebendOf(g, p)) for (let k = 0; k < atkM; k++) { firebendMana(g, n, p, ev); fbN += n; caused(p, () => { firebendMana(g, n, p, ev); fbN += n; }); } if (fbN) combatSinks(g, ev); }          // T-104: firebending is a triggered ability of the attacker: its red mana lasts until end of combat
       if (g.opp && !g.dry) for (const p of attackers) { const an = (p.card.a.annihilator === 'COUNTERS' ? (p.counters || 0) : (p.card.a.annihilator || 0)) + (p.eotAnnihilator || 0) + (bfInfo(g).attach.get(p.iid) || []).reduce((t, x) => t + (x.annihilator || 0), 0); if (an > 0 && g.battlefield.includes(p)) annihilate(g, atkDef(g, p), an, p, ev); }          // annihilator (R6-01: the defender of that attacker)
+      if (g.opp && !g.dry) for (const p of attackers) if (p.eotMyriad === turnSeq(g)) p2fMyriadAttack(g, p, ev);          // PRE-W2F Mass of Mysteries: granted myriad
       if (!g.dry && g.opp) for (const o of otherPlayers(g)) { const rv = (tableHas(o, 'ravens') ? o.battlefield.filter(q => q.card.a.ravens) : []).length, na = rv ? attackers.filter(x => atkDef(g, x) === o).length : 0; if (rv && na) { g.life -= na * rv; gainLife(o, na * rv, ev, null); checkDeath(g, ev); } }          // Revenge of Ravens
       if (!g.dry) for (const bb of attackers.filter(x => x.card.a.beastbind)) underDef(g, bb, () => beastbind(g, bb, ev));          // R7-01: Azure Beastbinder
       if (!g.dry) for (const sm of attackers.filter(x => x.card.a.smaug)) { const k = g.battlefield.filter(q => q.token && /Treasure/.test(q.card.name || '')).length; if (!k) continue; underDef(g, sm, () => { const t = g.opp && g.opp.battlefield.filter(q => isCreaturePerm(q) && targetable(g.opp, q) && !indestructible(g.opp, q) && toughnessOf(g.opp, q) - (q.dmg || 0) <= k && threat(g.opp, g, q) >= 4).sort((x, y) => threat(g.opp, g, y) - threat(g.opp, g, x))[0];          // Smaug (R6-01: the player that attacker attacks)
@@ -30812,6 +30973,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   function afterBlocks(g, d, attackers, blocks, ev) {
     if (g.dry) return;
     blocks.forEach(bl => bl.forEach(b => { b.blkSeq = turnSeq(g); }));          // R22-07: "each creature that blocked this turn" (Demonic Stench)
+    if (g.p2fNoxious === turnSeq(g)) p2fBlockPoison(g, d, blocks, ev);          // PRE-W2F Noxious Assault: a poison counter for each creature that blocks this turn
     if (g.blockDrawSeq === turnSeq(g)) { let n = 0; blocks.forEach(bl => { n += bl.length; }); if (n > 0) { ev.push({ type: 'note', text: `Benefactor's Draught: ${n} creature${n > 1 ? 's' : ''} blocked, draw ${n}`, source: null }); draw(g, n, ev); } }          // Benefactor's Draught: "whenever a creature an opponent controls blocks, draw a card" (each blocker, until end of turn)
     const bt = attackers.some(x => x.card.a.blockTax) ? Math.max(...attackers.map(x => x.card.a.blockTax || 0)) : 0;
     if (bt > 0 && blocks.size) { let left = Math.floor(allUnits(d).length / bt), paid = 0;
@@ -31133,6 +31295,7 @@ g.actSeq = (g.actSeq || 0) + 1;
   const tgtLock = (g, f) => { const m = LOCKS.get(g); if (!m || !m.map.has(f)) return undefined; const L = m.map.get(f); m.map.delete(f); g._tgtSkip = new Set(L.ts ? L.ts.map(x => x.q) : L.t ? (L.m ? [L.t, L.m] : [L.t]) : []); return L; };          // used once; its targets were announced (targeted()) when it was locked, so the resolution does not announce them again
   // R15-05: spell effects whose target is picked as the spell is cast (Cancel backs the cast out): add ONE line CAST_LOCK.push(f => f.type === 'myFx' && ...); never edit lockableBase for a card.
   const CAST_LOCK = [];
+  CAST_LOCK.push(f => ['pre2fGeth', 'pre2fHorde', 'pre2fImpulse', 'pre2fMyriad'].includes(f.type));          // PRE-W2F: Geth's Summons (a creature per poisoned opponent, as it is cast), Horde of Notions / Impulsivity (the graveyard card), Mass of Mysteries (the Elemental)
   CAST_LOCK.push(f => f.type === 'r14c' && ((f.k === 'showdown' && !f.all) || f.k === 'concealment'));          // R15-05: Spectacular Showdown (not overloaded), Clever Concealment
   CAST_LOCK.push(f => f.type === 'biteDamage');          // R15-05: Windswift Slice, Soul's Fire, Bite Down
   CAST_LOCK.push(f => f.type === 'pumpOne' && !!f.foe);          // R15-05: Dizzy Spell: the creature is chosen as it is cast
