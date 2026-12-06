@@ -1,0 +1,156 @@
+<!-- iceyfish-teach-probe -->
+**ICEYfish Teach probe** (automatic; each card cast and played once in a linked 1v1 on the probe board, see docs/agents/ORACLE-PROBE.md)
+
+Summary: 55 ok, 29 unmeasured.
+
+- **Abundance**: nothing failed, some lines not exercised
+  - WAIT: If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put t
+- **Anikthea, Hand of Erebos**: nothing failed, some lines not exercised
+  - STATIC: Menace
+  - STATIC: Other enchantment creatures you control have menace.
+  - NOOP: Whenever ~ enters or attacks, exile up to one target non-Aura enchantment card from your graveyard. Create a token that's a copy of that card, except it's a 3/3
+- **Arasta of the Endless Web**: nothing failed, some lines not exercised
+  - STATIC: Reach
+  - WAIT: Whenever an opponent casts an instant or sorcery spell, create a 1/2 green Spider creature token with reach.
+- **Arcane Signet**: every line ok
+- **Archon of Sun's Grace**: every line ok
+- **Ash Barrens**: every line ok
+- **Battle at the Helvault**: every line ok
+- **Battle for Bretagard**: every line ok
+- **Binding the Old Gods**: every line ok
+- **Boon of the Spirit Realm**: every line ok
+- **Cacophony Unleashed**: every line ok
+- **Calix, Destiny's Hand**: every line ok
+- **Canopy Vista**: every line ok
+- **Cast Out**: every line ok
+- **Command Tower**: every line ok
+- **Composer of Spring**: every line ok
+- **Courser of Kruphix**: nothing failed, some lines not exercised
+  - STATIC: Play with the top card of your library revealed.
+  - WAIT: You may play lands from the top of your library.
+  - STATIC: Landfall — Whenever a land you control enters, you gain 1 life.
+- **Culling Ritual**: every line ok
+- **Cunning Rhetoric**: nothing failed, some lines not exercised
+  - WAIT: Whenever an opponent attacks you and/or one or more planeswalkers you control, exile the top card of that player's library. You may play that card for as long a
+- **Demon of Fate's Design**: nothing failed, some lines not exercised
+  - STATIC: Flying, trample
+  - STATIC: Once during each of your turns, you may cast an enchantment spell by paying life equal to its mana value rather than paying its mana cost.
+  - PROBE-LIMIT: \{2\}\{B\}, Sacrifice another enchantment: ~ gets +X/+0 until end of turn, where X is the sacrificed enchantment's mana value. (ability not usable on the probe board: nothing to sacrifice (enchantment))
+- **Destiny Spinner**: nothing failed, some lines not exercised
+  - STATIC: Creature and enchantment spells you control can't be countered.
+  - PROBE-LIMIT: \{3\}\{G\}: Target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. I (ability not usable on the probe board: cost or target not available (or a cast that did not resolve))
+- **Doomwake Giant**: every line ok
+- **Dreadhorde Invasion**: nothing failed, some lines not exercised
+  - WAIT: Whenever a Zombie token you control with power 6 or greater attacks, it gains lifelink until end of turn.
+  - EXECUTED(scene): At the beginning of your upkeep, you lose 1 life and amass Zombies 1.
+- **Dryad of the Ilysian Grove**: nothing failed, some lines not exercised
+  - WAIT: You may play an additional land on each of your turns.
+  - STATIC: Lands you control are every basic land type in addition to their other types.
+- **Eidolon of Blossoms**: every line ok
+- **Enchantress's Presence**: nothing failed, some lines not exercised
+  - WAIT: Whenever you cast an enchantment spell, draw a card.
+- **Erebos, Bleak-Hearted**: nothing failed, some lines not exercised
+  - STATIC: Indestructible
+  - WAIT: As long as your devotion to black is less than five, ~ isn't a creature.
+  - WAIT: Whenever another creature you control dies, you may pay 2 life. If you do, draw a card.
+  - PROBE-LIMIT: \{1\}\{B\}, Sacrifice another creature: Target creature gets -2/-1 until end of turn. (ability not usable on the probe board: nothing to sacrifice (creature))
+- **Exotic Orchard**: every line ok
+- **Extinguish All Hope**: every line ok
+- **Farseek**: every line ok
+- **Felidar Retreat**: nothing failed, some lines not exercised
+  - WAIT: Landfall — Whenever a land you control enters, Create a 2/2 white Cat Beast creature token.
+  - WAIT: Landfall — Whenever a land you control enters, Put a +1/+1 counter on each creature you control. Those creatures gain vigilance until end of turn.
+- **Font of Fertility**: every line ok
+- **Forest**: every line ok
+- **Fortified Village**: every line ok
+- **Ghoulish Impetus**: nothing failed, some lines not exercised
+  - STATIC: Enchant creature
+  - STATIC: Enchanted creature gets +1/+1, has deathtouch, and is goaded.
+  - WAIT: When enchanted creature dies, return ~ to the battlefield at the beginning of the next end step.
+- **Golgari Rot Farm**: every line ok
+- **Grasp of Fate**: every line ok
+- **Greater Tanuki**: nothing failed, some lines not exercised
+  - STATIC: Trample
+  - PROBE-LIMIT: Channel — \{2\}\{G\}, Discard ~: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. (ability not usable on the probe board: cost or target not available (or a cast that did not resolve))
+- **Heliod, God of the Sun**: nothing failed, some lines not exercised
+  - STATIC: Indestructible
+  - WAIT: As long as your devotion to white is less than five, ~ isn't a creature.
+  - STATIC: Other creatures you control have vigilance.
+  - EXECUTED(scene): \{2\}\{W\}\{W\}: Create a 2/1 white Cleric enchantment creature token.
+- **Herald of the Pantheon**: nothing failed, some lines not exercised
+  - STATIC: Enchantment spells you cast cost \{1\} less to cast.
+  - WAIT: Whenever you cast an enchantment spell, you gain 1 life.
+- **Jukai Naturalist**: every line ok
+- **Khalni Heart Expedition**: every line ok
+- **Kodama's Reach**: every line ok
+- **Krosan Verge**: nothing failed, some lines not exercised
+  - STATIC: ~ enters tapped.
+  - MANA: \{T\}: Add \{C\}.
+  - NOOP: \{2\}, \{T\}, Sacrifice ~: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle.
+- **Love Song of Night and Day**: every line ok
+- **Mesa Enchantress**: nothing failed, some lines not exercised
+  - WAIT: Whenever you cast an enchantment spell, you may draw a card.
+- **Mindwrack Harpy**: nothing failed, some lines not exercised
+  - STATIC: Flying
+  - WAIT: At the beginning of combat on your turn, each player mills three cards.
+- **Mirari's Wake**: nothing failed, some lines not exercised
+  - STATIC: Creatures you control get +1/+1.
+  - WAIT: Whenever you tap a land for mana, add one mana of any type that land produced.
+- **Narci, Fable Singer**: nothing failed, some lines not exercised
+  - STATIC: Lifelink
+  - WAIT: Whenever you sacrifice an enchantment, draw a card.
+  - WAIT: Whenever the final chapter ability of a Saga you control resolves, each opponent loses X life and you gain X life, where X is that Saga's mana value.
+- **Necroblossom Snarl**: every line ok
+- **Nessian Wanderer**: every line ok
+- **Nyx Weaver**: every line ok
+- **Nyxborn Behemoth**: nothing failed, some lines not exercised
+  - WAIT: ~ costs \{X\} less to cast, where X is the total mana value of noncreature enchantments you control.
+  - STATIC: Trample
+  - PROBE-LIMIT: \{1\}\{G\}, Sacrifice another enchantment: ~ gains indestructible until end of turn. (ability not usable on the probe board: nothing to sacrifice (enchantment))
+- **Omen of the Hunt**: every line ok
+- **Omen of the Sun**: every line ok
+- **Ondu Spiritdancer**: nothing failed, some lines not exercised
+  - WAIT: Whenever an enchantment you control enters, you may create a token that's a copy of it. Do this only once each turn.
+- **Orzhov Basilica**: every line ok
+- **Path to Exile**: every line ok
+- **Plains**: every line ok
+- **Rampant Growth**: every line ok
+- **Sanctum Weaver**: every line ok
+- **Sandsteppe Citadel**: every line ok
+- **Sandwurm Convergence**: every line ok
+- **Satyr Enchanter**: nothing failed, some lines not exercised
+  - WAIT: Whenever you cast an enchantment spell, draw a card.
+- **Selesnya Sanctuary**: every line ok
+- **Setessan Champion**: every line ok
+- **Shineshadow Snarl**: every line ok
+- **Sigil of the Empty Throne**: nothing failed, some lines not exercised
+  - WAIT: Whenever you cast an enchantment spell, create a 4/4 white Angel creature token with flying.
+- **Sol Ring**: every line ok
+- **Spirited Companion**: every line ok
+- **Starfield Mystic**: nothing failed, some lines not exercised
+  - STATIC: Enchantment spells you cast cost \{1\} less to cast.
+  - WAIT: Whenever an enchantment you control is put into a graveyard from the battlefield, put a +1/+1 counter on ~.
+- **Starfield of Nyx**: nothing failed, some lines not exercised
+  - WAIT: As long as you control five or more enchantments, each other non-Aura enchantment you control is a creature in addition to its other types and has base power an
+  - EXECUTED(scene): At the beginning of your upkeep, you may return target enchantment card from your graveyard to the battlefield.
+- **Sungrass Prairie**: every line ok
+- **Swamp**: every line ok
+- **Sythis, Harvest's Hand**: nothing failed, some lines not exercised
+  - WAIT: Whenever you cast an enchantment spell, you gain 1 life and draw a card.
+- **Tainted Field**: every line ok
+- **Tainted Wood**: every line ok
+- **Temple of Malady**: every line ok
+- **Temple of Plenty**: every line ok
+- **Temple of Silence**: every line ok
+- **The Binding of the Titans**: every line ok
+- **The Eldest Reborn**: every line ok
+- **The Mending of Dominaria**: every line ok
+- **Verduran Enchantress**: nothing failed, some lines not exercised
+  - WAIT: Whenever you cast an enchantment spell, you may draw a card.
+
+No line failed, but some are not exercised by the probe (waits and limits): re-test those cards in the app before a Teach session.
+
+**How to start a Teach session** (writes the six-mode test skeleton for the cards above; fill in each SPEC, then `VERBOSE=1 node tools/matrix-check.js` on the file):
+```
+node tools/new-card-test.js "Abundance" "Anikthea, Hand of Erebos" "Arasta of the Endless Web" "Courser of Kruphix" "Cunning Rhetoric" "Demon of Fate's Design" "Destiny Spinner" "Dreadhorde Invasion" "Dryad of the Ilysian Grove" "Enchantress's Presence" "Erebos, Bleak-Hearted" "Felidar Retreat" "Ghoulish Impetus" "Greater Tanuki" "Heliod, God of the Sun" "Herald of the Pantheon" "Krosan Verge" "Mesa Enchantress" "Mindwrack Harpy" "Mirari's Wake" "Narci, Fable Singer" "Nyxborn Behemoth" "Ondu Spiritdancer" "Satyr Enchanter" "Sigil of the Empty Throne" "Starfield Mystic" "Starfield of Nyx" "Sythis, Harvest's Hand" "Verduran Enchantress" --task teach-NNN
+```
