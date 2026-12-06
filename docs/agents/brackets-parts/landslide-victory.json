@@ -1,0 +1,102 @@
+{
+ "key": "decks[30]",
+ "entry": {
+  "file": "landslide-victory.txt",
+  "name": "Landslide Victory (Bumi, Unleashed)",
+  "stated": 4,
+  "verified": 4,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 6,
+   "by2": 0,
+   "by3": 0,
+   "by4": 1.1,
+   "by5": 15.6,
+   "by6": 53.7,
+   "by7": 83.4,
+   "by8": 93.7,
+   "byT": 98.8,
+   "earliestKill": 4,
+   "killHist": [
+    0,
+    0,
+    0,
+    1.06,
+    14.52,
+    38.155,
+    29.65,
+    10.275,
+    3.76,
+    1.42,
+    1.16
+   ],
+   "cmdrMedian": 4,
+   "mana4": 5.75,
+   "winBy": {
+    "damage": 96,
+    "commander": 0.7,
+    "combo": 2.2
+   },
+   "topLine": {
+    "kind": "combo",
+    "text": "Kiki-Jiki, Mirror Breaker copies Zealous Conscripts, and each copy untaps Kiki-Jiki, Mirror Breaker: endless hasty attackers",
+    "share": 0.0212,
+    "avgTurn": 7.226415094339623
+   }
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [
+    "Mana Vault",
+    "Chrome Mox",
+    "Mox Diamond",
+    "Jeska's Will",
+    "Worldly Tutor",
+    "Natural Order",
+    "Survival of the Fittest",
+    "Crop Rotation",
+    "Gaea's Cradle",
+    "Ancient Tomb"
+   ],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "twoCardInfinite": 5,
+   "cheapTwoCard": [
+    {
+     "cards": [
+      "Aggravated Assault",
+      "Selvala, Heart of the Wilds"
+     ],
+     "mv": 6,
+     "does": [
+      "Infinite colored mana",
+      "Infinite combat phases"
+     ]
+    },
+    {
+     "cards": [
+      "Sword of the Paruns",
+      "Priest of Titania"
+     ],
+     "mv": 6,
+     "does": [
+      "Infinite mana creatures you control can produce",
+      "Infinite green mana"
+     ]
+    }
+   ],
+   "floor": 4,
+   "why": [
+    "10 Game Changers (B3 allows 3)",
+    "2 cheap two-card infinite combos (e.g. Aggravated Assault + Selvala, Heart of the Wilds, 6 mana)"
+   ]
+  },
+  "speedBracket": 4,
+  "speedRule": 2,
+  "reason": "speed says B4 (median kill T6); card rules say at least B4 (10 Game Changers (B3 allows 3); 2 cheap two-card infinite combos (e.g. Aggravated Assault + Selvala, Heart of the Wilds, 6 mana))",
+  "version": 401,
+  "date": "2026-12-06"
+ }
+}
