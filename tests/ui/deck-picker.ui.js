@@ -56,6 +56,14 @@ const SHOTS = process.env.PICKER_SHOTS;
       await p.click('#savedDecks + .dp-btn');
       const box = await p.evaluate(() => { const r = document.querySelector('.dp-panel').getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom, sheet: document.querySelector('.dp-panel').classList.contains('dp-sheet') }; });
       check('phone: the picker is a sheet along the bottom, full width', box.sheet && box.l === 0 && Math.abs(box.r - 390) < 1 && Math.abs(box.b - 844) < 1, JSON.stringify(box));
+      // owner, 2026-12-06: a long deck name (the Angels precon wraps to 3 lines) must not be squeezed under the next row
+      await p.click('.dp-chip[data-c="W"]');
+      const lap = await p.evaluate(() => { const rows = [...document.querySelectorAll('.dp-list > *')], bad = [];
+        for (let i = 1; i < rows.length; i++) { const a = rows[i - 1].getBoundingClientRect(), c = rows[i].getBoundingClientRect(); if (a.bottom > c.top + 0.5) bad.push(rows[i - 1].textContent.slice(0, 40)); }
+        for (const r of rows) if (r.scrollHeight > r.clientHeight + 1) bad.push('clipped: ' + r.textContent.slice(0, 40));
+        return { n: rows.length, bad }; });
+      check('phone: no row overlaps the next or is clipped (long names wrap)', lap.n > 5 && !lap.bad.length, JSON.stringify(lap));
+      await p.click('.dp-chip[data-c="W"]');
       await p.fill('.dp-q', 'blood bank');
       if (SHOTS) await p.screenshot({ path: `${SHOTS}/picker-phone.png` });
       await p.tap('.dp-row[data-v="builtin:blood-bank.txt"]');
