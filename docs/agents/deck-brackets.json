@@ -1229,33 +1229,35 @@
    "commander": true,
    "goldfish": {
     "games": 20000,
-    "errors": 20000,
+    "errors": 0,
     "medianKill": ">10",
     "by2": 0,
     "by3": 0,
     "by4": 0,
     "by5": 0,
     "by6": 0,
-    "by7": 0,
-    "by8": 0,
-    "byT": 0,
-    "earliestKill": null,
+    "by7": 0.2,
+    "by8": 3.1,
+    "byT": 47,
+    "earliestKill": 5,
     "killHist": [
      0,
      0,
      0,
      0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
+     0.005,
+     0.03,
+     0.205,
+     2.825,
+     14.805,
+     29.135,
+     52.995
     ],
-    "cmdrMedian": ">10",
-    "mana4": 0,
-    "winBy": {},
+    "cmdrMedian": 4,
+    "mana4": 4.65,
+    "winBy": {
+     "damage": 47
+    },
     "topLine": null
    },
    "field": null,
@@ -6762,6 +6764,19 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 122,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "deep-cuts.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 104,
    "jobs": 4
   }
  ]
