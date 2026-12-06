@@ -1,0 +1,83 @@
+{"ok":57,"unmeasured":25}
+ok	Hakbal of the Surging Soul
+ok	Xolatoyac, the Smiling Flood
+ok	Mist Dancer
+ok	Ripples of Potential
+ok	Wave Goodbye
+ok	Bygone Marvels
+ok	Deeproot Historian
+unmeasured	Topography Tracker	WAIT: If a creature you control would explore, instead it explores, then it explores again.
+unmeasured	Tributary Instructor	WAIT: Whenever a creature you control with a +1/+1 counter on it dies, draw a card.
+unmeasured	Singer of Swift Rivers	WAIT: You may cast Merfolk spells as though they had flash.
+unmeasured	Benthic Biomancer	WAIT: Whenever one or more +1/+1 counters are put on ~, draw a card, then discard a card.
+unmeasured	Commit // Memory	WAIT: Put target spell or nonland permanent into its owner's library second from the top. | WAIT: Aftermath | WAIT: Each player shuffles their hand and graveyard into their library, then draws seven cards.
+ok	Coralhelm Commander
+ok	Curse of the Swine
+unmeasured	Emperor Mihail II	WAIT: You may look at the top card of your library any time. | WAIT: You may cast Merfolk spells from the top of your library. | WAIT: Whenever you cast a Merfolk spell, you may pay {1}. If you do, create a 1/1 blue Merfolk creature token.
+ok	Herald of Secret Streams
+unmeasured	Kindred Discovery	WAIT: Whenever a Pirate you control enters or attacks, draw a card.
+ok	Kopala, Warden of Waves
+ok	Master of the Pearl Trident
+ok	Merfolk Sovereign
+unmeasured	Reflections of Littjara	WAIT: Whenever you cast a Pirate spell, copy that spell.
+ok	Seafloor Oracle
+ok	Surgespanner
+ok	Svyelun of Sea and Sky
+unmeasured	Thassa, God of the Sea	WAIT: As long as your devotion to blue is less than five, ~ isn't a creature.
+ok	Thieving Skydiver
+unmeasured	Branching Evolution	WAIT: If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead.
+unmeasured	Deeproot Elite	WAIT: Whenever another Merfolk you control enters, put a +1/+1 counter on target Merfolk you control.
+unmeasured	Hardened Scales	WAIT: If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.
+unmeasured	Realmwalker	WAIT: You may look at the top card of your library any time. | WAIT: You may cast Pirate spells from the top of your library.
+ok	Ruinous Intrusion
+unmeasured	Cold-Eyed Selkie	WAIT: Whenever ~ deals combat damage to a player, you may draw that many cards.
+ok	Kumena, Tyrant of Orazca
+ok	Prime Speaker Zegana
+unmeasured	Quandrix Command	WAIT: Return target creature or planeswalker to its owner's hand. | WAIT: Counter target artifact or enchantment spell.
+unmeasured	Simic Ascendancy	WAIT: Whenever one or more +1/+1 counters are put on a creature you control, put that many growth counters on ~. | WAIT: At the beginning of your upkeep, if ~ has twenty or more growth counters on it, you win the game.
+ok	Tishana, Voice of Thunder
+ok	Vorel of the Hull Clade
+unmeasured	Zegana, Utopian Speaker	WAIT: Each creature you control with a +1/+1 counter on it has trample.
+unmeasured	Metallic Mimic	WAIT: Each other Pirate you control enters with an additional +1/+1 counter on it.
+ok	Alchemist's Refuge
+ok	Hinterland Harbor
+ok	Karn's Bastion
+unmeasured	Mosswort Bridge	PROBE-LIMIT: {G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.
+ok	Temple of Mystery
+ok	Vineglimmer Snarl
+unmeasured	Merfolk Cave-Diver	WAIT: Whenever a creature you control explores, ~ gets +1/+0 until end of turn and can't be blocked this turn.
+ok	Aetherize
+unmeasured	Deeproot Waters	WAIT: Whenever you cast a Merfolk spell, create a 1/1 blue Merfolk creature token with hexproof.
+unmeasured	Merrow Reejerey	WAIT: Whenever you cast a Merfolk spell, you may tap or untap target permanent.
+ok	Rapid Hybridization
+ok	Ravenform
+unmeasured	Sage of Fables	WAIT: Each other Wizard creature you control enters with an additional +1/+1 counter on it.
+ok	Stonybrook Banneret
+ok	Beast Within
+unmeasured	Nicanzil, Current Conductor	WAIT: Whenever a creature you control explores a land card, you may put a land card from your hand onto the battlefield tapped. | WAIT: Whenever a creature you control explores a nonland card, put a +1/+1 counter on ~.
+ok	Evolution Sage
+ok	Explore
+ok	Inspiring Call
+ok	Kodama's Reach
+ok	Growth Spiral
+ok	Kiora's Follower
+ok	Merfolk Mistbinder
+ok	Merfolk Skydiver
+ok	Tatyova, Benthic Druid
+ok	Arcane Signet
+ok	Commander's Sphere
+ok	Simic Signet
+ok	Sol Ring
+ok	Swiftfoot Boots
+ok	Command Tower
+ok	Llanowar Reborn
+ok	Myriad Landscape
+ok	Path of Ancestry
+ok	Reliquary Tower
+unmeasured	Rogue's Passage	NOOP: {4}, {T}: Target creature can't be blocked this turn.
+ok	Secluded Courtyard
+ok	Simic Growth Chamber
+ok	Temple of the False God
+ok	Unclaimed Territory
+ok	Forest
+ok	Island
