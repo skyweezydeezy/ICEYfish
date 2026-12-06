@@ -1,0 +1,86 @@
+// Plenty of Fish (Salinae, the Ocean Mother)
+// Bracket 4
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 0.4% by T5, 20.9% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 5 Game Changers; B4 confirmed
+// COMMANDER
+1 Salinae, the Ocean Mother
+// DECK
+1 Abyssal Lotus
+1 Ring of Unity
+1 Crucible of Worlds
+1 Sol Ring
+1 Arcane Signet
+1 Mind Stone
+1 Thought Vessel
+1 Everflowing Chalice
+1 Fellwar Stone
+1 Gilded Lotus
+1 Sapphire Medallion
+1 Etherium Sculptor
+1 Foundry Inspector
+1 Thousand-Year Elixir
+1 Ornithopter
+1 Memnite
+1 Walking Ballista
+1 Hangarback Walker
+1 Stonecoil Serpent
+1 Aetherflux Reservoir
+1 Coat of Arms
+1 Mirror Box
+1 Kindred Discovery
+1 Urza, Lord High Artificer
+1 Palinchron
+1 Great Whale
+1 Peregrine Drake
+1 Cloud of Faeries
+1 Mulldrifter
+1 Riddlesmith
+1 Trinket Mage
+1 Tribute Mage
+1 Trophy Mage
+1 Thieving Skydiver
+1 Man-o'-War
+1 Venser, Shaper Savant
+1 Consecrated Sphinx
+1 Master of Waves
+1 Hullbreaker Horror
+1 Junk Winder
+1 Agent of Treachery
+1 Spark Double
+1 Phantasmal Image
+1 Phyrexian Metamorph
+1 Clever Impersonator
+1 Thassa, Deep-Dwelling
+1 Thassa, God of the Sea
+1 Vedalken Archmage
+1 Emry, Lurker of the Loch
+1 Myr Battlesphere
+1 Rhystic Study
+1 Mystic Remora
+1 Sai, Master Thopterist
+1 Frost Titan
+1 Opposition
+1 Whir of Invention
+1 Fabricate
+1 Cyclonic Rift
+1 Counterspell
+1 Mana Drain
+1 Fierce Guardianship
+1 Lightning Greaves
+1 Swiftfoot Boots
+1 Nykthos, Shrine to Nyx
+1 Tolaria West
+1 Academy Ruins
+1 Inventors' Fair
+1 Ancient Tomb
+1 Mystic Sanctuary
+1 Otawara, Soaring City
+1 Remote Isle
+1 Lonely Sandbar
+1 Flooded Strand
+1 Polluted Delta
+1 Scalding Tarn
+1 Misty Rainforest
+1 Field of Ruin
+1 Reliquary Tower
+1 Castle Vantress
+20 Island

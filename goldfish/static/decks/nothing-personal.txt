@@ -1,10 +1,9 @@
 // Nothing Personal (Ultima, Origin of Oblivion)
-// Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T8, 1.5% by T5, 45.1% by T7; 5 Game Changers; B4 confirmed
+// Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 0.6% by T5, 33.7% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; was B4 -> B3: card rules B3, speed B3
 // COMMANDER
 1 Ultima, Origin of Oblivion
 // DECK
-1 Ancient Tomb
 1 City of Traitors
 1 Urza's Saga
 1 Inventors' Fair
@@ -33,7 +32,6 @@
 1 Mana Vault
 1 Grim Monolith
 1 Basalt Monolith
-1 Mox Diamond
 1 Mox Opal
 1 Lotus Petal
 1 Thran Dynamo
@@ -71,7 +69,6 @@
 1 Spatial Contortion
 1 Pithing Needle
 1 Phyrexian Revoker
-1 Winter Orb
 1 Kuldotha Forgemaster
 1 Conduit of Ruin
 1 Glaring Fleshraker
@@ -92,3 +89,6 @@
 1 Ulamog, the Infinite Gyre
 1 Blightsteel Colossus
 1 Emrakul, the Promised End
+1 Wastes
+1 Coldsteel Heart
+1 Wayfarer's Bauble

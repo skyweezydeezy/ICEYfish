@@ -1,0 +1,10 @@
+# DECK-IMPORT-6 (TASK, Sonnet medium), finished 2026-12-06
+Branch claude/deck-import-6 @ b129aeb (+ this note), live v406 merged, "engine" green (run 47599869709).
+27 decks: 21 retuned + Plenty of Fish, Ignoble Gases, Deep Cuts, Sunk Cost, Land Shark + Blinking Bridge (#441).
+- Verified brackets by ICEYfish (20,000 goldfish games, speed rule 2 = the owner's standard, the higher of card floor and speed): 18 equal the owner's label; the tool says B3 where the owner's label is B4 for Dead Ringers, Death Tax, Double Down, Gnome Improvement, Nothing Personal, Second Breakfast, Ulalek Titanstorm, Value Meal, Void Where Prohibited (no card-floor reason: floor B3, speed B3). Verified wins per CLAUDE.md.
+- Data: Crystal Shard (mrd), Glistener Elf (nph), Wargate (arb), Congregation at Dawn (rav). The card "The Ignoble Serpent" is "The Noble Serpent" in the data (Scryfall): Ignoble Gases and Deep Cuts use that name.
+- Taught: Ichor Rats (controller's counter; pod stays 'partial', t145 list), Congregation at Dawn. Crystal Shard and Peel from Reality (from #441).
+- Fixed: deep-cuts.txt had no "// DECK" line (every card was a commander: Duel/Pod/fastest crashed); deck-import-6.test.js now checks every deck parses with 1-2 commanders and a 90+ card library. Headers "// Commander" / "// Deck" upper-cased in deep-cuts and plenty-of-fish. Guide plans of 9 decks pruned to the new lists (combos naming cards the retune removed).
+- verify-brackets.speedBracket(median, by5) = rule 2; decks checked under it carry speedRule: 2 (index.json, deck-brackets.json). tests: brackets, deck-brackets, deck-ranking, tune, mana-sources (Abyssal Lotus no mana until descend 8) follow.
+- Sunk Cost: no Drive file (drive-sync driveFile: false, no id). The other ids are the Drive files by name; the retuned decks' keys carry the [B4] names MAIN set.
+- Known issues: Ichor Rats in a pod (one foe's poison total only). 410 of 1132 cards in the 27 decks read "unmeasured" in the probe (waits on state / probe limits), 0 gaps besides Ichor Rats.

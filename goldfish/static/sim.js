@@ -891,6 +891,8 @@
     const sTwo = /for an? (basic )?(Forest|Island|Swamp|Mountain|Plains) card and an? (basic )?(Forest|Island|Swamp|Mountain|Plains) card/i.test(text);
     if (!sauraT && !sTwo && (!ssd && sfull || [...text.matchAll(/search your library(?: and\/or graveyard)? for (?:a|an|one) ([^,.]*)/gi)].some(x => !searchSpec(x[1])))) approx = true;          // a qualifier the search reader does not understand: never an 'ok' line that finds the wrong card
     const sUp = text.match(/search your library for up to (one|two|three|four) ([^,.]*?cards?\b[^,.]*), reveal (?:them|it), put (?:them|it) into your hand, then shuffle/i), sUpSpec = sUp ? searchSpec(sUp[2].replace(/\bcards\b/i, 'card')) : null;          // CT50 Ranger of Eos: "up to two creature cards with mana value 1 or less"
+    { const dT = text.match(/^search your library for up to (one|two|three|four) ([^,.]*?cards?\b[^,.]*), reveal them, then shuffle and put those cards on top(?: of your library)? in any order\.?$/i), dSp = dT ? searchSpec(dT[2].replace(/\bcards\b/i, 'card')) : null;          // DI6 Congregation at Dawn: the picked cards go on top, in the order you choose (the library is shuffled first)
+      if (dT && dSp) fx.push({ type: 'tutor', dest: 'hand', topAll: true, filters: dSp.filters, alts: dSp.alts, words: dT[2], upTo: true, n: NUM[dT[1].toLowerCase()] || 1 }); }
     if (sUp && sUpSpec && !sramp) fx.push({ type: 'tutor', dest: 'hand', filters: sUpSpec.filters, alts: sUpSpec.alts, words: sUp[1].toLowerCase() === 'one' ? 'a ' + sUp[2].replace(/\bcards\b/i, 'card') : sUp[2], upTo: true, n: NUM[sUp[1].toLowerCase()] || 1, may: /you may search/i.test(text) });
     else if (sramp) {
       const sentence = (text.match(/search your library for[^]*?(?:\.|$)[^]*?(?:\.|$)/i) || [text])[0];
@@ -2129,6 +2131,7 @@
       olRec = rec; olFrom = a.spellFx.length;
       if (TRACING) traceStart(a, rec);
       if (r2102Early(line, rec, a, raw)) continue;          // R21-02: Georgiou's end-step line is read here, before the generic trigger parser builds ten tokens every turn
+      if (/^\{3\}, \{t\} or \{u\}, \{t\}: return target creature to its owner's hand unless its controller pays \{1\}\.?$/i.test(line)) { a.crystalShard = true; for (const k of ['{U}', '{3}']) a.activated.push({ cost: parseCost(k), tap: true, autoGate: 'never', fx: [{ type: 'bounce', what: 'creature', own: true, unless: 1 }], text: `${k}, {T}: Return target creature to its owner's hand unless its controller pays {1}.` }); rec.status = 'ok'; continue; }          // BB-7 Crystal Shard: two costs for one ability; a person uses it from the menu, the autopilot in the Blinking Bridge plan (bbShard)
       if (r410Parse(a, line, rec, raw)) continue;          // R4-10
       if (/^when ~ enters, create an? .* creature tokens? for each time it was kicked\.?$/i.test(line)) { const kf = parseEffects(raw.replace(/\s+for each time it was kicked/i, '').replace(/^when ~ enters, /i, '')).fx; if (kf.length && kf.every(f => f.type === 'token')) { a.kickTokens = kf; a.kickLine = raw; rec.status = 'ok'; continue; } }          // Wolfbriar Elemental
       { const dp = raw.match(/^when ~ dies, (create x [^,.]*creature tokens?[^.]*?), where x is its power\.?$/i); if (dp) { const df = parseEffects(dp[1].replace(/^create x /i, 'create 1 ') + '.').fx; if (df.length && df.every(f => f.type === 'token')) { df.forEach(f => { f.n = 'SUBJPOWER'; }); a.triggers.push({ kinds: ['dies'], who: '~', fx: df, text: raw }); rec.status = 'ok'; continue; } } }          // Elenda's Hierophant: X = its power as it died
@@ -4783,6 +4786,7 @@
         if (/^sacrifice two artifacts: return ~ from your graveyard to your hand/i.test(line)) { a.colossusBack = true; rec.status = 'ok'; continue; }          // Metalwork Colossus
         if (/^whenever one or more nontoken creatures you control die, create a green fungus dinosaur creature token with base power and toughness each equal to the total power of those creatures/i.test(line)) { a.statics.skullspore = true; rec.status = 'ok'; continue; }          // The Skullspore Nexus
         if ((mu = line.match(/^((?:\{[^}]+\})+), \{t\}: double target creature's power until end of turn/i))) { a.doublePower = parseCost(mu[1]); rec.status = 'ok'; continue; }
+        if (/^return target creature you control and target creature you don't control to their owners' hands\.?$/i.test(line)) { a.spellFx.push({ type: 'bounce', what: 'creature', peel: true }); rec.status = 'ok'; continue; }          // BB-8 Peel from Reality: both targets are required (doPeel)
         if (/^choose two target creatures controlled by different players\. return those creatures to their owners' hands/i.test(line)) { a.spellFx.push({ type: 'bounce', what: 'creature' }, { type: 'bounceOwn' }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // Run Away Together
         if (/^whenever one or more cards leave your graveyard, choose one that hasn't been chosen this turn —/i.test(line)) { a.teval = true; rec.status = 'ok'; continue; }          // Teval's Judgment
         if (a.teval && /^• (?:draw a card|create a treasure token|create a 2\/2 black zombie druid creature token)\.?$/i.test(line)) { rec.status = 'ok'; continue; }
@@ -6123,7 +6127,7 @@
         if ((bm = line.match(/^at the beginning of your end step, if you have fewer than (\w+) cards in hand, draw cards equal to the difference\.?$/i))) { TR(['end'], [{ type: 'drawTo', n: num(bm[1]) }]); continue; }          // The Ten Rings
         if ((bm = line.match(/^whenever a creature you control with power (\d+) or less attacks, ~ deals (\d+) damage to the player or planeswalker that creature is attacking\.?$/i))) { TR(['attackAny'], [{ type: 'damage', n: +bm[2], seat: 'opp' }], { once: false, maxPow: +bm[1] }); continue; }          // Raid Bombardment
         // ---- rules batch 30
-        if (/^when ~ enters, each player gets a poison counter\.?$/i.test(line)) { TR(['etb'], [{ type: 'poison', n: 1 }], null, 'partial'); continue; }          // Ichor Rats (the opponents' counter)
+        if (/^when ~ enters, each player gets a poison counter\.?$/i.test(line)) { TR(['etb'], [{ type: 'poison', n: 1, each: true }], null, 'partial'); continue; }          // Ichor Rats: every player's counter (duel: yours too; a pod keeps one foe's total, so 'partial')
         if (/^whenever another creature you control enters, that creature gets \+2\/\+0 and gains haste until end of turn\.?$/i.test(line)) { TR(['permEtb'], [{ type: 'subjectPump', p: 2, t: 0, keywords: ['haste'] }], { other: true, nontoken: false, filter: 'creature' }); continue; }          // Ogre Battledriver
         if (/^whenever ~ deals combat damage to a player(?: or battle)?, return target creature card from your graveyard to the battlefield\.?$/i.test(line)) { TR(['combatDamage'], [{ type: 'reanimate', from: 'own' }], { who: '~' }); continue; }          // Archpriest of Shadows
         if (/^whenever another nontoken artifact creature or vehicle you control enters, draw a card\.?$/i.test(line)) { TR(['permEtb'], [{ type: 'draw', n: 1 }], { other: true, nontoken: true, filter: 'artifact' }, 'partial'); continue; }          // Canoptek Spyder (any other nontoken artifact)
@@ -9670,6 +9674,7 @@
     if (m.type === 'removal' && !m.noTarget && m.mvMax === 'X' && m.what === 'creature') return !any(p => isCreaturePerm(p) && (p.card.a.mv || 0) <= Math.max(0, g.xValue || 0));          // R22-04 Kozilek's Command (700.2a): "exile target creature with mana value X or less" needs one that X reaches
     if (m.type === 'famGy' && m.dd && m.dd.o && m.dd.o.mvMax === 'X' && (!m.from || m.from === 'own')) return !g.graveyard.some(i => i.card.a.isCreature && !i.card.a.isLand && (i.card.a.mv || 0) <= Math.max(0, g.xValue || 0));          // R22-04 Profane Command: a creature card in your graveyard with mana value X or less
     if (m.type === 'removal' && !m.noTarget) { const w = m.what; return w === 'artifact' ? !any(p => p.card.a.isArtifact) : w === 'enchantment' ? !any(p => p.card.a.isEnchantment) : w === 'planeswalker' ? !any(p => p.card.a.isPlaneswalker) : w === 'creature' ? !any(isCreaturePerm) : w === 'nonland' ? !any(p => !p.asLand && !p.card.a.isLand) : w === 'permanent' ? !any(() => true) : false; }
+    if (m.type === 'bounce' && m.peel) return !peelMine(g).length || !peelFoes(g).length;          // BB-8 Peel from Reality: a creature you control AND one you don't
     if (m.type === 'bounce' && (m.what === 'permanent' || m.what === 'creature' || m.what == null)) return m.own ? !g.battlefield.some(p => !p.phased && (m.what !== 'creature' || isCreaturePerm(p))) : !any(p => m.what !== 'creature' || isCreaturePerm(p));
     if (m.type === 'gyReturn' && !m.from) return !g.graveyard.some(i => matchesFilter(i.card, m.filter || ''));
     if (m.type === 'burnCreature' && m.flier) return !all.some(o => o.battlefield.some(p => !p.phased && isCreaturePerm(p) && hasKw(o, p, 'flying')));          // R20-03 Flourishing Strike: no creature with flying anywhere, the mode cannot be chosen (700.2a)
@@ -12261,7 +12266,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
         } return;
   }
   function fxc_bounce(g, fx, f, n, source, ev, subject) { // case 'bounce'
-          if (g.opp || f.own) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; g._sameName = !!f.sameName; try { doBounce(g, f, source, ev); } finally { g._noSame = false; g._sameName = false; } } } return;
+          if (g.opp || f.own || f.peel) { if (f.chain === 'vapor' && !g.dry && !lockRec) chainCopy(g, f, source, ev, 0, g, 'Chain of Vapor'); else { g._noSame = !!f.noSame; g._sameName = !!f.sameName; try { doBounce(g, f, source, ev); } finally { g._noSame = false; g._sameName = false; } } } return;
   }
   function fxc_edict(g, fx, f, n, source, ev, subject) { // case 'edict'
           if (f.greatest) {          // Shadowgrange Archfiend: each opponent sacrifices the creature with the greatest power among those they control; you gain life equal to the greatest power sacrificed
@@ -17042,7 +17047,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
           if ((g.energy || 0) >= 3) { const t = g.battlefield.filter(q => q.attacking && isCreaturePerm(q)).sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (t) { payEnergy(g, 3); addCounters(g, t, '+1/+1', 2, ev, source); t.flyCounter = true; ev.push({ type: 'note', text: `${source ? source.card.name : 'Guide of Souls'}: three energy for two counters and flying on ${t.card.name}`, source }); } } return;
   }
   function fxc_poison(g, fx, f, n, source, ev, subject) { // case 'poison'
-          addPoison(g, typeof n === 'number' ? n : 1, ev, source); return;
+          addPoison(g, typeof n === 'number' ? n : 1, ev, source); if (f.each) di6EachPoison(g, typeof n === 'number' ? n : 1, ev, source); return;          // DI6: "each player gets a poison counter" (Ichor Rats): the controller's own counter too
   }
   function fxc_oppDiscard(g, fx, f, n, source, ev, subject) { // case 'oppDiscard'
           if (f.chain === 'smog' && g.opp && !g.dry && !lockRec) { chainCopy(g, f, source, ev, 0, g, 'Chain of Smog'); return; }          // T-145 Chain of Smog: the player may copy it (a new target: you)
@@ -22131,6 +22136,9 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     const phrase = (q, i, isLast) => { const sh = x => String(x || '').split(',')[0], v = q.prolif ? (q.src ? sh(q.src) + "'s proliferate" : 'proliferate') : sh(q.who); return i === 0 && !isLast ? `${v} set ${q.end}` : `${v} added ${isLast && q.n === 1 ? 'the 10th' : q.n}`; };
     return `${vic} lost to 10 poison counters: ` + parts.map((q, i) => phrase(q, i, i === parts.length - 1)).join(', ') + '.';
   }
+  // DI6 Ichor Rats (CR 122.1f, 104.3d): "each player gets a poison counter" includes the controller. The engine counts the poison a player has as the other seat's poisonDealt,
+  // so the controller's counter is added to the opponent seat's total (ten of it ends the game for the controller). In a pod only the nearest foe's total is kept, so the other foes' counters are not tracked (the line stays 'partial' there).
+  function di6EachPoison(g, n, ev, source) { if (g.dry || !g.opp || solemnOn(g)) return; addPoison(g.opp, n, ev, source, source && source.card ? source.card.name : 'Poison'); }
   function poisonKill(g, ev) {
     if (matchOver(g) || g.killTurn != null) return;
     if (!g.dry) {
@@ -23256,10 +23264,20 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
       let got = picked;
       if (g.ask && !g.dry) { const pool = tutorOptions(g, f1); got = pool.length ? decide(g, { kind: 'search', options: pool, def: picked.slice(), multi: true, pick: f.n, upTo: true, optional: true, f: Object.assign({}, f1, { n: f.n }), source }) : []; got = Array.isArray(got) ? got.slice(0, f.n) : []; }
       got.forEach(i => g.library.splice(g.library.indexOf(i), 1));
+      if (f.topAll) { di6TopInOrder(g, got, ev, source); return; }          // DI6 Congregation at Dawn: shuffle, then the cards on top in any order
       if (g._agent) got.forEach(i => agentTake(g, i, ev, source)); else got.forEach(i => { g.hand.push(i); ev.push({ type: 'tutor', inst: i, source }); });
       if (!got.length) ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}searched the library: nothing taken`, source });
       shuffle(g.library, g.rnd);
     });
+  }
+  // DI6 Congregation at Dawn (CR 701.19, 401.4): the found cards are revealed, the library is shuffled, then they go on top in the order the searcher chooses (a person is asked 'arrange order'; the autopilot keeps the best card first, which is drawn first).
+  function di6TopInOrder(g, got, ev, source) {
+    shuffle(g.library, g.rnd);
+    if (!got.length) { ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}searched the library: nothing taken`, source }); return; }
+    let ord = got.slice();
+    if (g.ask && !g.dry && got.length > 1) { const o = decide(g, { kind: 'arrange', what: 'order', options: got.slice(), def: ord.slice(), ordered: true, multi: true, pick: got.length, source }); if (Array.isArray(o) && o.length === got.length && o.every(x => got.includes(x))) ord = o; }
+    for (let k = ord.length - 1; k >= 0; k--) g.library.unshift(ord[k]);
+    ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}found ${ord.map(i => i.card.name).join(', ')} and put ${ord.length > 1 ? 'them' : 'it'} on top of the library${ord.length > 1 ? ' in that order' : ''}`, source, explained: false });
   }
   function tutor0(g, f, ev, source) {
     if (f.auraAttach && f.newAuraName && !(source && g.battlefield.includes(source))) { ev.push({ type: 'note', text: `${source ? source.card.name : 'The creature'} is no longer on the battlefield: no Aura can be put onto it`, source }); return; }          // Light-Paws
@@ -24099,7 +24117,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     }
     { const rw = a.spellFx.find(f => f.type === 'removal' && f.ownerFree); if (rw && !releasePick(g, rw)) return -1; }          // TEACH-422 Release to the Wind: only with a permanent worth flickering (or an opposing token to exile)
     if (a.ruseBounce && !g.opp) return -1;          // TEACH-422 Familiar's Ruse: a goldfish has no spell to answer, so the bounce cost would be paid for nothing
-    if (!g._selfBounce && selfBounceSpell(a) && bbPlan(g) && g.battlefield.concat(g.command.map(i => ({ card: i.card }))).concat(g.hand.map(i => ({ card: i.card }))).some(p => p.card.commander && bridgeBack(p.card))) return -1;          // BB-6: the Blinking Bridge deck keeps its bounces for Esika (end of an opponent's turn, or in response to removal)
+    if (!g._selfBounce && selfBounceSpell(a) && bbPlan(g) && bbCmd(g)) return -1;          // BB-6: the Blinking Bridge deck keeps its bounces for Esika (end of an opponent's turn, or in response to removal)
     if (g.opp) {                                               // mirror match: interaction needs something to hit, and counterspells wait for the other player's spells
       if (a.spellFx.some(f => f.type === 'r2002Trib') && g.battlefield.filter(q => !q.phased).length < 2) return -1;          // R20-02: two target permanents you control
       { const m1 = a.spellFx.find(f => f.type === 'modal' && f.modes.some(m => m.some(x => x.type === 'r1901Hit'))); if (m1 ? m1.modes.every(m => r608Dead(g, m)) : a.spellFx.some(f => f.type === 'r1901Goal' && !r1901Can(g, f))) return -1; }          // R19-01: Common Goal needs a creature of yours and one of theirs; Set Phasers needs a creature to tap or an attacker to hit
@@ -24190,20 +24208,22 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
   // removal aimed at her (bridgeSave, from protectOne). With your own Grand Abolisher-type card out (opponents can't cast spells during your turn) the instant is held through their
   // turn to save her, and she is bounced into the Bridge in your own main phase instead (bridgeMain). She returns to HAND, not the command zone (CR 903.9b): no commander tax.
   function bridgeBack(card) { const bc = card && card.a && card.a.backCard; return !!(bc && card.layout === 'modal_dfc' && !bc.a.isCreature && bc.a.triggers.some(t => t.kinds.includes('upkeep') && t.fx.some(f => f.type === 'revealToBf'))); }
-  function selfBounceSpell(a) { const fx = a.spellFx || []; return !!a.isInstantSorcery && fx.some(f => (f.type === 'bounce' && f.own && !f.chain && (f.what === 'creature' || f.what === 'nonland' || f.what === 'permanent')) || (f.type === 'removal' && f.ownerFree)); }
+  function selfBounceSpell(a) { const fx = a.spellFx || []; return !!a.isInstantSorcery && fx.some(f => (f.type === 'bounce' && f.peel) || (f.type === 'bounce' && f.own && !f.chain && (f.what === 'creature' || f.what === 'nonland' || f.what === 'permanent')) || (f.type === 'removal' && f.ownerFree)); }
   const bbInstant = c => /\bInstant\b/.test(c.card.type_line || '') || !!c.card.a.flash;
   function bbPlan(g) {
     if (!g || !g.library || !g.hand) return false;
-    if (g._bbN == null) { const all = g.library.concat(g.hand, g.graveyard || [], g.exile || [], g.command || [], g.battlefield.map(p => p.inst).filter(Boolean)); g._bbN = all.filter(i => i && i.card && i.card.a && (selfBounceSpell(i.card.a) || i.card.a.ruseBounce)).length; }
+    if (g._bbN == null) { const all = g.library.concat(g.hand, g.graveyard || [], g.exile || [], g.command || [], g.battlefield.map(p => p.inst).filter(Boolean)); g._bbN = all.filter(i => i && i.card && i.card.a && (selfBounceSpell(i.card.a) || i.card.a.ruseBounce || i.card.a.crystalShard)).length; }
     return g._bbN >= 4;
   }
   const bbTargetable = (g, p) => !hasKw(g, p, 'shroud');          // your own spell may target your hexproof creature, never a shrouded one (Lightning Greaves)
+  const bbCmd = g => { if (g._bbCmd == null) g._bbCmd = g.library.concat(g.hand, g.graveyard || [], g.exile || [], g.command || [], g.battlefield.map(p => p.inst || p)).some(i => i && i.card && i.card.commander && bridgeBack(i.card)); return g._bbCmd; };          // the deck's commander is Esika (wherever she is now)
   const bridgeEsika = g => g.battlefield.find(p => p.card.commander && bridgeBack(p.card) && !p.phased && isCreaturePerm(p) && bbTargetable(g, p));
   const ownAbolisher = g => g.battlefield.some(q => !q.phased && q.card.a.castStax && q.card.a.castStax.ownTurn);          // Grand Abolisher, Dragonlord Dromoka: nothing can answer on your own turn
   function bbPick(g, e, us, withBack, instOnly) {          // the cheapest bounce in hand that can be paid now (withBack: together with the Bridge; Release to the Wind casts it free, Snap pays twice with two lands)
     const back = e.card.a.backCard.a.cost; let pick = null, pc = 0;
     for (const c of g.hand) {
       const a = c.card.a; if (a.isLand || c.temp != null || !selfBounceSpell(a) || (instOnly && !bbInstant(c)) || castBlocked(g, c)) continue;
+      if ((a.spellFx || []).some(f => f.peel) && !peelFoes(g).length) continue;          // BB-8 Peel from Reality needs a creature you don't control as its second target
       const k = effectiveCost(g, c), rel = (a.spellFx || []).some(f => f.type === 'removal' && f.ownerFree);
       const need = withBack && !rel ? { generic: (k.generic || 0) + (back.generic || 0), pips: (k.pips || []).concat(back.pips || []), x: 0 } : k;
       const untap = withBack ? (a.spellFx || []).reduce((n, f) => n + (f.type === 'untapLands' ? f.n || 0 : 0), 0) : 0;
@@ -24218,11 +24238,27 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     try { ev = castCard(g, pick); if (win) resolveMyTriggers(g, ev || []); } finally { g._selfBounce = null; g._bbNoKick = false; if (win) { g.inWindow = was; g.inResponse = wr; } }
     return ev;
   }
+  function bbShard(g, e, extra) {          // BB-7 Crystal Shard ready to bounce Esika: untapped, its ability usable, {U} (or {3}) payable without tapping the Shard (extra: the Bridge's cost too)
+    for (const p of g.battlefield) {
+      if (!p.card.a.crystalShard || p.tapped || p.phased || abilBlocked(g, p, false)) continue;
+      const us = allUnits(g).filter(u => u.src !== p);
+      for (const ab of p.card.a.activated.filter(x => x.fx.some(f => f.unless))) { const need = extra ? { generic: (ab.cost.generic || 0) + (extra.generic || 0), pips: (ab.cost.pips || []).concat(extra.pips || []), x: 0 } : ab.cost; if (canPay(need, extra ? us.filter(u => u.src !== e) : us)) return { p, ab }; }
+    }
+    return null;
+  }
+  function bbShardRun(g, e, sh, ev) {          // the Shard is tapped and paid; Esika's controller (you) does not pay {1}: she returns to your hand
+    sh.p.tapped = true; if (pay(g, sh.ab.cost) == null) { sh.p.tapped = false; return false; }
+    ev.push({ type: 'note', text: `${sh.p.card.name}: ${costText(sh.ab.cost)}, {T}: return ${e.card.name} to its owner's hand (you do not pay {1})`, source: sh.p });
+    if (g.battlefield.includes(e) && bbTargetable(g, e)) { leavePerm(g, e, ev, 'hand'); flushLeaves(g, ev); }
+    return true;
+  }
   function bridgeEot(g, ev) {          // at the end of an opponent's turn (the turn before the owner's own, in a pod)
     if (!g || g.dry || g.dead || !bbPlan(g) || ownAbolisher(g)) return;
     if (faceChoice(g, (bridgeEsika(g) || {}).card) === 'front') return;          // the deck is set to keep Esika's front face: no conversion          // with your own Abolisher the instant is held to save her; she becomes the Bridge on your turn (bridgeMain)
     const e = bridgeEsika(g); if (!e) return;
     if (!bbNextTurn(g, e)) return;          // only when the Bridge can follow on the coming turn (its five colours from the lands, all untapped by then)
+    const sh = bbShard(g, e);
+    if (sh) { if (!askUse(g, `${sh.p.card.name}: return ${e.card.name} to your hand at the end of this turn`, `${e.card.name} returns to your hand; cast ${e.card.a.backCard.name} from your hand on your turn`, sh.p, e)) return; const r = []; if (bbShardRun(g, e, sh, r)) { ev.push(...r); g.bbEot = (g.bbEot || 0) + 1; } return; }          // BB-7: the Shard first (no card spent, no counterspell can answer an ability)
     const pick = bbPick(g, e, allUnits(g), false, true); if (!pick) return;
     if (!askUse(g, `Cast ${pick.card.name} on ${e.card.name} at the end of this turn`, `${e.card.name} returns to your hand; cast ${e.card.a.backCard.name} from your hand on your turn`, pick, e)) return;
     const r = bbCast(g, e, pick, true);
@@ -24235,6 +24271,8 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
   }
   function bridgeSave(d, t, ev, gate) {          // removal aimed at Esika: the bounce answers it (she is a new object in hand: the removal finds nothing)
     if (!d || d.dry || !t.card.commander || !bridgeBack(t.card) || !bbPlan(d) || !bbTargetable(d, t)) return false;
+    const sh = bbShard(d, t);
+    if (sh) { if (!gate(true, `${sh.p.card.name}: return ${t.card.name} to your hand`)) return false; const r = []; if (bbShardRun(d, t, sh, r)) { ev.push({ type: 'note', text: `In response, ${sh.p.card.name} is activated on ${t.card.name}`, source: null }, ...r); d.bbSaved = (d.bbSaved || 0) + 1; } return !d.battlefield.includes(t); }          // BB-7
     const pick = bbPick(d, t, allUnits(d), false, true); if (!pick || !gate(true, `Cast ${pick.card.name}: return ${t.card.name} to your hand`)) return false;
     const r = bbCast(d, t, pick, true);
     if (r) { ev.push({ type: 'note', text: `In response, ${pick.card.name} is cast on ${t.card.name}`, source: null }, ...r); d.bbSaved = (d.bbSaved || 0) + 1; }
@@ -24246,6 +24284,9 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     const bcard = e.card.a.backCard, tapE = !e.tapped && !(e.sick && !hasKw(g, e, 'haste')) && !abilBlocked(g, e, true), eu = { src: null, colors: new Set(COLORS), floating: true };
     const us = allUnits(g).filter(u => u.src !== e).concat(tapE ? [eu] : []);          // her own mana pays for the bounce: tapped first, it floats while she returns to hand
     const ab = ownAbolisher(g) || !otherPlayers(g).length;
+    const sh = ab ? bbShard(g, e, bcard.a.cost) : null;
+    if (sh) { if (g.ask) { g._bbAsked = turnSeq(g); if (!askUse(g, `${sh.p.card.name}: return ${e.card.name} to your hand, then cast ${bcard.name} from your hand`, `Return ${e.card.name} to your hand and cast her back face`, sh.p, e)) return null; }
+      const ev = []; if (!bbShardRun(g, e, sh, ev)) return null; const c = g.hand.find(i => i.card === e.card || (i.card.name === e.card.name && i.card.commander)); if (c && canCastBack(g, c)) { const evB = castBackFace(g, c); if (evB) ev.push(...evB); } return ev; }          // BB-7: the Shard and the Bridge
     const pick = bbPick(g, e, us, true, false); if (!pick || (!ab && bbInstant(pick))) return null;          // an instant waits for the end of an opponent's turn
     if (g.ask) { g._bbAsked = turnSeq(g); if (!askUse(g, `Cast ${pick.card.name} on ${e.card.name}, then cast ${bcard.name} from your hand`, `Return ${e.card.name} to your hand and cast her back face`, pick, e)) return null; }
     const ev0 = []; if (tapE) { e.tapped = true; g.floating.unshift(eu); ev0.push({ type: 'note', text: `${e.card.name}: tapped for one mana of any color`, source: e }); }
@@ -31261,11 +31302,45 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     if (f.copyOthers && !d.battlefield.includes(t) && t.card) for (const x of [g].concat(otherPlayers(g)).filter(y => y !== d)) if (x.battlefield.length < 250) { const cp = enterWithTriggers(x, { iid: x.nextIid++, card: t.card }, { token: true }, ev); cp.token = true; }          // Fractured Identity               // Beast Within, Pongify: its controller gets a token
   }
+  function bounceUnless(g, f, t, source, ev) {          // BB-7 Crystal Shard: "unless its controller pays {1}": the controller of another player's creature may pay (a person is asked 'tax'; the autopilot pays with spare mana); your own creature you return
+    if (f.unless) { const d = holderOf(g, t) || g; if (d !== g && d.battlefield.includes(t) && payUnless(d, f.unless, source || null, `${t.card.name} stays`, `${source ? source.card.name : 'The ability'}: ${t.card.name} returns to its owner's hand unless you pay {${f.unless}}.`, g)) { ev.push({ type: 'note', text: `${t.card.name}'s controller pays {${f.unless}}: it stays`, source }); return; } }
+    bounceOf(g, t, source, ev);
+  }
+  // BB-8 Peel from Reality (CR 601.2c, 608.2b): "Return target creature you control and target creature you don't control to their owners' hands." Two targets, both required to cast it;
+  // if one is illegal on resolution the other still returns. Yours: the Bridge plan's Esika (g._selfBounce), else the creature you would most like to cast again (an enters ability, a nontoken,
+  // never the commander unless it is all you have). Theirs: the biggest threat of any opponent (a pod reaches every seat). A seated person picks each (kind 'target', the autopilot's pick first).
+  const peelMine = g => g.battlefield.filter(p => isCreaturePerm(p) && !p.phased && !hasKw(g, p, 'shroud'));
+  const peelFoes = g => isPod(g) ? podAlive(g).filter(o => o !== g).flatMap(o => o.battlefield.filter(p => isCreaturePerm(p) && !p.phased && targetable(o, p)).map(p => ({ o, p }))) : g.opp ? g.opp.battlefield.filter(p => isCreaturePerm(p) && !p.phased && targetable(g.opp, p)).map(p => ({ o: g.opp, p })) : [];
+  function peelPick(g, source) {
+    const mine = peelMine(g), foes = peelFoes(g); if (!mine.length || !foes.length) return null;
+    const etb = q => Math.max(0, ...q.card.a.triggers.filter(t => t.kinds.includes('etb')).map(t => fxValue(g, t.fx)));
+    let m = g._selfBounce && mine.includes(g._selfBounce) ? g._selfBounce : mine.slice().sort((x, y) => (x.card.commander ? 1 : 0) - (y.card.commander ? 1 : 0) || (x.token ? 1 : 0) - (y.token ? 1 : 0) || etb(y) - etb(x) || (x.card.a.mv || 0) - (y.card.a.mv || 0))[0];
+    let t = foes.slice().sort((x, y) => threat(y.o, g, y.p) + (y.p.token ? 1.5 : 0) - threat(x.o, g, x.p) - (x.p.token ? 1.5 : 0))[0].p;
+    if (g.ask && !g.dry) {
+      const rm = decide(g, { kind: 'target', what: 'bounce', title: `${source ? source.card.name : 'Peel from Reality'}: target creature you control`, options: mine, def: m, source }); if (rm && mine.includes(rm)) m = rm;
+      const fo = foes.map(x => x.p), rt = decide(g, { kind: 'target', what: 'bounce', title: `${source ? source.card.name : 'Peel from Reality'}: target creature you don't control`, options: fo, def: t, source }); if (rt && fo.includes(rt)) t = rt;
+    }
+    return { m, t };
+  }
+  function doPeel(g, f, source, ev) {
+    const nm = source && source.card ? source.card.name : 'Peel from Reality';
+    if (lockRec) { const pk = peelPick(g, source); lockRec.map.set(f, pk ? { t: pk.t, m: pk.m } : { none: true }); if (pk) { lockRec.taken.add(pk.t); lockRec.taken.add(pk.m); } return; }
+    const L = tgtLock(g, f); let pk;
+    if (L) { if (L.none) { ev.push({ type: 'note', text: `${nm}: no target`, source }); return; }
+      const okM = L.m && g.battlefield.includes(L.m) && isCreaturePerm(L.m) && !hasKw(g, L.m, 'shroud'), okT = L.t && holderOf(g, L.t) && holderOf(g, L.t) !== g && lockLegal(g, L.t, f);
+      if (!okM && !okT) { ev.push({ type: 'note', text: `${nm}: neither target is still legal, the spell does nothing`, source }); return; }          // CR 608.2b
+      pk = { m: okM ? L.m : null, t: okT ? L.t : null };
+      if (!okM || !okT) ev.push({ type: 'note', text: `${(okM ? L.t : L.m).card.name} is no longer a legal target: only ${(okM ? L.m : L.t).card.name} returns`, source });
+    } else { pk = peelPick(g, source); if (!pk) { ev.push({ type: 'note', text: `${nm} needs a creature you control and one you don't: nothing returns`, source }); return; } }
+    if (pk.m) { ev.push({ type: 'note', text: `Returned your ${pk.m.card.name} to hand`, source }); leavePerm(g, pk.m, ev, 'hand'); flushLeaves(g, ev); }
+    if (pk.t) { const t = pk.t; against(g, t, () => bounceOf(g, t, source, ev)); }
+  }
   function doBounce(g, f, source, ev) {
+    if (f.peel) return doPeel(g, f, source, ev);
     const d0 = g.opp, L = lockRec ? null : tgtLock(g, f);
     let best = null, bs = removalBar(g);
     const bx = f.mvX ? xOfInst(lockRec ? lockSpell : g._spellInst || g.lastCast) : null, mvOk = p => bx == null || (p.card.a.mv || 0) === bx;          // R21-03 (601.2c): "mana value X": the target is chosen knowing X and re-checked as it resolves
-    if (L) { if (!(L.t && lockLegal(g, L.t, f) && (!f.tapped || L.t.tapped) && mvOk(L.t))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); return; } return against(g, L.t, () => bounceOf(g, L.t, source, ev)); }          // CR 608.2b
+    if (L) { if (!(L.t && lockLegal(g, L.t, f) && (!f.tapped || L.t.tapped) && mvOk(L.t))) { ev.push({ type: 'note', text: `${L.t ? L.t.card.name + ' is no longer a legal target' : 'No target'}: the spell does nothing`, source }); return; } return against(g, L.t, () => bounceUnless(g, f, L.t, source, ev)); }          // CR 608.2b
     for (const d of isPod(g) ? podAlive(g) : d0 ? [d0] : []) for (const p of d.battlefield) {          // LAND-1: in a pod, every opponent's permanents (Otawara), not only the one it faces
       if (!(f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) || !targetable(d, p) || (f.tapped && !p.tapped) || !mvOk(p)) continue;
       if (lockRec && lockRec.taken.has(p)) continue;
@@ -31275,7 +31350,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     if (f.own && g._selfBounce && g.battlefield.includes(g._selfBounce)) best = g._selfBounce;          // BB-6: the Bridge plan returns your own Esika
     if (lockRec) { if (g.ask) best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped) && mvOk(p))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && mvOk(p) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) { lockRec.map.set(f, { t: best }); lockRec.taken.add(best); } return; }
     if (g.ask) { best = decide(g, { kind: 'target', what: 'bounce', options: eachFoe(g, () => g.opp.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && targetable(g.opp, p) && (!f.tapped || p.tapped) && mvOk(p))).concat(f.own ? g.battlefield.filter(p => (f.what === 'creature' ? isCreaturePerm(p) : f.what === 'permanent' ? true : !p.asLand) && mvOk(p) && !p.phased && !(f.other && p === source) && !hasKw(g, p, 'shroud')) : []), def: best, f, source, optional: !!f.upTo }); if (best) return against(g, best, () => bounceOf(g, best, source, ev)); }
-    if (best) bounceOf(g, best, source, ev);
+    if (best) bounceUnless(g, f, best, source, ev);
   }
   // review 325: the creature the autopilot would return (the same score and bar as doBounce), or null: Mystic Confluence's default mode for a seated person is the autopilot's choice
   function bounceBest(g, f, skip) {          // skip: permanents another target of the same spell already took (R19-03)

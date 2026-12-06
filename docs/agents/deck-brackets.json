@@ -139,6 +139,68 @@
    "reason": "speed says B1 (median kill T>10); card rules say at least B4 (18 Game Changers (B3 allows 3); mass land denial: Back to Basics, Blood Moon, Decree of Annihilation, Magus of the Moon, Mana Breach, Mana Vortex, Rising Waters, Stasis, Static Orb, Sunder, Tectonic Break, Winter Moon, Winter Orb; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))"
   },
   {
+   "file": "blinking-bridge.txt",
+   "name": "Blinking Bridge (Esika, God of the Tree // The Prismatic Bridge)",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0,
+    "by6": 0.9,
+    "by7": 15.5,
+    "by8": 48.7,
+    "byT": 84.5,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.015,
+     0.86,
+     14.605,
+     33.21,
+     24.53,
+     11.24,
+     15.54
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.53,
+    "winBy": {
+     "damage": 84.2,
+     "poison": 0.3
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Teferi's Protection",
+     "Vampiric Tutor",
+     "Worldly Tutor"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "3 Game Changers (B1-B2 allow none)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
+  },
+  {
    "file": "blood-bank.txt",
    "name": "Blood Bank (Edgar Markov)",
    "stated": 4,
@@ -209,79 +271,70 @@
   {
    "file": "bridge-to-the-inevitable-abyss.txt",
    "name": "Bridge to the Inevitable Abyss (Esika, God of the Tree)",
-   "stated": 4,
-   "verified": 4,
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
-    "medianKill": ">10",
+    "medianKill": 10,
+    "by2": 0,
+    "by3": 0,
     "by4": 0,
     "by5": 0,
-    "by6": 0.2,
-    "by7": 1.5,
-    "by8": 7.8,
-    "byT": 37,
-    "cmdrMedian": 4,
-    "mana4": 5.06,
+    "by6": 0.4,
+    "by7": 6.1,
+    "by8": 24.4,
+    "byT": 66.3,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.01,
+     0.35,
+     5.74,
+     18.325,
+     22.805,
+     19.07,
+     33.7
+    ],
+    "cmdrMedian": 7,
+    "mana4": 5.01,
     "winBy": {
-     "damage": 33.4,
+     "damage": 62.7,
      "effect": 3.6,
      "mill": 0
     },
     "topLine": {
      "kind": "effect",
      "text": "Nicol Bolas, Dragon-God",
-     "share": 0.0348,
-     "avgTurn": 9.10344827586207
+     "share": 0.036,
+     "avgTurn": 8.988888888888889
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 4263,
-    "losses": 15691,
-    "none": 54,
-    "errors": 0,
-    "winRate": 21.3,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Ancient Tomb",
-     "Crop Rotation",
-     "Cyclonic Rift",
-     "Enlightened Tutor",
-     "Mana Vault",
      "Rhystic Study",
      "Seedborn Muse",
-     "Teferi's Protection",
-     "The One Ring",
-     "Vampiric Tutor",
-     "Worldly Tutor"
+     "The One Ring"
     ],
     "massLandDenial": [],
     "extraTurns": [],
-    "twoCardInfinite": 2,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Rings of Brighthearth",
-       "Basalt Monolith"
-      ],
-      "mv": 6,
-      "does": [
-       "Infinite colorless mana"
-      ]
-     }
-    ],
-    "floor": 4,
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
     "why": [
-     "11 Game Changers (B3 allows 3)",
-     "1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana)"
+     "3 Game Changers (B1-B2 allow none)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T>10); card rules say at least B4 (11 Game Changers (B3 allows 3); 1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana))"
+   "speedBracket": 2,
+   "speedRule": 2,
+   "reason": "speed says B2 (median kill T10); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "captains-lockdown.txt",
@@ -536,30 +589,38 @@
     "games": 20000,
     "errors": 0,
     "medianKill": 7,
-    "by4": 1.7,
-    "by5": 13.6,
-    "by6": 44,
-    "by7": 74.3,
-    "by8": 91.2,
-    "byT": 99.1,
+    "by2": 0,
+    "by3": 0.1,
+    "by4": 2,
+    "by5": 16.2,
+    "by6": 48.1,
+    "by7": 76.9,
+    "by8": 91.6,
+    "byT": 99.2,
+    "earliestKill": 3,
+    "killHist": [
+     0,
+     0,
+     0.05,
+     1.975,
+     14.175,
+     31.9,
+     28.82,
+     14.645,
+     5.83,
+     1.805,
+     0.8
+    ],
     "cmdrMedian": 4,
-    "mana4": 4.66,
+    "mana4": 4.73,
     "winBy": {
-     "poison": 84.8,
-     "commander": 9,
-     "damage": 5.3
+     "poison": 86.3,
+     "commander": 8.9,
+     "damage": 4
     },
     "topLine": null
    },
-   "field": {
-    "games": 20008,
-    "wins": 14472,
-    "losses": 5531,
-    "none": 5,
-    "errors": 0,
-    "winRate": 72.3,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
      "Chrome Mox",
@@ -573,7 +634,8 @@
      "Rhystic Study",
      "Teferi's Protection",
      "Vampiric Tutor",
-     "Worldly Tutor"
+     "Worldly Tutor",
+     "Grim Monolith"
     ],
     "massLandDenial": [],
     "extraTurns": [],
@@ -581,81 +643,84 @@
     "cheapTwoCard": [],
     "floor": 4,
     "why": [
-     "12 Game Changers (B3 allows 3)"
+     "13 Game Changers (B3 allows 3)"
     ]
    },
-   "speedBracket": 3,
-   "reason": "speed says B3 (median kill T7); card rules say at least B4 (12 Game Changers (B3 allows 3))"
+   "speedBracket": 4,
+   "speedRule": 2,
+   "reason": "speed says B4 (median kill T7); card rules say at least B4 (13 Game Changers (B3 allows 3))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "compound-interest.txt",
    "name": "Compound Interest (Atraxa, Praetors' Voice)",
-   "stated": 4,
-   "verified": 4,
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 8,
-    "by4": 0.1,
-    "by5": 1.3,
-    "by6": 11.5,
-    "by7": 39.7,
-    "by8": 71.6,
-    "byT": 95.8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.4,
+    "by6": 8.1,
+    "by7": 36.9,
+    "by8": 72.4,
+    "byT": 96.8,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.015,
+     0.43,
+     7.635,
+     28.86,
+     35.485,
+     18.44,
+     5.95,
+     3.185
+    ],
     "cmdrMedian": 4,
-    "mana4": 4.52,
+    "mana4": 4.6,
     "winBy": {
-     "damage": 73.4,
-     "commander": 9.9,
-     "poison": 8.4,
-     "combo": 4.1
+     "poison": 10.7,
+     "commander": 9.7,
+     "damage": 74.3,
+     "combo": 2.1
     },
     "topLine": {
      "kind": "combo",
      "text": "Vraska, Betrayal's Sting enters with twice its loyalty beside Vorinclex, Monstrous Raider: nine poison counters at once, doubled",
-     "share": 0.0392,
-     "avgTurn": 7.183673469387755
+     "share": 0.0164,
+     "avgTurn": 7.365853658536586
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 12871,
-    "losses": 7118,
-    "none": 17,
-    "errors": 2,
-    "winRate": 64.3,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Chrome Mox",
-     "Cyclonic Rift",
      "Demonic Tutor",
-     "Enlightened Tutor",
-     "Fierce Guardianship",
-     "Force of Will",
-     "Mana Vault",
-     "Mystical Tutor",
      "Rhystic Study",
-     "Smothering Tithe",
-     "Teferi's Protection",
-     "The One Ring",
-     "Vampiric Tutor",
-     "Worldly Tutor"
+     "The One Ring"
     ],
     "massLandDenial": [],
     "extraTurns": [],
     "twoCardInfinite": 1,
     "cheapTwoCard": [],
-    "floor": 4,
+    "floor": 3,
     "why": [
-     "14 Game Changers (B3 allows 3)",
+     "3 Game Changers (B1-B2 allow none)",
      "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B4 (14 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "counter-culture.txt",
@@ -885,43 +950,51 @@
   {
    "file": "dead-ringers.txt",
    "name": "Dead Ringers (Ratadrabik of Urborg)",
-   "stated": 3,
+   "stated": 4,
    "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
-    "errors": 3,
+    "errors": 0,
     "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
     "by4": 1.4,
-    "by5": 7.2,
-    "by6": 16.3,
-    "by7": 36.4,
-    "by8": 68.3,
-    "byT": 94,
+    "by5": 7.4,
+    "by6": 16.5,
+    "by7": 36.5,
+    "by8": 68.9,
+    "byT": 95,
+    "earliestKill": 3,
+    "killHist": [
+     0,
+     0,
+     0.045,
+     1.365,
+     5.97,
+     9.125,
+     19.97,
+     32.395,
+     19.015,
+     7.14,
+     4.975
+    ],
     "cmdrMedian": 4,
-    "mana4": 3.68,
+    "mana4": 3.73,
     "winBy": {
-     "damage": 53.4,
-     "combo": 39.9,
+     "damage": 53.2,
+     "combo": 41.1,
      "commander": 0.2,
-     "effect": 0.4
+     "effect": 0.5
     },
     "topLine": {
      "kind": "combo",
      "text": "Enduring Tenacity + Bloodthirsty Conqueror: each drain gains life, each life gained drains",
-     "share": 0.0236,
-     "avgTurn": 7.5423728813559325
+     "share": 0.024,
+     "avgTurn": 7.566666666666666
     }
    },
-   "field": {
-    "games": 20020,
-    "wins": 7420,
-    "losses": 12572,
-    "none": 27,
-    "errors": 1,
-    "winRate": 37.1,
-    "opponents": "44 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
      "Demonic Tutor",
@@ -938,10 +1011,11 @@
      "23 two-card infinite combos (all over 6 mana)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 23 two-card infinite combos (all over 6 mana))",
-   "version": 176,
-   "date": "2026-11-24"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 23 two-card infinite combos (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "dead-sea.txt",
@@ -1084,145 +1158,200 @@
    "file": "death-tax.txt",
    "name": "Death Tax (Teysa Karlov)",
    "stated": 4,
-   "verified": 4,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
     "by4": 0.1,
-    "by5": 0.4,
-    "by6": 2.1,
-    "by7": 11.9,
-    "by8": 38.3,
-    "byT": 85.7,
+    "by5": 0.3,
+    "by6": 1.1,
+    "by7": 6.4,
+    "by8": 29.1,
+    "byT": 83.3,
+    "earliestKill": 3,
+    "killHist": [
+     0,
+     0,
+     0.005,
+     0.085,
+     0.24,
+     0.745,
+     5.3,
+     22.74,
+     32.635,
+     21.54,
+     16.71
+    ],
     "cmdrMedian": 4,
-    "mana4": 4.3,
+    "mana4": 4.21,
     "winBy": {
-     "damage": 79.9,
-     "combo": 5.8
+     "damage": 77.4,
+     "combo": 5.9
     },
     "topLine": {
      "kind": "combo",
-     "text": "Gravecrawler is sacrificed to Warren Soultrader and comes back, over and over: Elas il-Kor, Sadistic Pilgrim drains for every death",
-     "share": 0.0116,
-     "avgTurn": 7.655172413793103
+     "text": "Gravecrawler is sacrificed to Warren Soultrader and comes back, over and over: Cruel Celebrant drains for every death",
+     "share": 0.01,
+     "avgTurn": 7.76
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 7171,
-    "losses": 12790,
-    "none": 39,
-    "errors": 8,
-    "winRate": 35.9,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Ancient Tomb",
-     "Bolas's Citadel",
      "Demonic Tutor",
-     "Enlightened Tutor",
-     "Mana Vault",
      "Necropotence",
-     "Opposition Agent",
-     "Orcish Bowmasters",
-     "Smothering Tithe",
-     "Teferi's Protection",
-     "Vampiric Tutor"
+     "Smothering Tithe"
     ],
     "massLandDenial": [],
     "extraTurns": [],
     "twoCardInfinite": 0,
     "cheapTwoCard": [],
-    "floor": 4,
+    "floor": 3,
     "why": [
-     "11 Game Changers (B3 allows 3)"
+     "3 Game Changers (B1-B2 allow none)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B4 (11 Game Changers (B3 allows 3))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "deep-cuts.txt",
+   "name": "Deep Cuts (\"Zekes, Acid Rock Fan\")",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": ">10",
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0,
+    "by6": 0,
+    "by7": 0.2,
+    "by8": 3.1,
+    "byT": 47,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.005,
+     0.03,
+     0.205,
+     2.825,
+     14.805,
+     29.135,
+     52.995
+    ],
+    "cmdrMedian": 4,
+    "mana4": 4.65,
+    "winBy": {
+     "damage": 47
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Demonic Tutor",
+     "Rhystic Study"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "2 Game Changers (B1-B2 allow none)"
+    ]
+   },
+   "speedBracket": 2,
+   "speedRule": 2,
+   "reason": "speed says B2 (median kill T>10); card rules say at least B3 (2 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "double-down.txt",
-   "name": "Double Down (Veyran)",
+   "name": "Double Down (Veyran, Voice of Duality)",
    "stated": 4,
-   "verified": 4,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 8,
-    "by4": 0.1,
-    "by5": 1,
-    "by6": 8.4,
-    "by7": 32.6,
-    "by8": 66.7,
-    "byT": 94.4,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.7,
+    "by6": 7.5,
+    "by7": 33.5,
+    "by8": 70.8,
+    "byT": 96,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.03,
+     0.645,
+     6.815,
+     26.055,
+     37.22,
+     19.565,
+     5.655,
+     4.01
+    ],
     "cmdrMedian": 3,
-    "mana4": 4.1,
+    "mana4": 4.11,
     "winBy": {
-     "damage": 64.7,
-     "commander": 29.4,
-     "combo": 0.7
+     "damage": 66.6,
+     "commander": 29.1,
+     "combo": 0.5
     },
     "topLine": {
      "kind": "combo",
      "text": "Niv-Mizzet, Parun + Curiosity: each card drawn deals 1 damage, each damage draws a card",
-     "share": 0.006,
-     "avgTurn": 8.066666666666666
+     "share": 0.0048,
+     "avgTurn": 7.666666666666667
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 7580,
-    "losses": 12394,
-    "none": 31,
-    "errors": 3,
-    "winRate": 37.9,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Ancient Tomb",
-     "Chrome Mox",
-     "Cyclonic Rift",
-     "Fierce Guardianship",
-     "Force of Will",
-     "Gamble",
      "Jeska's Will",
-     "Mana Vault",
      "Mystical Tutor",
-     "Rhystic Study",
-     "Thassa's Oracle"
+     "Rhystic Study"
     ],
     "massLandDenial": [],
     "extraTurns": [
      "Time Warp"
     ],
-    "twoCardInfinite": 2,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Dramatic Reversal",
-       "Isochron Scepter"
-      ],
-      "mv": 4,
-      "does": [
-       "Infinite mana nonland permanents you control can produce"
-      ]
-     }
-    ],
-    "floor": 4,
+    "twoCardInfinite": 1,
+    "cheapTwoCard": [],
+    "floor": 3,
     "why": [
-     "11 Game Changers (B3 allows 3)",
+     "3 Game Changers (B1-B2 allow none)",
      "1 extra-turn card",
-     "1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana)"
+     "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B4 (11 Game Changers (B3 allows 3); 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "fae-accompli.txt",
@@ -1597,24 +1726,40 @@
   {
    "file": "friendship-is-magic.txt",
    "name": "Friendship Is Magic (Princess Twilight Sparkle)",
-   "stated": 4,
-   "verified": 4,
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
     "by4": 0,
     "by5": 0,
-    "by6": 0.4,
-    "by7": 7.1,
-    "by8": 30.6,
-    "byT": 78.2,
+    "by6": 1.4,
+    "by7": 14.5,
+    "by8": 42.9,
+    "byT": 86,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.005,
+     1.385,
+     13.085,
+     28.445,
+     27.47,
+     15.655,
+     13.955
+    ],
     "cmdrMedian": 3,
-    "mana4": 5.15,
+    "mana4": 5.22,
     "winBy": {
-     "damage": 74.9,
-     "commander": 3.4,
+     "damage": 82.5,
+     "commander": 3.5,
      "effect": 0
     },
     "topLine": {
@@ -1624,46 +1769,27 @@
      "avgTurn": 8
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 6178,
-    "losses": 13770,
-    "none": 60,
-    "errors": 0,
-    "winRate": 30.9,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Mana Vault",
-     "Chrome Mox",
-     "Mox Diamond",
-     "Grim Monolith",
      "Survival of the Fittest",
      "Demonic Tutor",
-     "Vampiric Tutor",
-     "Imperial Seal",
-     "Worldly Tutor",
-     "Rhystic Study",
-     "Force of Will",
-     "Fierce Guardianship",
-     "Teferi's Protection",
-     "Cyclonic Rift",
-     "Smothering Tithe",
-     "Orcish Bowmasters",
-     "Ancient Tomb"
+     "Rhystic Study"
     ],
     "massLandDenial": [],
     "extraTurns": [],
     "twoCardInfinite": 0,
     "cheapTwoCard": [],
-    "floor": 4,
+    "floor": 3,
     "why": [
-     "17 Game Changers (B3 allows 3)"
+     "3 Game Changers (B1-B2 allow none)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B4 (17 Game Changers (B3 allows 3))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "gnome-alone.txt",
@@ -1720,7 +1846,76 @@
    "file": "gnome-improvement.txt",
    "name": "Gnome Improvement (Jan Jansen, Chaos Crafter)",
    "stated": 4,
-   "verified": 4,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.6,
+    "by6": 5.2,
+    "by7": 20.4,
+    "by8": 49.3,
+    "byT": 96.3,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.015,
+     0.55,
+     4.645,
+     15.19,
+     28.87,
+     35.21,
+     11.81,
+     3.71
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.7,
+    "winBy": {
+     "commander": 21.1,
+     "combo": 19.1,
+     "damage": 56
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "Sanguine Bond + Exquisite Blood: each drain gains life, each life gained drains",
+     "share": 0.088,
+     "avgTurn": 7.359090909090909
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Demonic Tutor",
+     "Smothering Tithe",
+     "The One Ring"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 4,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "3 Game Changers (B1-B2 allow none)",
+     "4 two-card infinite combos (all over 6 mana)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 4 two-card infinite combos (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "hatsune-miku.txt",
+   "name": "Hatsune Miku (Trostani, Selesnya's Voice)",
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
@@ -1728,156 +1923,55 @@
     "medianKill": 8,
     "by2": 0,
     "by3": 0,
-    "by4": 0.1,
-    "by5": 2,
-    "by6": 11.1,
-    "by7": 29.1,
-    "by8": 56.3,
-    "byT": 94.6,
+    "by4": 0,
+    "by5": 0.7,
+    "by6": 7.3,
+    "by7": 30.6,
+    "by8": 63.2,
+    "byT": 92.1,
     "earliestKill": 4,
     "killHist": [
      0,
      0,
      0,
-     0.095,
-     1.935,
-     9.06,
-     17.98,
-     27.23,
-     27.25,
-     11.01,
-     5.44
+     0.01,
+     0.67,
+     6.595,
+     23.29,
+     32.665,
+     19.985,
+     8.925,
+     7.86
     ],
-    "cmdrMedian": 3,
-    "mana4": 4.62,
+    "cmdrMedian": 4,
+    "mana4": 4.8,
     "winBy": {
-     "damage": 39.9,
-     "combo": 35.4,
-     "commander": 19.3
+     "damage": 91.4,
+     "commander": 0.8
     },
-    "topLine": {
-     "kind": "combo",
-     "text": "Sanguine Bond + Exquisite Blood: each drain gains life, each life gained drains",
-     "share": 0.2312,
-     "avgTurn": 7.311418685121107
-    }
+    "topLine": null
    },
    "field": null,
-   "rules": {
-    "gameChangers": [
-     "Ancient Tomb",
-     "Bolas's Citadel",
-     "Chrome Mox",
-     "Demonic Tutor",
-     "Enlightened Tutor",
-     "Gamble",
-     "Grim Monolith",
-     "Imperial Seal",
-     "Jeska's Will",
-     "Mana Vault",
-     "Mox Diamond",
-     "Necropotence",
-     "Smothering Tithe",
-     "Teferi's Protection",
-     "The One Ring",
-     "Vampiric Tutor"
-    ],
-    "massLandDenial": [],
-    "extraTurns": [],
-    "twoCardInfinite": 4,
-    "cheapTwoCard": [],
-    "floor": 4,
-    "why": [
-     "16 Game Changers (B3 allows 3)",
-     "4 two-card infinite combos (all over 6 mana)"
-    ]
-   },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B4 (16 Game Changers (B3 allows 3); 4 two-card infinite combos (all over 6 mana))",
-   "version": 284,
-   "date": "2026-11-30"
-  },
-  {
-   "file": "hatsune-miku.txt",
-   "name": "Hatsune Miku (Trostani, Selesnya's Voice)",
-   "stated": 4,
-   "verified": 4,
-   "commander": true,
-   "goldfish": {
-    "games": 20000,
-    "errors": 0,
-    "medianKill": 8,
-    "by4": 0.1,
-    "by5": 2.2,
-    "by6": 14.2,
-    "by7": 36.9,
-    "by8": 64.7,
-    "byT": 91.3,
-    "cmdrMedian": 4,
-    "mana4": 4.86,
-    "winBy": {
-     "damage": 86.1,
-     "combo": 4.6,
-     "commander": 0.6
-    },
-    "topLine": {
-     "kind": "combo",
-     "text": "Walking Ballista with lifelink and Heliod, Sun-Crowned: every point of damage puts the counter back",
-     "share": 0.0436,
-     "avgTurn": 7.440366972477064
-    }
-   },
-   "field": {
-    "games": 20008,
-    "wins": 9537,
-    "losses": 10401,
-    "none": 70,
-    "errors": 0,
-    "winRate": 47.7,
-    "opponents": "41 other Commander decks"
-   },
    "rules": {
     "gameChangers": [
      "Farewell",
      "Smothering Tithe",
      "Teferi's Protection"
     ],
-    "massLandDenial": [
-     "Vorinclex, Voice of Hunger"
-    ],
+    "massLandDenial": [],
     "extraTurns": [],
-    "twoCardInfinite": 2,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Heliod, Sun-Crowned",
-       "Walking Ballista"
-      ],
-      "mv": 3,
-      "does": [
-       "Infinite damage"
-      ]
-     },
-     {
-      "cards": [
-       "Archangel of Thune",
-       "Walking Ballista"
-      ],
-      "mv": 5,
-      "does": [
-       "Infinite damage"
-      ]
-     }
-    ],
-    "floor": 4,
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
     "why": [
-     "3 Game Changers (B1-B2 allow none)",
-     "mass land denial: Vorinclex, Voice of Hunger",
-     "2 cheap two-card infinite combos (e.g. Heliod, Sun-Crowned + Walking Ballista, 3 mana)"
+     "3 Game Changers (B1-B2 allow none)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B4 (3 Game Changers (B1-B2 allow none); mass land denial: Vorinclex, Voice of Hunger; 2 cheap two-card infinite combos (e.g. Heliod, Sun-Crowned + Walking Ballista, 3 mana))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "heavy-metal-landfall.txt",
@@ -2136,6 +2230,132 @@
    "reason": "speed says B1 (median kill T>10); card rules say at least B4 (15 Game Changers (B3 allows 3); mass land denial: Back to Basics, Rising Waters, Stasis, Static Orb, Sunder, Winter Moon, Winter Orb; 1 cheap two-card infinite combo (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))"
   },
   {
+   "file": "ignoble-gases.txt",
+   "name": "Ignoble Gases (The Noble Serpent)",
+   "stated": 4,
+   "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.3,
+    "by5": 1.7,
+    "by6": 9.4,
+    "by7": 33.7,
+    "by8": 65.8,
+    "byT": 95.4,
+    "earliestKill": 3,
+    "killHist": [
+     0,
+     0,
+     0.01,
+     0.28,
+     1.425,
+     7.71,
+     24.25,
+     32.075,
+     21.125,
+     8.545,
+     4.58
+    ],
+    "cmdrMedian": 7,
+    "mana4": 4.94,
+    "winBy": {
+     "damage": 94.7,
+     "commander": 0.7
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Survival of the Fittest",
+     "Rhystic Study",
+     "Fierce Guardianship",
+     "Cyclonic Rift",
+     "Demonic Tutor"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "5 Game Changers (B3 allows 3)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3))",
+   "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "land-shark.txt",
+   "name": "Land Shark (Goramou the Coral-Taken)",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.2,
+    "by6": 4.5,
+    "by7": 27.4,
+    "by8": 67.1,
+    "byT": 97.2,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.19,
+     4.315,
+     22.86,
+     39.73,
+     22.58,
+     7.51,
+     2.815
+    ],
+    "cmdrMedian": 3,
+    "mana4": 4.72,
+    "winBy": {
+     "damage": 93.4,
+     "commander": 3.7
+    },
+    "topLine": null
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Mox Diamond",
+     "Gamble",
+     "Field of the Dead"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "3 Game Changers (B1-B2 allow none)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
+  },
+  {
    "file": "landslide-victory.txt",
    "name": "Landslide Victory (Bumi, Unleashed)",
    "stated": 4,
@@ -2144,41 +2364,41 @@
    "goldfish": {
     "games": 20000,
     "errors": 0,
-    "medianKill": 7,
+    "medianKill": 6,
     "by2": 0,
     "by3": 0,
-    "by4": 0.1,
-    "by5": 3.1,
-    "by6": 21.7,
-    "by7": 58,
-    "by8": 84.5,
-    "byT": 97.7,
+    "by4": 1.1,
+    "by5": 15.6,
+    "by6": 53.7,
+    "by7": 83.4,
+    "by8": 93.7,
+    "byT": 98.8,
     "earliestKill": 4,
     "killHist": [
      0,
      0,
      0,
-     0.065,
-     3.07,
-     18.575,
-     36.26,
-     26.495,
-     10.115,
-     3.16,
-     2.26
+     1.06,
+     14.52,
+     38.155,
+     29.65,
+     10.275,
+     3.76,
+     1.42,
+     1.16
     ],
     "cmdrMedian": 4,
-    "mana4": 5.71,
+    "mana4": 5.75,
     "winBy": {
-     "damage": 85.1,
-     "commander": 6.2,
-     "combo": 6.4
+     "damage": 96,
+     "commander": 0.7,
+     "combo": 2.2
     },
     "topLine": {
      "kind": "combo",
      "text": "Kiki-Jiki, Mirror Breaker copies Zealous Conscripts, and each copy untaps Kiki-Jiki, Mirror Breaker: endless hasty attackers",
-     "share": 0.034,
-     "avgTurn": 7.329411764705882
+     "share": 0.0212,
+     "avgTurn": 7.226415094339623
     }
    },
    "field": null,
@@ -2197,7 +2417,7 @@
     ],
     "massLandDenial": [],
     "extraTurns": [],
-    "twoCardInfinite": 6,
+    "twoCardInfinite": 5,
     "cheapTwoCard": [
      {
       "cards": [
@@ -2228,33 +2448,50 @@
      "2 cheap two-card infinite combos (e.g. Aggravated Assault + Selvala, Heart of the Wilds, 6 mana)"
     ]
    },
-   "speedBracket": 3,
-   "reason": "speed says B3 (median kill T7); card rules say at least B4 (10 Game Changers (B3 allows 3); 2 cheap two-card infinite combos (e.g. Aggravated Assault + Selvala, Heart of the Wilds, 6 mana))",
-   "version": 211,
-   "date": "2026-11-26"
+   "speedBracket": 4,
+   "speedRule": 2,
+   "reason": "speed says B4 (median kill T6); card rules say at least B4 (10 Game Changers (B3 allows 3); 2 cheap two-card infinite combos (e.g. Aggravated Assault + Selvala, Heart of the Wilds, 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "loyalty-program.txt",
    "name": "Loyalty Program (Atraxa, Praetors' Voice)",
-   "stated": 4,
-   "verified": 4,
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 9,
-    "by4": 0.1,
-    "by5": 0.8,
-    "by6": 3.7,
-    "by7": 14,
-    "by8": 40.2,
-    "byT": 87.8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.2,
+    "by6": 2.1,
+    "by7": 12.4,
+    "by8": 39.2,
+    "byT": 90.4,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.17,
+     1.93,
+     10.345,
+     26.71,
+     32.1,
+     19.115,
+     9.63
+    ],
     "cmdrMedian": 4,
-    "mana4": 4.36,
+    "mana4": 4.41,
     "winBy": {
+     "commander": 16.7,
      "damage": 52.3,
-     "poison": 16.6,
-     "commander": 18.8,
+     "poison": 21.2,
      "mill": 0.1,
      "combo": 0
     },
@@ -2262,35 +2499,15 @@
      "kind": "combo",
      "text": "infinite mana (Wrenn and Realmbreaker + Doubling Season + Lotus Petal (Commander Spellbook)) into Walking Ballista",
      "share": 0.0004,
-     "avgTurn": 8
+     "avgTurn": 10
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 11970,
-    "losses": 8016,
-    "none": 21,
-    "errors": 1,
-    "winRate": 59.8,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Chrome Mox",
-     "Cyclonic Rift",
      "Demonic Tutor",
-     "Enlightened Tutor",
-     "Fierce Guardianship",
-     "Force of Will",
-     "Mana Vault",
-     "Mystical Tutor",
-     "Narset, Parter of Veils",
      "Rhystic Study",
-     "Smothering Tithe",
-     "Teferi's Protection",
-     "The One Ring",
-     "Vampiric Tutor",
-     "Worldly Tutor"
+     "The One Ring"
     ],
     "massLandDenial": [],
     "extraTurns": [
@@ -2298,14 +2515,17 @@
     ],
     "twoCardInfinite": 0,
     "cheapTwoCard": [],
-    "floor": 4,
+    "floor": 3,
     "why": [
-     "15 Game Changers (B3 allows 3)",
+     "3 Game Changers (B1-B2 allow none)",
      "1 extra-turn card"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B4 (15 Game Changers (B3 allows 3); 1 extra-turn card)"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card)",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "mermaids.txt",
@@ -2656,68 +2876,74 @@
    "file": "nothing-personal.txt",
    "name": "Nothing Personal (Ultima, Origin of Oblivion)",
    "stated": 4,
-   "verified": 4,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 8,
-    "by4": 0.1,
-    "by5": 1.5,
-    "by6": 12.9,
-    "by7": 45.1,
-    "by8": 76.8,
-    "byT": 95.2,
-    "cmdrMedian": 4,
-    "mana4": 6.25,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.6,
+    "by6": 7,
+    "by7": 33.7,
+    "by8": 69.4,
+    "byT": 93.7,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.04,
+     0.585,
+     6.42,
+     26.615,
+     35.765,
+     17.535,
+     6.745,
+     6.295
+    ],
+    "cmdrMedian": 5,
+    "mana4": 5.41,
     "winBy": {
-     "poison": 6.9,
-     "damage": 84.3,
-     "combo": 2.6,
-     "commander": 1.8
+     "damage": 82.1,
+     "poison": 6.5,
+     "combo": 1.4,
+     "commander": 3.7
     },
     "topLine": {
      "kind": "combo",
-     "text": "Sensei's Divining Top + Mystic Forge + Cloud Key: the library is drawn for free and Walking Ballista is found",
-     "share": 0.008,
-     "avgTurn": 7.15
+     "text": "Sensei's Divining Top + Mystic Forge + Glaring Fleshraker: each cast makes a Spawn that pays for the next and deals 1 damage",
+     "share": 0.0084,
+     "avgTurn": 6.857142857142857
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 12204,
-    "losses": 7782,
-    "none": 22,
-    "errors": 0,
-    "winRate": 61,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Ancient Tomb",
      "Mana Vault",
      "Grim Monolith",
-     "Mox Diamond",
      "The One Ring"
     ],
-    "massLandDenial": [
-     "Winter Orb"
-    ],
+    "massLandDenial": [],
     "extraTurns": [
      "Emrakul, the Promised End"
     ],
     "twoCardInfinite": 1,
     "cheapTwoCard": [],
-    "floor": 4,
+    "floor": 3,
     "why": [
-     "5 Game Changers (B3 allows 3)",
-     "mass land denial: Winter Orb",
+     "3 Game Changers (B1-B2 allow none)",
      "1 extra-turn card",
      "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3); mass land denial: Winter Orb; 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "nuts-to-you.txt",
@@ -2928,68 +3154,58 @@
   {
    "file": "overtime-at-the-treasure-mine.txt",
    "name": "Overtime at the Treasure Mine (Magda, Brazen Outlaw)",
-   "stated": 4,
-   "verified": 4,
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 7,
-    "by4": 0.7,
-    "by5": 2.7,
-    "by6": 18.4,
-    "by7": 54.9,
-    "by8": 82.5,
-    "byT": 97.6,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 1.3,
+    "by6": 15.7,
+    "by7": 51.8,
+    "by8": 80.5,
+    "byT": 97.1,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.005,
+     1.29,
+     14.41,
+     36.135,
+     28.67,
+     12.19,
+     4.39,
+     2.91
+    ],
     "cmdrMedian": 2,
-    "mana4": 5.08,
+    "mana4": 5.29,
     "winBy": {
-     "damage": 95.7,
-     "combo": 1.8,
+     "damage": 97,
      "commander": 0.1
     },
-    "topLine": {
-     "kind": "combo",
-     "text": "Dualcaster Mage copies Twinflame, and every copy makes another Dualcaster Mage: endless hasty attackers",
-     "share": 0.0156,
-     "avgTurn": 5
-    }
+    "topLine": null
    },
-   "field": {
-    "games": 20034,
-    "wins": 7314,
-    "losses": 12656,
-    "none": 64,
-    "errors": 0,
-    "winRate": 36.5,
-    "opponents": "42 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [],
     "massLandDenial": [],
     "extraTurns": [],
-    "twoCardInfinite": 1,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Dualcaster Mage",
-       "Twinflame"
-      ],
-      "mv": 5,
-      "does": [
-       "Infinite creature tokens with haste"
-      ]
-     }
-    ],
-    "floor": 4,
-    "why": [
-     "1 cheap two-card infinite combo (e.g. Dualcaster Mage + Twinflame, 5 mana)"
-    ]
+    "twoCardInfinite": 0,
+    "cheapTwoCard": [],
+    "floor": 1,
+    "why": []
    },
    "speedBracket": 3,
-   "reason": "speed says B3 (median kill T7); card rules say at least B4 (1 cheap two-card infinite combo (e.g. Dualcaster Mage + Twinflame, 5 mana))",
-   "version": 167,
-   "date": "2026-11-24"
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B1",
+   "version": 406,
+   "date": "2026-12-06"
   },
   {
    "file": "permafrost-prodigy.txt",
@@ -3087,10 +3303,81 @@
    "reason": "speed says B1 (median kill T9); card rules say at least B4 (17 Game Changers (B3 allows 3); mass land denial: Mana Breach, Stasis, Static Orb, Sunder, Vorinclex, Voice of Hunger, Winter Orb; 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Kinnan, Bonder Prodigy + Basalt Monolith, 5 mana))"
   },
   {
-   "file": "plot-twist.txt",
-   "name": "Plot Twist (Muldrotha, the Gravetide)",
+   "file": "plenty-of-fish.txt",
+   "name": "Plenty of Fish (Salinae, the Ocean Mother)",
    "stated": 4,
    "verified": 4,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.4,
+    "by6": 3.9,
+    "by7": 20.9,
+    "by8": 56.4,
+    "byT": 93.8,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.025,
+     0.375,
+     3.495,
+     16.975,
+     35.48,
+     26.79,
+     10.61,
+     6.25
+    ],
+    "cmdrMedian": 6,
+    "mana4": 4.55,
+    "winBy": {
+     "damage": 92.4,
+     "commander": 0.7,
+     "combo": 0.6
+    },
+    "topLine": {
+     "kind": "combo",
+     "text": "infinite mana (Hullbreaker Horror + Abyssal Lotus + Sol Ring) into Walking Ballista",
+     "share": 0.0024,
+     "avgTurn": 7.166666666666667
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Consecrated Sphinx",
+     "Rhystic Study",
+     "Cyclonic Rift",
+     "Fierce Guardianship",
+     "Ancient Tomb"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [],
+    "twoCardInfinite": 1,
+    "cheapTwoCard": [],
+    "floor": 4,
+    "why": [
+     "5 Game Changers (B3 allows 3)",
+     "1 two-card infinite combo (all over 6 mana)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "plot-twist.txt",
+   "name": "Plot Twist (Muldrotha, the Gravetide)",
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
@@ -3100,58 +3387,44 @@
     "by3": 0,
     "by4": 0,
     "by5": 0.1,
-    "by6": 1.4,
-    "by7": 11.9,
-    "by8": 39.6,
-    "byT": 87.8,
+    "by6": 0.8,
+    "by7": 7.7,
+    "by8": 39,
+    "byT": 92.7,
     "earliestKill": 4,
     "killHist": [
      0,
      0,
      0,
-     0.005,
-     0.105,
-     1.245,
-     10.53,
-     27.69,
-     31.82,
-     16.445,
-     12.155
+     0.01,
+     0.085,
+     0.67,
+     6.925,
+     31.345,
+     37.095,
+     16.56,
+     7.31
     ],
     "cmdrMedian": 5,
-    "mana4": 4.56,
+    "mana4": 4.79,
     "winBy": {
-     "commander": 19,
-     "damage": 66.1,
-     "combo": 4
+     "damage": 69.9,
+     "commander": 18.9,
+     "combo": 5.1
     },
     "topLine": {
      "kind": "combo",
      "text": "Muldrotha, the Gravetide + Phyrexian Altar + Kaya's Ghostform (Commander Spellbook): a death every time round, and Zulaport Cutthroat turns each one into damage",
-     "share": 0.022,
-     "avgTurn": 8.345454545454546
+     "share": 0.0292,
+     "avgTurn": 8.356164383561644
     }
    },
    "field": null,
    "rules": {
     "gameChangers": [
-     "Lion's Eye Diamond",
-     "Mana Vault",
-     "Grim Monolith",
-     "Mox Diamond",
-     "Chrome Mox",
      "Demonic Tutor",
-     "Vampiric Tutor",
-     "Imperial Seal",
-     "Mystical Tutor",
-     "Worldly Tutor",
      "Survival of the Fittest",
-     "Intuition",
-     "Rhystic Study",
-     "Force of Will",
-     "Fierce Guardianship",
-     "Ancient Tomb",
-     "Gaea's Cradle"
+     "Rhystic Study"
     ],
     "massLandDenial": [],
     "extraTurns": [
@@ -3159,16 +3432,17 @@
     ],
     "twoCardInfinite": 0,
     "cheapTwoCard": [],
-    "floor": 4,
+    "floor": 3,
     "why": [
-     "17 Game Changers (B3 allows 3)",
+     "3 Game Changers (B1-B2 allow none)",
      "1 extra-turn card"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B4 (17 Game Changers (B3 allows 3); 1 extra-turn card)",
-   "version": 323,
-   "date": "2026-12-03"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card)",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "q-a.txt",
@@ -3306,57 +3580,64 @@
   {
    "file": "red-rum-raiders.txt",
    "name": "Red Rum Raiders (Admiral Beckett Brass)",
-   "stated": 4,
-   "verified": 4,
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 7,
+    "by2": 0,
+    "by3": 0,
     "by4": 0,
-    "by5": 1.5,
-    "by6": 25.5,
-    "by7": 74.3,
-    "by8": 94.7,
-    "byT": 99.6,
+    "by5": 1.3,
+    "by6": 24.4,
+    "by7": 77.1,
+    "by8": 95.6,
+    "byT": 99.7,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     1.315,
+     23.055,
+     52.76,
+     18.49,
+     3.31,
+     0.735,
+     0.335
+    ],
     "cmdrMedian": 4,
     "mana4": 4.43,
     "winBy": {
      "damage": 99.5,
-     "commander": 0.1
+     "commander": 0.2
     },
     "topLine": null
    },
-   "field": {
-    "games": 20008,
-    "wins": 12760,
-    "losses": 7238,
-    "none": 10,
-    "errors": 0,
-    "winRate": 63.8,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Ancient Tomb",
-     "Mana Vault",
      "Demonic Tutor",
      "Vampiric Tutor",
-     "Force of Will",
-     "Fierce Guardianship",
      "Rhystic Study"
     ],
     "massLandDenial": [],
     "extraTurns": [],
     "twoCardInfinite": 0,
     "cheapTwoCard": [],
-    "floor": 4,
+    "floor": 3,
     "why": [
-     "7 Game Changers (B3 allows 3)"
+     "3 Game Changers (B1-B2 allow none)"
     ]
    },
    "speedBracket": 3,
-   "reason": "speed says B3 (median kill T7); card rules say at least B4 (7 Game Changers (B3 allows 3))"
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T7); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "rules-lawyers.txt",
@@ -3698,92 +3979,73 @@
   },
   {
    "file": "second-breakfast.txt",
-   "name": "Second Breakfast (Frodo & Sam)",
+   "name": "Second Breakfast (Frodo, Adventurous Hobbit + Sam, Loyal Attendant)",
    "stated": 4,
-   "verified": 4,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
     "by4": 0.1,
-    "by5": 2.2,
-    "by6": 11.1,
-    "by7": 31.3,
-    "by8": 59.9,
-    "byT": 92.7,
+    "by5": 1.8,
+    "by6": 11.8,
+    "by7": 36.9,
+    "by8": 70,
+    "byT": 97.3,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.075,
+     1.695,
+     10.01,
+     25.125,
+     33.09,
+     20.54,
+     6.72,
+     2.745
+    ],
     "cmdrMedian": 3,
-    "mana4": 4.19,
+    "mana4": 4.6,
     "winBy": {
-     "damage": 42.3,
-     "combo": 43,
-     "effect": 7,
-     "commander": 0.4
+     "damage": 55.3,
+     "effect": 11.1,
+     "combo": 30.3,
+     "commander": 0.6
     },
     "topLine": {
      "kind": "combo",
      "text": "Vito, Thorn of the Dusk Rose + Bloodthirsty Conqueror: each drain gains life, each life gained drains",
-     "share": 0.1696,
-     "avgTurn": 7.563679245283019
+     "share": 0.1484,
+     "avgTurn": 7.355795148247979
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 8218,
-    "losses": 11739,
-    "none": 47,
-    "errors": 4,
-    "winRate": 41.1,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Chrome Mox",
      "Demonic Tutor",
-     "Enlightened Tutor",
-     "Imperial Seal",
-     "Mana Vault",
-     "Mox Diamond",
-     "Necropotence",
      "Smothering Tithe",
-     "Teferi's Protection",
-     "The One Ring",
-     "Vampiric Tutor",
-     "Worldly Tutor"
+     "The One Ring"
     ],
     "massLandDenial": [],
     "extraTurns": [],
-    "twoCardInfinite": 8,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Heliod, Sun-Crowned",
-       "Walking Ballista"
-      ],
-      "mv": 3,
-      "does": [
-       "Infinite damage"
-      ]
-     },
-     {
-      "cards": [
-       "Archangel of Thune",
-       "Walking Ballista"
-      ],
-      "mv": 5,
-      "does": [
-       "Infinite damage"
-      ]
-     }
-    ],
-    "floor": 4,
+    "twoCardInfinite": 6,
+    "cheapTwoCard": [],
+    "floor": 3,
     "why": [
-     "12 Game Changers (B3 allows 3)",
-     "2 cheap two-card infinite combos (e.g. Heliod, Sun-Crowned + Walking Ballista, 3 mana)"
+     "3 Game Changers (B1-B2 allow none)",
+     "6 two-card infinite combos (all over 6 mana)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B4 (12 Game Changers (B3 allows 3); 2 cheap two-card infinite combos (e.g. Heliod, Sun-Crowned + Walking Ballista, 3 mana))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 6 two-card infinite combos (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "second-draw.txt",
@@ -4132,88 +4394,144 @@
   {
    "file": "spectrum-of-extinction.txt",
    "name": "Spectrum of Extinction (Esika, God of the Tree // The Prismatic Bridge)",
+   "stated": 3,
+   "verified": 3,
+   "commander": true,
+   "goldfish": {
+    "games": 20000,
+    "errors": 0,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0,
+    "by5": 0.1,
+    "by6": 1.4,
+    "by7": 20.4,
+    "by8": 61,
+    "byT": 91.7,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.055,
+     1.38,
+     18.985,
+     40.595,
+     22.575,
+     8.11,
+     8.3
+    ],
+    "cmdrMedian": 5,
+    "mana4": 5.11,
+    "winBy": {
+     "damage": 88.4,
+     "effect": 3.3
+    },
+    "topLine": {
+     "kind": "effect",
+     "text": "a card",
+     "share": 0.0376,
+     "avgTurn": 7.851063829787234
+    }
+   },
+   "field": null,
+   "rules": {
+    "gameChangers": [
+     "Rhystic Study",
+     "The One Ring",
+     "Demonic Tutor"
+    ],
+    "massLandDenial": [],
+    "extraTurns": [
+     "Emrakul, the Promised End"
+    ],
+    "twoCardInfinite": 1,
+    "cheapTwoCard": [],
+    "floor": 3,
+    "why": [
+     "3 Game Changers (B1-B2 allow none)",
+     "1 extra-turn card",
+     "1 two-card infinite combo (all over 6 mana)"
+    ]
+   },
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
+  },
+  {
+   "file": "sunk-cost.txt",
+   "name": "Sunk Cost (Tecton, Malignant Ruin)",
    "stated": 4,
    "verified": 4,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
-    "medianKill": 9,
-    "by4": 0,
-    "by5": 0,
-    "by6": 0.8,
-    "by7": 12.2,
-    "by8": 43.7,
-    "byT": 79.3,
+    "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
+    "by4": 0.1,
+    "by5": 0.6,
+    "by6": 4.2,
+    "by7": 19.5,
+    "by8": 51.8,
+    "byT": 94,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.06,
+     0.56,
+     3.6,
+     15.295,
+     32.285,
+     28.82,
+     13.385,
+     5.995
+    ],
     "cmdrMedian": 5,
-    "mana4": 4.9,
+    "mana4": 4.19,
     "winBy": {
-     "damage": 77.6,
-     "effect": 2.9
+     "damage": 69.5,
+     "combo": 20,
+     "commander": 4.5
     },
     "topLine": {
-     "kind": "effect",
-     "text": "a card",
-     "share": 0.0336,
-     "avgTurn": 8.011904761904763
+     "kind": "combo",
+     "text": "Sanguine Bond + Exquisite Blood: each drain gains life, each life gained drains",
+     "share": 0.1724,
+     "avgTurn": 7.821345707656612
     }
    },
    "field": null,
    "rules": {
     "gameChangers": [
-     "Mana Vault",
-     "Smothering Tithe",
-     "Rhystic Study",
-     "The One Ring",
-     "Fierce Guardianship",
-     "Force of Will",
-     "Cyclonic Rift",
-     "Teferi's Protection",
-     "Vampiric Tutor",
+     "Necropotence",
+     "Bolas's Citadel",
      "Demonic Tutor",
-     "Enlightened Tutor",
-     "Mystical Tutor",
-     "Worldly Tutor",
-     "Seedborn Muse"
+     "Vampiric Tutor",
+     "Ancient Tomb"
     ],
     "massLandDenial": [],
-    "extraTurns": [
-     "Emrakul, the Promised End"
-    ],
-    "twoCardInfinite": 5,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Dramatic Reversal",
-       "Isochron Scepter"
-      ],
-      "mv": 4,
-      "does": [
-       "Infinite mana nonland permanents you control can produce"
-      ]
-     },
-     {
-      "cards": [
-       "Rings of Brighthearth",
-       "Basalt Monolith"
-      ],
-      "mv": 6,
-      "does": [
-       "Infinite colorless mana"
-      ]
-     }
-    ],
+    "extraTurns": [],
+    "twoCardInfinite": 1,
+    "cheapTwoCard": [],
     "floor": 4,
     "why": [
-     "14 Game Changers (B3 allows 3)",
-     "1 extra-turn card",
-     "2 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana)"
+     "5 Game Changers (B3 allows 3)",
+     "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B4 (14 Game Changers (B3 allows 3); 1 extra-turn card; 2 cheap two-card infinite combos (e.g. Dramatic Reversal + Isochron Scepter, 4 mana))",
-   "version": 193,
-   "date": "2026-11-26"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B4 (5 Game Changers (B3 allows 3); 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "tap-water.txt",
@@ -4986,72 +5304,71 @@
    "file": "ulalek-titanstorm.txt",
    "name": "Ulalek Titanstorm (Ulalek, Fused Atrocity)",
    "stated": 4,
-   "verified": 4,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
     "by4": 0,
     "by5": 0.3,
-    "by6": 3.5,
-    "by7": 16.8,
-    "by8": 45.1,
-    "byT": 85.3,
+    "by6": 4,
+    "by7": 19.1,
+    "by8": 47.5,
+    "byT": 86.2,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.285,
+     3.67,
+     15.17,
+     28.42,
+     25.235,
+     13.405,
+     13.815
+    ],
     "cmdrMedian": 4,
-    "mana4": 5.12,
+    "mana4": 4.94,
     "winBy": {
-     "damage": 83.1,
-     "combo": 2.2,
-     "mill": 0,
-     "commander": 0
+     "damage": 84.5,
+     "combo": 1.3,
+     "commander": 0.3,
+     "mill": 0.1
     },
     "topLine": {
      "kind": "combo",
-     "text": "Ulalek, Fused Atrocity + Echoes of Eternity + Glaring Fleshraker: every copy of Artisan of Kozilek makes Spawn that pay for the next copy, and each one that enters deals 1 damage",
-     "share": 0.0032,
-     "avgTurn": 8.25
+     "text": "Ulalek, Fused Atrocity + Echoes of Eternity + Glaring Fleshraker: every copy of Ulamog's Dreadsire makes Spawn that pay for the next copy, and each one that enters deals 1 damage",
+     "share": 0.0016,
+     "avgTurn": 8.5
     }
    },
-   "field": {
-    "games": 20008,
-    "wins": 7316,
-    "losses": 12670,
-    "none": 22,
-    "errors": 0,
-    "winRate": 36.6,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
-     "Ancient Tomb",
      "Crop Rotation",
      "Field of the Dead",
      "Mana Vault"
     ],
     "massLandDenial": [],
     "extraTurns": [],
-    "twoCardInfinite": 2,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Rings of Brighthearth",
-       "Basalt Monolith"
-      ],
-      "mv": 6,
-      "does": [
-       "Infinite colorless mana"
-      ]
-     }
-    ],
-    "floor": 4,
+    "twoCardInfinite": 1,
+    "cheapTwoCard": [],
+    "floor": 3,
     "why": [
-     "4 Game Changers (B3 allows 3)",
-     "1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana)"
+     "3 Game Changers (B1-B2 allow none)",
+     "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B4 (4 Game Changers (B3 allows 3); 1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "undead-witches.txt",
@@ -5213,24 +5530,40 @@
     "games": 20000,
     "errors": 0,
     "medianKill": 9,
+    "by2": 0,
+    "by3": 0,
     "by4": 0,
-    "by5": 0.2,
+    "by5": 0.3,
     "by6": 1.7,
-    "by7": 9.8,
-    "by8": 33.1,
-    "byT": 85.8,
+    "by7": 10.2,
+    "by8": 34.7,
+    "byT": 88,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.01,
+     0.245,
+     1.43,
+     8.55,
+     24.495,
+     32.635,
+     20.67,
+     11.965
+    ],
     "cmdrMedian": 3,
-    "mana4": 4.61,
+    "mana4": 4.58,
     "winBy": {
-     "combo": 8.5,
-     "damage": 76.9,
-     "commander": 0.4
+     "damage": 78.5,
+     "combo": 7.8,
+     "commander": 1.7
     },
     "topLine": {
      "kind": "combo",
      "text": "Chrome Dome + Bag End Banquet (Commander Spellbook): infinite creature etb; infinite food tokens",
-     "share": 0.0892,
-     "avgTurn": 7.869955156950673
+     "share": 0.0712,
+     "avgTurn": 7.915730337078652
     }
    },
    "field": null,
@@ -5248,10 +5581,11 @@
      "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B3 (1 Game Changer (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))",
-   "version": 193,
-   "date": "2026-11-26"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (1 Game Changer (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))",
+   "version": 401,
+   "date": "2026-12-06"
   },
   {
    "file": "void-tax.txt",
@@ -5339,7 +5673,7 @@
    "file": "void-where-prohibited.txt",
    "name": "Void Where Prohibited (Omnath, Locus of the Void)",
    "stated": 4,
-   "verified": 4,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
@@ -5348,78 +5682,65 @@
     "by2": 0,
     "by3": 0,
     "by4": 0,
-    "by5": 0.4,
-    "by6": 3.7,
-    "by7": 16.6,
-    "by8": 41.8,
-    "byT": 81.5,
+    "by5": 0.3,
+    "by6": 2.7,
+    "by7": 14.2,
+    "by8": 39.6,
+    "byT": 80.1,
     "earliestKill": 3,
     "killHist": [
      0,
      0,
      0.005,
-     0.015,
-     0.395,
-     3.27,
-     12.92,
-     25.19,
-     24.53,
-     15.19,
-     18.485
+     0.005,
+     0.265,
+     2.385,
+     11.49,
+     25.43,
+     24.465,
+     16.03,
+     19.925
     ],
     "cmdrMedian": 6,
-    "mana4": 4.94,
+    "mana4": 4.66,
     "winBy": {
-     "damage": 61.1,
-     "commander": 14.5,
-     "poison": 3.9,
-     "combo": 2
+     "commander": 16.4,
+     "damage": 58.9,
+     "poison": 3.7,
+     "combo": 1.1
     },
     "topLine": {
      "kind": "combo",
      "text": "infinite mana (Basalt Monolith + Forsaken Monument) into Walking Ballista",
-     "share": 0.006,
-     "avgTurn": 8.066666666666666
+     "share": 0.0044,
+     "avgTurn": 7.363636363636363
     }
    },
    "field": null,
    "rules": {
     "gameChangers": [
-     "Ancient Tomb",
      "Field of the Dead",
      "Grim Monolith",
-     "Mana Vault",
-     "Mox Diamond",
      "The One Ring"
     ],
     "massLandDenial": [],
     "extraTurns": [
      "Emrakul, the Promised End"
     ],
-    "twoCardInfinite": 2,
-    "cheapTwoCard": [
-     {
-      "cards": [
-       "Rings of Brighthearth",
-       "Basalt Monolith"
-      ],
-      "mv": 6,
-      "does": [
-       "Infinite colorless mana"
-      ]
-     }
-    ],
-    "floor": 4,
+    "twoCardInfinite": 1,
+    "cheapTwoCard": [],
+    "floor": 3,
     "why": [
-     "6 Game Changers (B3 allows 3)",
+     "3 Game Changers (B1-B2 allow none)",
      "1 extra-turn card",
-     "1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana)"
+     "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 1,
-   "reason": "speed says B1 (median kill T9); card rules say at least B4 (6 Game Changers (B3 allows 3); 1 extra-turn card; 1 cheap two-card infinite combo (e.g. Rings of Brighthearth + Basalt Monolith, 6 mana))",
-   "version": 284,
-   "date": "2026-11-30"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana))",
+   "version": 406,
+   "date": "2026-12-06"
   },
   {
    "file": "welcome-to-the-darkside.txt",
@@ -5588,57 +5909,65 @@
   },
   {
    "file": "zimone-infinite-analyst.txt",
-   "name": "Zimone, Infinite Analyst",
-   "stated": 4,
-   "verified": 4,
+   "name": "Zimone, Infinite Analyst (Zimone, Infinite Analyst)",
+   "stated": 3,
+   "verified": 3,
    "commander": true,
    "goldfish": {
     "games": 20000,
     "errors": 0,
     "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
     "by4": 0,
-    "by5": 1,
-    "by6": 11.8,
-    "by7": 48,
-    "by8": 81.6,
-    "byT": 97.2,
+    "by5": 0.3,
+    "by6": 6.9,
+    "by7": 43.6,
+    "by8": 81.1,
+    "byT": 96.9,
+    "earliestKill": 5,
+    "killHist": [
+     0,
+     0,
+     0,
+     0,
+     0.25,
+     6.6,
+     36.755,
+     37.505,
+     12.585,
+     3.22,
+     3.085
+    ],
     "cmdrMedian": 3,
-    "mana4": 4.35,
+    "mana4": 4.06,
     "winBy": {
-     "damage": 80.6,
-     "commander": 16.7
+     "damage": 80.3,
+     "commander": 16.6
     },
     "topLine": null
    },
-   "field": {
-    "games": 20008,
-    "wins": 8515,
-    "losses": 11452,
-    "none": 40,
-    "errors": 1,
-    "winRate": 42.6,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
      "Cyclonic Rift",
      "Rhystic Study",
      "Seedborn Muse"
     ],
-    "massLandDenial": [
-     "Vorinclex, Voice of Hunger"
-    ],
+    "massLandDenial": [],
     "extraTurns": [],
     "twoCardInfinite": 0,
     "cheapTwoCard": [],
-    "floor": 4,
+    "floor": 3,
     "why": [
-     "3 Game Changers (B1-B2 allow none)",
-     "mass land denial: Vorinclex, Voice of Hunger"
+     "3 Game Changers (B1-B2 allow none)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B4 (3 Game Changers (B1-B2 allow none); mass land denial: Vorinclex, Voice of Hunger)"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+   "version": 401,
+   "date": "2026-12-06"
   }
  ],
  "runs": [
@@ -6121,6 +6450,318 @@
    "matchTurns": 25,
    "seed": 20261123,
    "seconds": 224,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "blinking-bridge.txt"
+   ],
+   "version": 379,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 290,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 162,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "sunk-cost.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 165,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "sunk-cost.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 13,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "deep-cuts.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 151,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "ignoble-gases.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 204,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "land-shark.txt"
+   ],
+   "version": 398,
+   "date": "2026-12-05",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 317,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "sunk-cost.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 133,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "deep-cuts.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 126,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "ignoble-gases.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 156,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "land-shark.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 233,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "plenty-of-fish.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 1183,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "blinking-bridge.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 148,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "bridge-to-the-inevitable-abyss.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 188,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "compleat-contagion.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 106,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "compound-interest.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 124,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "dead-ringers.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 135,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "death-tax.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 117,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "double-down.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 130,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "friendship-is-magic.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 140,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "gnome-improvement.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 149,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "hatsune-miku.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 122,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "deep-cuts.txt"
+   ],
+   "version": 401,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 104,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "overtime-at-the-treasure-mine.txt"
+   ],
+   "version": 406,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 109,
+   "jobs": 4
+  },
+  {
+   "only": [
+    "void-where-prohibited.txt"
+   ],
+   "version": 406,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "matchesPerPair": 271,
+   "matchTurns": 25,
+   "seed": 20261123,
+   "seconds": 126,
    "jobs": 4
   }
  ]

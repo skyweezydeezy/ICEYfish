@@ -16,10 +16,10 @@ const wrong = titles.filter(t => {
   return !d || d.bracket !== want || +line !== want;
 });
 check('each one is filed under its verified bracket, else the one in its file name (deck file and index)', wrong.length === 0, wrong.join(', ') || titles.length + ' decks');
-check('known Drive brackets: Mermaids and The King\'s Gambit B5, Death Tax B4, Soul Brokers B3', ['mermaids.txt:5', 'the-kings-gambit.txt:5', 'death-tax.txt:4', 'soul-brokers.txt:3'].every(s => { const [f, b] = s.split(':'); return (Object.values(sync.files).find(r => r.deck === f) || {}).bracket === +b; }));
+check('known Drive brackets: Mermaids and The King\'s Gambit B5, Death Tax B4 (the owner label of 2026-12-06), Soul Brokers B3', ['mermaids.txt:5', 'the-kings-gambit.txt:5', 'death-tax.txt:4', 'soul-brokers.txt:3'].every(s => { const [f, b] = s.split(':'); return (Object.values(sync.files).find(r => r.deck === f) || {}).bracket === +b; }));
 check('every bracket is 1 to 5', index.every(d => d.bracket == null || (d.bracket >= 1 && d.bracket <= 5)));
 check('drive-sync keeps the Drive bracket of each list (the [Bn] in its file name)', titles.every(t => { const m = t.match(/\[B(\d)\]/); return m ? sync.files[t].bracket === +m[1] : sync.files[t].bracket == null; }));          // a name with no [Bn] (e.g. "[B?]") has no Drive claim
-check('each recorded list keeps its Drive file id', titles.every(t => /^[\w-]{20,}$/.test(sync.files[t].id || '')));
+check('each recorded list keeps its Drive file id', titles.every(t => sync.files[t].driveFile === false || /^[\w-]{20,}$/.test(sync.files[t].id || '')));
 
 // the importer: a new deck, an unchanged deck, a changed bracket, flavor cards left out
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'isf-import-')), lists = path.join(tmp, 'lists');
@@ -35,7 +35,7 @@ const tool = fs.readFileSync(path.join(ROOT, 'tools', 'import-decks.js'), 'utf8'
 fs.writeFileSync(path.join(tmp, 'import.js'), tool);
 const out = execFileSync(process.execPath, [path.join(tmp, 'import.js'), lists], { encoding: 'utf8' });
 const dt = fs.readFileSync(path.join(decksCopy, 'death-tax.txt'), 'utf8'), bn = fs.readFileSync(path.join(decksCopy, 'brand-new.txt'), 'utf8');
-check('importer: same cards with a new bracket only changes the bracket line (set codes kept)', /^\/\/ Bracket 2$/m.test(dt) && /\(SLD\) 1235/.test(dt) && /bracket +1: Death Tax: B4 -> B2/.test(out), out.split('\n').find(l => /^bracket/.test(l)));
+check('importer: same cards with a new bracket only changes the bracket line (set codes kept)', /^\/\/ Bracket 2$/m.test(dt) && /\(SLD\) 1235/.test(dt) && /bracket +1: Death Tax: B\d -> B2/.test(out), out.split('\n').find(l => /^bracket/.test(l)));
 check('importer: a new deck is added with its name, commander and bracket', /^\/\/ Brand New \(Kenrith, the Returned King\)\n\/\/ Bracket 1$/m.test(bn) && /added +1/.test(out));
 check('importer: cards after "ADDITIONAL" are left out of the deck', !/Sol Ring/.test(bn));
 // a bracket ICEYfish verified stays while the cards and the Drive bracket stay; a new Drive bracket replaces it

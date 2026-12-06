@@ -1,30 +1,26 @@
 // Bridge to the Inevitable Abyss (Esika, God of the Tree)
-// Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T>10, 0% by T5, 1.5% by T7; 11 Game Changers; B4 confirmed
+// Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T10, 0% by T5, 6.1% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; B3 confirmed
 // COMMANDER
 1 Esika, God of the Tree (SLD) 1155
 // DECK
 1 Adarkar Wastes (DMU) 377
 1 All Is Dust (SLD) 268
-1 Ancient Tomb (EXP) 36
 1 Arcane Signet (SLD) 589
 1 Avacyn, Angel of Hope (2XM) 335
-1 Basalt Monolith (CMA) 210
+1 Mind Stone
 1 Brushland (BRO) 298
 1 Cascading Cataracts (EOS) 95
 1 Caves of Koilos (DMU) 378
 1 City of Brass (SCH) 41
 1 Command Tower (PIP) 888
 1 Corrupted Crossroads (POGW) 169s
-1 Crop Rotation (SLC) 30
 1 Cryptolith Rite (SLD) 2293
-1 Cyclonic Rift (RVR) 419
 1 Defense Grid (MPS) 34
 1 Echoes of Eternity (MH3) 320
 1 Eldrazi Confluence (M3C) 32
 1 Eldrazi Temple (SLD) 1154
 1 Emrakul, the World Anew (MH3) 381
-1 Enlightened Tutor (TLE) 305
 1 Everflowing Chalice (LCC) 111
 1 Exotic Orchard (SLD) 1231
 1 Eye of Ugin (EXP) 38
@@ -46,7 +42,6 @@
 1 Llanowar Wastes (BRO) 299
 1 Lotus Petal (SLD) 7031
 1 Mana Confluence (EXP) 42
-1 Mana Vault (MPS) 17
 1 Mirage Mirror (SLD) 7025
 1 Mountain (J14) 4★
 1 Mystic Forge (40K) 246★
@@ -60,7 +55,6 @@
 1 Relic of Legends (SLD) 7109
 1 Reliquary Tower (SLD) 695
 1 Rhystic Study (WOT) 91
-1 Rings of Brighthearth (LTC) 382
 1 Sanctum of Ugin (PBFZ) 242s
 1 Scrap Trawler (BRR) 112
 1 Scroll Rack (MPS) 22
@@ -74,7 +68,6 @@
 1 Strionic Resonator (LCC) 116
 1 Sulfurous Springs (DMU) 381
 1 Swamp (J14) 3★
-1 Teferi's Protection (STA) 11
 1 Tendo Ice Bridge (BOK) 165
 1 Tezzeret the Seeker (MED) WS4
 1 The One Ring (HOC) 84
@@ -95,11 +88,18 @@
 1 Urza's Power Plant (2XM) 371
 1 Urza's Saga (SLC) 48
 1 Urza's Tower (2XM) 372
-1 Vampiric Tutor (SOA) 35
 1 Vesuva (SLC) 22
 1 Virtue of Knowledge (PWOE) 76s
 1 Void Winnower (SLD) 1075
 1 War Room (PIP) 1068
 1 Wasteland (EXP) 45
-1 Worldly Tutor (TLE) 314
 1 Yavimaya Coast (DMU) 382
+1 Plains
+1 Three Visits
+1 Nature's Lore
+1 Farseek
+1 Fellwar Stone
+1 Utopia Sprawl
+1 Rampant Growth
+1 Wild Growth
+1 Talisman of Impulse

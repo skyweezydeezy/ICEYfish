@@ -2,19 +2,6 @@
  "deck": "overtime-at-the-treasure-mine",
  "guide": "docs/guides/overtime-at-the-treasure-mine.md",
  "guideModified": "2026-11-23T19:12:37.651Z",
- "combos": [
-  {
-   "slots": [
-    [
-     "Dualcaster Mage"
-    ],
-    [
-     "Twinflame"
-    ]
-   ],
-   "source": "engine",
-   "why": "Spell-copy loop"
-  }
- ],
+ "combos": [],
  "free": []
 }

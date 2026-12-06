@@ -1,6 +1,6 @@
-// Zimone, Infinite Analyst
-// Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T8, 1% by T5, 48% by T7; 3 Game Changers; B4 confirmed
+// Zimone, Infinite Analyst (Zimone, Infinite Analyst)
+// Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 0.3% by T5, 43.6% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; B3 confirmed
 // COMMANDER
 1 Zimone, Infinite Analyst (SOC) 10
 // DECK
@@ -98,8 +98,8 @@
 1 Unbound Flourishing (SLD) 1331
 1 Vineglimmer Snarl (WHO) 1123
 1 Vorinclex, Monstrous Raider (KHM) 407
-1 Vorinclex, Voice of Hunger (MUL) 159
 1 Yavimaya Bloomsage (SOC) 92
 1 Yavimaya Coast (DMU) 382
 1 Zimone, All-Questioning (DSK) 366
 1 Zimone, Quandrix Prodigy (SOC) 341
+1 Rampant Growth

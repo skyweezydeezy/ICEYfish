@@ -1,6 +1,6 @@
-// Second Breakfast (Frodo & Sam)
-// Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T8, 2.2% by T5, 31.3% by T7; 12 Game Changers; B4 confirmed
+// Second Breakfast (Frodo, Adventurous Hobbit + Sam, Loyal Attendant)
+// Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 1.8% by T5, 36.9% by T7; fastest T4: 0% by T2, 0% by T3, 0.1% by T4; 3 Game Changers; was B4 -> B3: card rules B3, speed B3
 // COMMANDER
 1 Frodo, Adventurous Hobbit (LTC) 2
 1 Sam, Loyal Attendant (LTC) 7
@@ -20,7 +20,6 @@
 1 Caves of Koilos (DMU) 378
 1 Chatterfang, Squirrel General (BLC) 95
 1 Chord of Calling (SLD) 1595
-1 Chrome Mox (SPG) 102
 1 Command Tower (PIP) 888
 1 Deathrite Shaman (SLC) 2012
 1 Delighted Halfling (HOC) 65
@@ -30,7 +29,6 @@
 1 Eladamri's Call (SLD) 1770
 1 Elspeth, Sun's Champion (SLD) 1140
 1 Elvish Mystic (SLD) 805
-1 Enlightened Tutor (TLE) 305
 1 Esper Sentinel (PMH2) 12s
 1 Exotic Orchard (SLD) 1231
 1 Exquisite Blood (SLD) 206
@@ -48,20 +46,15 @@
 1 Grist, the Hunger Tide (SLD) 1417
 1 Heliod, Sun-Crowned (SLD) 2165
 1 Heroic Intervention (SLC) 97
-1 Imperial Seal (2X2) 354
 1 Indatha Triome (IKO) 309
 1 Isolated Chapel (SLD) 739
 1 Kitchen Finks (PUMA) U27
 1 Llanowar Elves (SLC) 12
-1 Lotus Petal (SLD) 7031
 1 Mana Confluence (EXP) 42
-1 Mana Vault (MPS) 17
 1 Marsh Flats (EXP) 21
 1 Mondrak, Glory Dominus (ONE) 346
-1 Mox Diamond (V10) 10
 1 Murmuring Bosk (V12) 11
 1 Necroblossom Snarl (STX) 363
-1 Necropotence (WOT) 94
 1 Night's Whisper (SLD) 1937
 1 Overgrown Farmland (MID) 283
 1 Overgrown Tomb (EXP) 13
@@ -87,19 +80,26 @@
 1 Talisman of Hierarchy (SLD) 1057
 1 Talisman of Resilience (SLD) 1059
 1 Talisman of Unity (SLD) 1056
-1 Teferi's Protection (STA) 11
 1 Temple Garden (EXP) 10
 1 The One Ring (HOC) 84
 1 Toxic Deluge (2XM) 345
 1 Urborg, Tomb of Yawgmoth (LTC) 405
-1 Vampiric Tutor (SOA) 35
 1 Veil of Summer (SOA) 60
 1 Verdant Catacombs (EXP) 23
 1 Vindicate (MP2) 30
 1 Viscera Seer (CMR) 658
 1 Vito, Thorn of the Dusk Rose (SLD) 2282
-1 Walking Ballista (PIP) 880
 1 Windswept Heath (EXP) 20
 1 Woodland Cemetery (SLD) 738
-1 Worldly Tutor (TLE) 314
 1 Zulaport Cutthroat (SLD) 1982
+1 Forest
+1 Plains
+1 Swamp
+1 Forest
+1 Plains
+1 Swamp
+1 Forest
+1 Plains
+1 Mirkwood Bats
+1 Farseek
+1 Pitiless Plunderer

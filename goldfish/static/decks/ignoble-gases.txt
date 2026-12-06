@@ -1,0 +1,96 @@
+// Ignoble Gases (The Noble Serpent)
+// Bracket 4
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 1.7% by T5, 33.7% by T7; fastest T3: 0% by T2, 0% by T3, 0.3% by T4; 5 Game Changers; B4 confirmed
+// COMMANDER
+1 The Noble Serpent
+// DECK
+1 Sol Ring
+1 Arcane Signet
+1 Talisman of Dominance
+1 Talisman of Curiosity
+1 Talisman of Resilience
+1 Birds of Paradise
+1 Llanowar Elves
+1 Elvish Mystic
+1 Nature's Lore
+1 Three Visits
+1 Farseek
+1 Arixmethes, Slumbering Isle
+1 Three Tree Mascot
+1 Crucible of Worlds
+1 Abyssal Lotus
+1 "Zekes, Acid Rock Fan"
+1 Entomb
+1 Buried Alive
+1 Survival of the Fittest
+1 Stitcher's Supplier
+1 Satyr Wayfinder
+1 Grisly Salvage
+1 Cephalid Inkmage
+1 Purple Pentapus
+1 Sidisi, Brood Tyrant
+1 Reanimate
+1 Animate Dead
+1 Necromancy
+1 Persist
+1 Living Death
+1 Maskwood Nexus
+1 Conspiracy
+1 Hullbreaker Horror
+1 Koma, Cosmos Serpent
+1 Tecton, Malignant Ruin
+1 Sin, Spira's Punishment
+1 Gyruda, Doom of Depths
+1 Rot-Tide Gargantua
+1 Shield Broker
+1 Scourge of Fleets
+1 Monstrosity of the Lake
+1 Spawning Kraken
+1 Serpent of Yawning Depths
+1 Tromokratis
+1 Stormtide Leviathan
+1 Lochmere Serpent
+1 Waker of Waves
+1 Great Whale
+1 Aesi, Tyrant of Gyre Strait
+1 Starwinder
+1 Changeling Outcast
+1 Realmwalker
+1 Viscera Seer
+1 Altar of Dementia
+1 Rhystic Study
+1 Sylvan Library
+1 Counterspell
+1 Fierce Guardianship
+1 Assassin's Trophy
+1 Beast Within
+1 Cyclonic Rift
+1 Demonic Tutor
+1 Command Tower
+1 Underground Sea
+1 Bayou
+1 Tropical Island
+1 Watery Grave
+1 Overgrown Tomb
+1 Breeding Pool
+1 Zagoth Triome
+1 Opulent Palace
+1 Polluted Delta
+1 Misty Rainforest
+1 Verdant Catacombs
+1 Flooded Strand
+1 Bloodstained Mire
+1 Windswept Heath
+1 Llanowar Wastes
+1 Underground River
+1 Yavimaya Coast
+1 Drowned Catacomb
+1 Woodland Cemetery
+1 Hinterland Harbor
+1 Otawara, Soaring City
+1 Takenuma, Abandoned Mire
+1 Boseiju, Who Endures
+1 Dakmor Salvage
+4 Island
+4 Swamp
+4 Forest

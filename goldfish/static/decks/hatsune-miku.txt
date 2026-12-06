@@ -1,6 +1,6 @@
 // Hatsune Miku (Trostani, Selesnya's Voice)
-// Bracket 4
-// Checked by ICEYfish (v151, 20,000 games): median kill T8, 2.2% by T5, 36.9% by T7; 3 Game Changers; B4 confirmed
+// Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T8, 0.7% by T5, 30.6% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; B3 confirmed
 // COMMANDER
 1 Trostani, Selesnya's Voice (SLD) 2429
 // DECK
@@ -85,7 +85,7 @@
 1 Thespian's Stage (SLD) 1607
 1 Voice of Resurgence (SLD) 1258
 1 Voice of the Blessed (VOW) 354
-1 Vorinclex, Voice of Hunger (SLD) 2439
-1 Walking Ballista (PIP) 880
 1 Wrath of God (MP2) 7
 1 Youthful Valkyrie (SLD) 1588
+1 Forest
+1 Plains

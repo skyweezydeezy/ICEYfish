@@ -6,21 +6,6 @@
   {
    "slots": [
     [
-     "Isochron Scepter"
-    ],
-    [
-     "Dramatic Reversal"
-    ],
-    [
-     "Walking Ballista"
-    ]
-   ],
-   "source": "engine",
-   "why": "Scepter loop"
-  },
-  {
-   "slots": [
-    [
      "Niv-Mizzet, Parun"
     ],
     [
@@ -29,21 +14,6 @@
    ],
    "source": "engine",
    "why": "Draw and damage loop"
-  },
-  {
-   "slots": [
-    [
-     "Isochron Scepter"
-    ],
-    [
-     "Dramatic Reversal"
-    ],
-    [
-     "Guttersnipe"
-    ]
-   ],
-   "source": "engine",
-   "why": "Scepter storm"
   }
  ],
  "free": []

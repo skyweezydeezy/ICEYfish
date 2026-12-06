@@ -2,31 +2,6 @@
  "deck": "hatsune-miku",
  "guide": "docs/guides/hatsune-miku.md",
  "guideModified": "2026-11-19T11:22:54.488Z",
- "combos": [
-  {
-   "slots": [
-    [
-     "Heliod, Sun-Crowned"
-    ],
-    [
-     "Walking Ballista"
-    ]
-   ],
-   "source": "engine",
-   "why": "Lifelink pinger"
-  },
-  {
-   "slots": [
-    [
-     "Archangel of Thune"
-    ],
-    [
-     "Walking Ballista"
-    ]
-   ],
-   "source": "engine",
-   "why": "Lifelink pinger (all creatures)"
-  }
- ],
+ "combos": [],
  "free": []
 }

@@ -1,0 +1,110 @@
+// Deep Cuts ("Zekes, Acid Rock Fan")
+// Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T>10, 0% by T5, 0.2% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 2 Game Changers; B3 confirmed
+// COMMANDER
+1 "Zekes, Acid Rock Fan"
+// DECK
+// Engine: make every creature a sea monster
+1 Maskwood Nexus
+1 Arcane Adaptation
+1 Conspiracy
+// Sea monsters
+1 Koma, World-Eater
+1 Koma, Cosmos Serpent
+1 Spawning Kraken
+1 Serpent of Yawning Depths
+1 Stormtide Leviathan
+1 Guardian Project
+1 Prime Speaker Vannifar
+1 Scourge of Fleets
+1 Elder Deep-Fiend
+1 Great Whale
+1 Aesi, Tyrant of Gyre Strait
+1 Rot-Tide Gargantua
+1 The Noble Serpent
+1 Shield Broker
+1 Slinn Voda, the Rising Deep
+1 Purple Pentapus
+// Native emerge
+1 Distended Mindbender
+1 Wretched Gryff
+1 Lashweed Lurker
+1 Decimator of the Provinces
+// Changelings
+1 Graveshifter
+1 Changeling Outcast
+1 Universal Automaton
+1 Masked Vandal
+1 Moritte of the Frost
+// Fodder
+1 Eternal Witness
+1 Solemn Simulacrum
+1 Wood Elves
+1 Fierce Empath
+1 Ravenous Chupacabra
+1 Mulldrifter
+1 Gurmag Angler
+1 Murktide Regent
+1 Phantasmal Image
+1 Spark Double
+1 Sakura-Tribe Elder
+1 Birds of Paradise
+// Sacrifice payoffs
+1 Pitiless Plunderer
+1 Zulaport Cutthroat
+1 Grim Haruspex
+1 Skullclamp
+// Tutors
+1 Eldritch Evolution
+1 Neoform
+1 Birthing Pod
+1 Demonic Tutor
+// Ramp
+1 Sol Ring
+1 Arcane Signet
+1 Talisman of Dominance
+1 Talisman of Curiosity
+1 Nature's Lore
+1 Three Visits
+1 Farseek
+1 Cultivate
+// Interaction
+1 Assassin's Trophy
+1 Beast Within
+1 Rapid Hybridization
+1 Counterspell
+1 Kiora Bests the Sea God
+// Draw and protection
+1 Rhystic Study
+1 Swiftfoot Boots
+// Lands
+1 Command Tower
+1 Opulent Palace
+1 Zagoth Triome
+1 Breeding Pool
+1 Watery Grave
+1 Overgrown Tomb
+1 Hinterland Harbor
+1 Drowned Catacomb
+1 Woodland Cemetery
+1 Llanowar Wastes
+1 Underground River
+1 Yavimaya Coast
+1 Polluted Delta
+1 Misty Rainforest
+1 Verdant Catacombs
+1 Fabled Passage
+1 Exotic Orchard
+1 Darkslick Shores
+1 Botanical Sanctum
+1 Undergrowth Stadium
+1 Morphic Pool
+1 Phyrexian Tower
+1 Boseiju, Who Endures
+1 Takenuma, Abandoned Mire
+1 Otawara, Soaring City
+1 Bojuka Bog
+1 Reliquary Tower
+3 Island
+3 Swamp
+3 Forest

@@ -137,7 +137,16 @@ function cardRules(L) {
   else if (two.length) up(RULES.twoCardCombo, two.length + ' two-card infinite combo' + (two.length > 1 ? 's' : '') + ' (all over ' + RULES.cheapComboMv + ' mana)');
   return { gameChangers: gc, mld, extraTurns: extra, twoCard: two.length, cheapTwoCard: cheap.slice(0, 5), floor, why, names: names.length };
 }
-function speedBracket(median) { for (const [t, b] of RULES.speed) if (median < t) return b; return 1; }
+// Speed rule 1 (median only, 2026-11): median < 4 B5, < 6 B4, < 8 B3, < 9 B2, else B1.
+// Speed rule 2 (the owner's deck review, 2026-12-05; used when the share won by T5 is given): median < 4 B5 (cEDH); B4 = wins by T5 in 15%+ of the games AND median T7 or earlier;
+// B3 = everything else with a median of T9 or earlier (10% or less by T5 and median T7-9; a deck between 10% and 15% by T5, or with a faster median but under 15% by T5, is B3, the gap in the owner's wording);
+// a median later than T9 (including not won by T10) is B2. The card floor still applies: the verified bracket is the higher of the two.
+function speedBracket(median, by5) {
+  if (by5 == null) { for (const [t, b] of RULES.speed) if (median < t) return b; return 1; }
+  if (median < 4) return 5;
+  if (by5 >= 15 && median <= 7) return 4;
+  return median <= 9 ? 3 : 2;
+}
 // median turn of a "by turn" distribution: share[t] = games ending on turn t+1, share[T] = not by turn T
 function medianTurn(share) { let s = 0; for (let t = 0; t < share.length; t++) { s += share[t]; if (s >= 0.5) return t + 1; } return share.length; }
 const pct = x => Math.round(1000 * x) / 10;
@@ -150,7 +159,7 @@ function driveClaim(file) {
 }
 function verdict(L, gf, field) {
   const T = gf.kill.length - 1, cum = t => gf.kill.slice(0, t).reduce((a, b) => a + b, 0);
-  const median = medianTurn(gf.kill), spd = L.cmdr ? speedBracket(median) : null, rules = cardRules(L);
+  const median = medianTurn(gf.kill), spd = L.cmdr ? speedBracket(median, pct(cum(5))) : null, rules = cardRules(L);
   const verified = L.cmdr ? Math.max(rules.floor, spd) : null;
   return {
     file: L.d.file, name: L.d.name, stated: driveClaim(L.d.file) || L.d.bracket || null, verified, commander: L.cmdr,
@@ -160,7 +169,7 @@ function verdict(L, gf, field) {
       winBy: Object.fromEntries(Object.entries(gf.winBy).map(([k, v]) => [k, pct(v)])), topLine: (gf.winLines[0] || null) },
     field: field ? { games: field.n, wins: field.w, losses: field.l, none: field.none, errors: field.errors, winRate: pct(field.w / Math.max(1, field.n - field.errors)), opponents: field.opps } : null,
     rules: { gameChangers: rules.gameChangers, massLandDenial: rules.mld, extraTurns: rules.extraTurns, twoCardInfinite: rules.twoCard, cheapTwoCard: rules.cheapTwoCard, floor: rules.floor, why: rules.why },
-    speedBracket: spd,
+    speedBracket: spd, speedRule: 2,
   };
 }
 
@@ -279,7 +288,7 @@ function apply() {
   for (const d of idx.decks) {
     const v = doc.decks.find(x => x.file === d.file); if (!v || (ONLY && !v.file.includes(ONLY))) continue;
     d.medianKill = v.goldfish.medianKill; d.by5 = v.goldfish.by5; d.by7 = v.goldfish.by7;
-    if (v.commander) { d.floor = v.rules.floor; d.speedBracket = v.speedBracket; d.bracket = v.verified; }
+    if (v.commander) { d.floor = v.rules.floor; d.speedBracket = v.speedBracket; d.bracket = v.verified; if (v.speedRule) d.speedRule = v.speedRule; }
     d.checkedAt = v.date || doc.date;
   }
   for (const d of idx.decks) {            // the kill-turn ceiling: share of games won by turn 2, 3 and 4, and the earliest turn a game was won (T-077)

@@ -1,11 +1,10 @@
 // Gnome Improvement (Jan Jansen, Chaos Crafter)
-// Bracket 4
-// Checked by ICEYfish (v284, 20,000 games): median kill T8, 2% by T5, 29.1% by T7; fastest T4: 0% by T2, 0% by T3, 0.1% by T4; 16 Game Changers; B4 confirmed
+// Bracket 3
+// Checked by ICEYfish (v401, 20,000 games): median kill T9, 0.6% by T5, 20.4% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 3 Game Changers; was B4 -> B3: card rules B3, speed B3
 // COMMANDER
 1 Jan Jansen, Chaos Crafter
 // MAINBOARD
 1 Academy Manufactor
-1 Ancient Tomb
 1 Anguished Unmaking
 1 Arcane Signet
 1 Arid Mesa
@@ -16,10 +15,8 @@
 1 Blood Artist
 1 Blood Crypt
 1 Bloodstained Mire
-1 Bolas's Citadel
 1 Caves of Koilos
 1 Chaos Warp
-1 Chrome Mox
 1 City of Brass
 1 Clifftop Retreat
 1 Command Tower
@@ -29,7 +26,6 @@
 1 Diabolic Intent
 1 Disciple of the Vault
 1 Dragonskull Summit
-1 Enlightened Tutor
 1 Esper Sentinel
 1 Exotic Orchard
 1 Exquisite Blood
@@ -38,16 +34,12 @@
 1 Feed the Swarm
 1 Felidar Guardian
 1 Fellwar Stone
-1 Gamble
 1 Goblin Bombardment
 1 Godless Shrine
 1 Goldspan Dragon
 1 Grand Abolisher
-1 Grim Monolith
-1 Imperial Seal
 1 Inventors' Fair
 1 Isolated Chapel
-1 Jeska's Will
 1 Kiki-Jiki, Mirror Breaker
 1 Kolaghan's Command
 1 Krark-Clan Ironworks
@@ -55,13 +47,10 @@
 1 Luxury Suite
 1 Magda, Brazen Outlaw
 1 Mana Confluence
-1 Mana Vault
 1 Marsh Flats
 1 Mayhem Devil
 1 Mind Stone
-1 Mox Diamond
 1 Myr Battlesphere
-1 Necropotence
 1 Nim Deathmantle
 1 Path to Exile
 1 Phyrexian Altar
@@ -88,12 +77,10 @@
 1 Talisman of Conviction
 1 Talisman of Hierarchy
 1 Talisman of Indulgence
-1 Teferi's Protection
 1 The One Ring
 1 Thornbite Staff
 1 Toxic Deluge
 1 Urza's Saga
-1 Vampiric Tutor
 1 Vault of Champions
 1 Vindicate
 1 Viscera Seer
@@ -103,3 +90,16 @@
 1 Mountain
 1 Plains
 1 Swamp
+1 Mountain
+1 Mirkwood Bats
+1 Coldsteel Heart
+1 Cruel Celebrant
+1 Big Score
+1 Rakdos Signet
+1 Bastion of Remembrance
+1 Unexpected Windfall
+1 Commander's Sphere
+1 Orzhov Signet
+1 Night's Whisper
+1 Flawless Maneuver
+1 Village Rites
