@@ -395,7 +395,7 @@ async function remote(build, run, answer, pids) {
     const mk = () => { const s = duel(); board(s.a, s.b, C); return s; };
     const p1 = mk(), p2 = mk(); cast(p1.a, C); const qs = X.seated(p2.a, undefined, () => cast(p2.a, C));
     check(`${C} [Duel seated] legal options: every question this card asks lists only legal options (${qs.map(x => x.d.kind).join()})`, legalQs(qs), qs.length + ' questions');
-    check(`${C} [Duel seated] sequence: the questions arrive in the order mode > target > target > target`, qs.map(x => x.d.kind).filter(k => !['priority', 'pay', 'resolve'].includes(k)).join('>') === "mode>target>target>target", qs.map(x => x.d.kind).join('>'));
+    check(`${C} [Duel seated] sequence: the questions arrive in the order mode > target > target (R22-05: no target is asked at resolution)`, qs.map(x => x.d.kind).filter(k => !['priority', 'pay', 'resolve'].includes(k)).join('>') === "mode>target>target", qs.map(x => x.d.kind).join('>'));
     check(`${C} [Duel seated] defaults: a person who takes every default plays exactly the autopilot's game`, dumpEq([p1.a, p1.b], [p2.a, p2.b]));
   const SEQ0 = ["target","target","target"];
   { const t = duel(); board(t.a, t.b); const i = X.inst(t.a, C); t.a.hand.push(i); D.seat(t.a); let n = 0, asked = null;
@@ -404,9 +404,7 @@ async function remote(build, run, answer, pids) {
   { const t = duel(); board(t.a, t.b); const i = X.inst(t.a, C); t.a.hand.push(i); D.seat(t.a); let n = 0, asked = null;
     const r = D.resolveSync([t.a, t.b], t.a.pid || 0, gs => G.castCard(gs[0], i, false), qq => { if (!SEQ0.includes(qq.kind)) return 'auto'; if (n++ === 1 && qq.cancel && qq.kind === "target") { asked = qq.kind; return 'cancel'; } return 'auto'; });
     check(`${C} [Duel seated] Cancel step 2: the target pick is made as the card is cast, Cancel on it backs the cast out (card back in hand, nothing resolved)`, r === D.CANCEL && asked !== null && t.a.hand.includes(i) && !X.inGy(t.a, C), 'asked ' + asked + ' result ' + String(r)); }
-  { const t = duel(); board(t.a, t.b); const i = X.inst(t.a, C); t.a.hand.push(i); D.seat(t.a); let n = 0, asked = null;
-    const r = D.resolveSync([t.a, t.b], t.a.pid || 0, gs => G.castCard(gs[0], i, false), qq => { if (!SEQ0.includes(qq.kind)) return 'auto'; if (n++ === 2 && qq.cancel && qq.kind === "target") { asked = qq.kind; return 'cancel'; } return 'auto'; });
-    check(`${C} [Duel seated] Cancel step 3: the target pick is made as the card is cast, Cancel on it backs the cast out (card back in hand, nothing resolved)`, r === D.CANCEL && asked !== null && t.a.hand.includes(i) && !X.inGy(t.a, C), 'asked ' + asked + ' result ' + String(r)); }
+    check(`${C} [Duel seated] no resolution-time pick (R22-05): every target is asked before the 'resolve' prompt, none after it`, (() => { const ks = qs.map(x => x.d.kind), r = ks.indexOf('resolve'); return r < 0 || !ks.slice(r + 1).includes('target'); })(), qs.map(x => x.d.kind).join('>'));
   });
   T(`${C} [Pod]`, () => { const gs = pod(); gs.forEach((x, i) => board(x, gs[(i + 1) % 4], C)); cast(gs[0], C); check(`${C} [Pod]: all three opponents (not only the nearest) are handled`, Sb0jzxz.expect(gs[0], gs.slice(1), 'pod')); });
   T(`${C} [Pod with a person]`, () => {
