@@ -1,7 +1,7 @@
 // Fixture B
 // MAINBOARD
-1 Plague Spitter
-1 Bad Moon
+1 Widespread Panic
+1 Knight of New Alara
 1 Sol Ring
 1 Arcane Signet
 5 Island

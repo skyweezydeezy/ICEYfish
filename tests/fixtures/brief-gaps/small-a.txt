@@ -1,8 +1,8 @@
-// Fixture A (Bad Moon)
+// Fixture A (Knight of New Alara)
 // COMMANDER
 1 Sol Ring
 // MAINBOARD
-1 Bad Moon
-1 Hex
+1 Knight of New Alara
+1 Possibility Storm
 1 Arcane Signet
 10 Swamp
