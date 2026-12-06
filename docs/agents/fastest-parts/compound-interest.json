@@ -1,0 +1,24 @@
+{
+ "key": "compound-interest.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 18571,
+  "first": 1,
+  "turn": 5,
+  "round": 5,
+  "interaction": {
+   "blocks": 2,
+   "counters": 0,
+   "removal": 0,
+   "total": 2
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 51,
+   "oneIn": 392
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}

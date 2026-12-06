@@ -1,0 +1,24 @@
+{
+ "key": "compleat-contagion.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 14989,
+  "first": 1,
+  "turn": 3,
+  "round": 3,
+  "interaction": {
+   "blocks": 0,
+   "counters": 2,
+   "removal": 0,
+   "total": 2
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 11,
+   "oneIn": 1818
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
