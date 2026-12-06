@@ -129,6 +129,17 @@
   const slowOf = gm => (gm && gm.remote != null ? 1 : A.slowDuel());
   // the slider's seconds per card (app.js cardSec): each spell cast and land played by an autopilot seat is shown on its own and held that long;
   // 0 (no per-card wait) at full speed, while fast-forwarding, and in a game against a person on another device (its pace is fixed)
+  const TITLES = /^(the|a|an|lord|lady|king|queen|sir|captain|general|mother|father|old|saint|dame|doctor|professor)$/i;
+  const cmdShort = n => { const t = String(n).split(' // ')[0].trim(), c = t.split(',')[0].trim(), w = c.split(/\s+/); return t.indexOf(',') >= 0 || w.length < 2 || TITLES.test(w[0]) ? c : w[0]; };
+  // The caption across the middle of the table (owner, 2026-12-06): a seat is named by its commander's short name ("Avacyn"), not the deck name; "You" stays; no commander keeps the deck name; two seats with the same short name show the full commander name
+  const capWho = (gm, pid) => {
+    const m = gm.match, full = p => { const g = gm.games.find(x => x.pid === p); return g && g.deck.commanders.length ? g.deck.commanders.map(c => String(c.card.name).split(' // ')[0].trim()) : null; };
+    const f = full(pid);
+    if (!f || (pid === gm.human && m.names[pid] === 'You')) return m.names[pid];
+    const short = p => full(p).map(cmdShort).join(' & ');
+    const dup = gm.games.some(x => x.pid !== pid && x.pid !== gm.human && full(x.pid) && short(x.pid) === short(pid));
+    return dup ? f.join(' & ') : short(pid);
+  };
   const cardSecOf = gm => (!gm || gm.remote != null || gm.fast || !A.cardSec ? 0 : A.cardSec());
   const alive = gm => gm.human != null && !gm.games[gm.human].dead;
   // Whose priority it is. gm.human is the seat played on this device; in a game against a person on another device (remote.js) that
@@ -1215,8 +1226,6 @@
   function plateEl(st, gm, g, mine) {
     const m = gm.match, active = !gm.over && cur(gm).pid === g.pid;
     // Name plates (owner, 2026-12-01): an opponent is named by its commander's short name only ("Atraxa", "Vivi", "Kenrith"), no deck name and no second line, so the plate leaves room for what is happening; your own plate keeps "You" and the short commander name
-    const TITLES = /^(the|a|an|lord|lady|king|queen|sir|captain|general|mother|father|old|saint|dame|doctor|professor)$/i;
-    const cmdShort = n => { const t = String(n).trim(), c = t.split(',')[0].trim(), w = c.split(/\s+/); return t.indexOf(',') >= 0 || w.length < 2 || TITLES.test(w[0]) ? c : w[0]; };
     const cmd = g.deck.commanders.map(c => cmdShort(c.card.name)).join(' + ');
     const plateName = x => (x.pid === gm.human || !x.deck.commanders.length) ? m.names[x.pid] : x.deck.commanders.map(c => cmdShort(c.card.name)).join(' + ');
     let cd = 0;                                               // the most commander damage this player has taken from one commander
@@ -1386,7 +1395,7 @@
     }
     (gm.preview || gm.games).forEach(g => fillSeat(st, mode, gm, g, g.pid === bottomSeat(gm)));          // while you are asked something: the game as it stands at that moment
     st.mid.className = 'vs-mid' + (st.last && st.last.pid != null ? ' ' + SEAT[st.last.pid] : '');
-    st.mid.innerHTML = st.last ? (st.last.who ? `<b>${esc(st.last.who)}</b> ` : '') + esc(st.last.text) : '';
+    st.mid.innerHTML = st.last ? (st.last.who ? `<b>${esc(st.last.pid != null ? capWho(gm, st.last.pid) : st.last.who)}</b> ` : '') + esc(st.last.text) : '';
     for (const k of [...st.nodes.keys()]) if (!st.used.has(k)) st.nodes.delete(k);
     st.drawn = true;
     const who = esc(gm.match.names[cur(gm).pid]);
