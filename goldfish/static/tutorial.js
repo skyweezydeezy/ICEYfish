@@ -506,7 +506,7 @@
       { el: () => { const e = $('#tab-pod .vs-run'); return e && e.closest('.card-box'); }, title: 'Matchup', text: 'See how often each deck wins the pod.' },
     ],
   };
-  const NAMES = { deck: 'Build', hands: 'Mulligan', table: 'Practice', sim: 'Simulate', odds: 'Odds', improve: 'Improve', duel: 'Versus', pod: 'Versus', puzzle: 'Mini games' };
+  const NAMES = { deck: 'Build', hands: 'Mulligan', table: 'Practice', sim: 'Simulate', odds: 'Odds', improve: 'Improve', duel: 'Versus', pod: 'Versus', puzzle: 'Mini Games' };
   const view = () => document.body.dataset.view || 'deck';
   const blocked = () => !!document.querySelector('.modal.show, .lightbox.show, .ch-sheet');          // another sheet is open: wait
 

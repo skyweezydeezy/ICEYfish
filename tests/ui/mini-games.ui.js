@@ -1,4 +1,4 @@
-// Mini games (games.js): the Puzzle tab is now "Mini games" with three views (Puzzles, Ladder, Tournament). The Ladder climbs ten built-in decks from the
+// Mini Games (games.js): the Puzzle tab is now "Mini Games" with three views (Puzzles, Ladder, Tournament). The Ladder climbs ten built-in decks from the
 // lowest rating to the highest (decks/ratings.json); a game is played on the 1v1 table and its result comes back to the Ladder. The Tournament draws a
 // seeded single-elimination bracket, plays the matches between built-in decks with the engine (best of three), and your games on the 1v1 table.
 // Needs playwright and a static server on :8800 (node tests/run.js --ui mini-games).
@@ -21,7 +21,7 @@ const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log((ok ? 
   await p.goto('http://127.0.0.1:8800/');
   await p.waitForFunction(() => document.querySelectorAll('#savedDecks option[value^="builtin:"]').length > 10 && window.ISFGames, null, { timeout: 60000 });
 
-  check('the tab reads "Mini games"', (await p.textContent('[data-tab=puzzle]')).trim() === 'Mini games');
+  check('the tab reads "Mini Games"', (await p.textContent('[data-tab=puzzle]')).trim() === 'Mini Games');
   await p.click('[data-tab=puzzle]');
   await p.waitForSelector('#mg-puzzle .pz-pick', { timeout: 30000 });
   check('Puzzles is the first view, and the puzzles are listed in it', await p.evaluate(() => !document.getElementById('mg-puzzle').hidden && document.getElementById('mg-ladder').hidden && /Puzzles/.test(document.querySelector('#mg-puzzle h2').textContent)));
