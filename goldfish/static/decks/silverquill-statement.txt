@@ -1,5 +1,6 @@
 // Silverquill Statement (Breena, the Demagogue)
 // Bracket 2
+// Checked by ICEYfish (v414, 20,000 games): median kill T10, 0% by T5, 4% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; B2 confirmed
 // Official precon: C21 (2021-04-23), list from MTGJSON SilverquillStatement_C21
 // COMMANDER
 1 Breena, the Demagogue

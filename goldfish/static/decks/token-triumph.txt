@@ -1,5 +1,6 @@
 // Token Triumph (Emmara, Soul of the Accord)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v414, 20,000 games): median kill T7, 0.6% by T5, 61.7% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: SCD (2022-12-02), list from MTGJSON TokenTriumph_SCD
 // COMMANDER
 1 Emmara, Soul of the Accord

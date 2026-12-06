@@ -1,5 +1,6 @@
 // Lorehold Legacies (Osgir, the Reconstructor)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v414, 20,000 games): median kill T9, 0.2% by T5, 15.5% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: C21 (2021-04-23), list from MTGJSON LoreholdLegacies_C21
 // COMMANDER
 1 Osgir, the Reconstructor

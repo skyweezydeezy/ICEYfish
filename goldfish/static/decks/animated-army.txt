@@ -1,5 +1,6 @@
 // Animated Army (Bello, Bard of the Brambles)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v414, 20,000 games): median kill T7, 1.5% by T5, 68.3% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: BLC (2024-08-02), list from MTGJSON AnimatedArmy_BLC
 // COMMANDER
 1 Bello, Bard of the Brambles

@@ -1,5 +1,6 @@
 // Squirreled Away (Hazel of the Rootbloom)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v414, 20,000 games): median kill T8, 0.5% by T5, 21.2% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: BLC (2024-08-02), list from MTGJSON SquirreledAway_BLC
 // COMMANDER
 1 Hazel of the Rootbloom

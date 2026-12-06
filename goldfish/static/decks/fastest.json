@@ -1,6 +1,6 @@
 {
  "about": "Fastest real win of each built-in deck in a 1v1 Duel against one standard opponent (T-137). Rebuild with: node tools/fastest-kill.js. Seat 0 is this deck; first = the seat that goes first; rarity.oneIn = about 1 goldfish game in N kills by that turn; interaction = what the opponent did (blocks, counterspells, removal). v = engine version it was found on.",
- "v": 406,
+ "v": 414,
  "standard": "second-draw.txt",
  "fallback": "dead-ringers.txt",
  "stage1": 20000,
@@ -1788,6 +1788,321 @@
     "oneIn": 10000
    },
    "v": 407,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "20-ways-to-win.txt": {
+   "opp": "second-draw.txt",
+   "seed": 9805,
+   "first": 0,
+   "turn": 6,
+   "round": 6,
+   "interaction": {
+    "blocks": 3,
+    "counters": 0,
+    "removal": 0,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 304,
+    "oneIn": 66
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "animated-army.txt": {
+   "opp": "second-draw.txt",
+   "seed": 3073,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 4,
+    "counters": 1,
+    "removal": 1,
+    "total": 6
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 304,
+    "oneIn": 66
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "arm-for-battle.txt": {
+   "opp": "second-draw.txt",
+   "seed": 4840,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 0,
+    "total": 0
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 4,
+    "oneIn": 5000
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "corrupting-influence.txt": {
+   "opp": "second-draw.txt",
+   "seed": 8350,
+   "first": 0,
+   "turn": 4,
+   "round": 4,
+   "interaction": {
+    "blocks": 0,
+    "counters": 3,
+    "removal": 0,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 24,
+    "oneIn": 833
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "dance-of-the-elements.txt": {
+   "opp": "second-draw.txt",
+   "seed": 7192,
+   "first": 0,
+   "turn": 4,
+   "round": 4,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 0,
+    "total": 0
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 2,
+    "oneIn": 10000
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "exquisite-invention.txt": {
+   "opp": "second-draw.txt",
+   "seed": 16400,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 2,
+    "counters": 0,
+    "removal": 0,
+    "total": 2
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 19,
+    "oneIn": 1053
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "jeskai-striker.txt": {
+   "opp": "second-draw.txt",
+   "seed": 5363,
+   "first": 0,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 0,
+    "counters": 1,
+    "removal": 0,
+    "total": 1
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 11,
+    "oneIn": 1818
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "lorehold-legacies.txt": {
+   "opp": "second-draw.txt",
+   "seed": 15821,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 1,
+    "counters": 0,
+    "removal": 0,
+    "total": 1
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 28,
+    "oneIn": 714
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "mind-flayarrrs.txt": {
+   "opp": "second-draw.txt",
+   "seed": 10595,
+   "first": 1,
+   "turn": 4,
+   "round": 4,
+   "interaction": {
+    "blocks": 0,
+    "counters": 0,
+    "removal": 0,
+    "total": 0
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 3,
+    "oneIn": 6667
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "rebellion-rising.txt": {
+   "opp": "second-draw.txt",
+   "seed": 6054,
+   "first": 1,
+   "turn": 4,
+   "round": 4,
+   "interaction": {
+    "blocks": 2,
+    "counters": 0,
+    "removal": 1,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 170,
+    "oneIn": 118
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "scions-spellcraft-final-fantasy-xiv.txt": {
+   "opp": "second-draw.txt",
+   "seed": 10733,
+   "first": 0,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 1,
+    "counters": 0,
+    "removal": 1,
+    "total": 2
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 7,
+    "oneIn": 2857
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "silverquill-statement.txt": {
+   "opp": "second-draw.txt",
+   "seed": 4919,
+   "first": 0,
+   "turn": 6,
+   "round": 6,
+   "interaction": {
+    "blocks": 0,
+    "counters": 3,
+    "removal": 0,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 46,
+    "oneIn": 435
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "squirreled-away.txt": {
+   "opp": "second-draw.txt",
+   "seed": 3221,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 0,
+    "counters": 5,
+    "removal": 0,
+    "total": 5
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 82,
+    "oneIn": 244
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "token-triumph.txt": {
+   "opp": "second-draw.txt",
+   "seed": 2410,
+   "first": 0,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 2,
+    "counters": 0,
+    "removal": 1,
+    "total": 3
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 123,
+    "oneIn": 163
+   },
+   "v": 414,
+   "stage1": 20000,
+   "stage2": 400
+  },
+  "wretched-ranks.txt": {
+   "opp": "second-draw.txt",
+   "seed": 16284,
+   "first": 1,
+   "turn": 5,
+   "round": 5,
+   "interaction": {
+    "blocks": 1,
+    "counters": 0,
+    "removal": 0,
+    "total": 1
+   },
+   "rarity": {
+    "goldfish": 20000,
+    "atOrBelow": 35,
+    "oneIn": 571
+   },
+   "v": 414,
    "stage1": 20000,
    "stage2": 400
   }

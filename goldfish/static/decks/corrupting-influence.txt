@@ -1,5 +1,6 @@
 // Corrupting Influence (Ixhel, Scion of Atraxa)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v414, 20,000 games): median kill T7, 3.6% by T5, 72.9% by T7; fastest T4: 0% by T2, 0% by T3, 0.1% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: ONC (2023-02-10), list from MTGJSON CorruptingInfluence_ONC
 // COMMANDER
 1 Ixhel, Scion of Atraxa
