@@ -1,0 +1,24 @@
+{
+ "key": "landslide-victory.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 85,
+  "first": 1,
+  "turn": 3,
+  "round": 3,
+  "interaction": {
+   "blocks": 0,
+   "counters": 0,
+   "removal": 1,
+   "total": 1
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 1,
+   "oneIn": 20000
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
