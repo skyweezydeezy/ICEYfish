@@ -1,0 +1,24 @@
+{
+ "file": "draconic-dissent.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 14673,
+  "first": 1,
+  "turn": 5,
+  "round": 5,
+  "interaction": {
+   "blocks": 0,
+   "counters": 4,
+   "removal": 2,
+   "total": 6
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 15,
+   "oneIn": 1333
+  },
+  "v": 407,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
