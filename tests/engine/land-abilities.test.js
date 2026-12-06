@@ -167,6 +167,30 @@ const S = {
   'Wandering Fumarole': { anim: [1, 4, []] },
   'Windbrisk Heights': { trig: true, pre: (g, os, x) => { g.library.unshift(inst(g, 'Sol Ring'), inst(g, 'Memnite'), inst(g, 'Lightning Bolt'), inst(g, 'Ornithopter')); }, post: (g, os, x) => { for (let i = 0; i < 3; i++) put(g, 'Memnite').attackedTurn = g.turn; if (!x.land.hidden) x.land.hidden = inst(g, 'Sol Ring'); x.hid = x.land.hidden; }, chk: (g, os, s0, x) => [!!x.hid && !x.land.hidden && x.land.tapped && (g.battlefield.some(p => p.iid === x.hid.iid) || g.graveyard.includes(x.hid)), (x.hid ? x.hid.card.name : 'nothing hidden') + ' ' + nm(g)] },          // (the Mosswort Bridge pattern: three creatures attacked this turn)
   // lines that read 'neutral' (the engine does not model the effect; it does nothing and is not offered): checked to stay neutral and out of the menu
+  // PRE-W2 (2026-12-06): the lands of the fifteen wave-2 precons
+  'Abundant Countryside': tokSpec(/Shapeshifter/, 1, { extra: (g, t) => G.powerOf(g, t[0]) === 1 && G.toughnessOf(g, t[0]) === 1 && G.hasKw(g, t[0], 'changeling') }),
+  'Demolition Field': { opp: true, pre: (g, os, x) => { x.t = put(os[os.length - 1], 'Command Beacon'); }, chk: (g, os, s0, x) => [!os[os.length - 1].battlefield.includes(x.t) && !g.battlefield.includes(x.land) && g.graveyard.some(i => i.card.name === 'Demolition Field'), nm(os[os.length - 1])] },
+  'Drownyard Temple': { gy: true, chk: (g, os, s0, x) => { const t = g.battlefield.find(p => p.card.name === 'Drownyard Temple'); return [!!t && !!t.tapped && !g.graveyard.includes(x.land), nm(g) + ' gy ' + g.graveyard.length]; } },
+  'Encroaching Wastes': { opp: true, pre: (g, os, x) => { x.t = put(os[os.length - 1], 'Command Beacon'); }, chk: (g, os, s0, x) => [!os[os.length - 1].battlefield.includes(x.t) && !g.battlefield.includes(x.land), nm(os[os.length - 1])] },
+  'Flamekin Village': { re: /haste/, pre: (g, os, x) => { x.c = put(g, 'Llanowar Elves'); x.c.sick = true; x.c.enteredTurn = g.turn; }, chk: (g, os, s0, x) => [G.hasKw(g, x.c, 'haste') && x.land.tapped, 'haste ' + G.hasKw(g, x.c, 'haste')] },
+  'Grim Backwoods': { pre: (g, os, x) => { x.c = put(g, 'Llanowar Elves'); x.d = put(g, 'Memnite'); }, chk: (g, os, s0, x) => [g.hand.length === s0.hand + 1 && g.battlefield.filter(p => p === x.c || p === x.d).length === 1 && g.graveyard.length === s0.gy + 1 && x.land.tapped, 'hand ' + s0.hand + '->' + g.hand.length + ' ' + nm(g)] },
+  'Heap Gate': { re: /Treasure/, pre: (g, os, x) => { x.g2 = put(g, 'Talon Gates of Madara'); }, chk: (g, os, s0, x) => { const tr = g.battlefield.filter(p => p.token && /Treasure/.test(p.card.name) && !s0.iids.has(p.iid)); return [tr.length === 1 && x.land.tapped && x.g2.tapped, nm(g)]; } },
+  'Homeward Path': { neutral: 'each player gains control of all creatures they own: not modelled' },
+  'Lorehold Campus': { pre: g => { g.library.unshift(inst(g, 'Memnite')); }, chk: (g, os, s0, x) => [x.land.tapped && g.library.length === s0.lib && x.ev.some(e => /Scry/.test(e.text || '')), x.ev.map(e => e.text || e.type).join('|').slice(0, 200)] },
+  "Maze's End": { pre: (g, os, x) => { libHas(g, ['Heap Gate']); x.n = g.library.length; }, chk: (g, os, s0, x) => { const gate = g.battlefield.find(p => p.card.name === 'Heap Gate' && !s0.iids.has(p.iid)); return [!g.battlefield.includes(x.land) && g.hand.some(i => i.card.name === "Maze's End") && !!gate && g.library.length === s0.lib - 1, nm(g) + ' hand ' + g.hand.map(i => i.card.name)]; } },
+  'Memorial to Folly': { pre: g => { g.graveyard.push(inst(g, 'Thalia, Guardian of Thraben'), inst(g, 'Lightning Bolt')); }, chk: (g, os, s0, x) => [g.hand.length === s0.hand + 1 && g.hand.some(i => i.card.name === 'Thalia, Guardian of Thraben') && !g.battlefield.includes(x.land), 'hand ' + g.hand.map(i => i.card.name)] },
+  'Memorial to War': { opp: true, pre: (g, os, x) => { x.t = put(os[os.length - 1], 'Forest'); }, chk: (g, os, s0, x) => [os.reduce((t, o) => t + o.battlefield.filter(p => p.asLand).length, 0) === s0.oppLands - 1 && !g.battlefield.includes(x.land), os.map(nm).join(' / ')] },
+  'Mikokoro, Center of the Sea': { pre: (g, os, x) => { x.oh = os.map(o => o.hand.length); }, chk: (g, os, s0, x) => [g.hand.length === s0.hand + 1 && os.every((o, k) => o.hand.length === x.oh[k] + 1) && x.land.tapped, 'hand ' + g.hand.length + ' opps ' + os.map(o => o.hand.length)] },
+  'Nephalia Drownyard': { neutral: 'target player mills three cards: not modelled' },
+  'Perilous Landscape': fetch(['Island', 'Mountain', 'Plains'], { tapped: true }),
+  "Phyrexia's Core": { pre: (g, os, x) => { x.a = put(g, 'Sol Ring'); x.b = put(g, 'Mind Stone'); }, chk: (g, os, s0, x) => [g.life === s0.life + 1 && g.battlefield.filter(p => p === x.a || p === x.b).length === 1 && x.land.tapped, 'life ' + g.life + ' ' + nm(g)] },
+  'Port of Karfell': { pre: (g, os, x) => { g.graveyard.push(inst(g, 'Thalia, Guardian of Thraben')); g.library.unshift(inst(g, 'Sol Ring'), inst(g, 'Lightning Bolt'), inst(g, 'Brainstorm'), inst(g, 'Mind Stone')); }, chk: (g, os, s0, x) => { const t = g.battlefield.find(p => p.card.name === 'Thalia, Guardian of Thraben'); return [!!t && t.tapped && !g.battlefield.includes(x.land) && g.library.length === s0.lib - 4 && g.graveyard.length === s0.gy + 4 - 1 + 1, nm(g) + ' lib ' + g.library.length + ' gy ' + g.graveyard.length]; } },
+  'Silverquill Campus': { pre: g => { g.library.unshift(inst(g, 'Memnite')); }, chk: (g, os, s0, x) => [x.land.tapped && g.library.length === s0.lib && x.ev.some(e => /Scry/.test(e.text || '')), x.ev.map(e => e.text || e.type).join('|').slice(0, 200)] },
+  "Slayers' Stronghold": { pre: (g, os, x) => { x.c = put(g, 'Llanowar Elves'); x.c.sick = true; x.c.enteredTurn = g.turn; }, chk: (g, os, s0, x) => [G.powerOf(g, x.c) === 3 && G.toughnessOf(g, x.c) === 1 && G.hasKw(g, x.c, 'vigilance') && G.hasKw(g, x.c, 'haste') && x.land.tapped, G.powerOf(g, x.c) + '/' + G.toughnessOf(g, x.c)] },
+  'Sunhome, Fortress of the Legion': { pre: (g, os, x) => { x.c = put(g, 'Thalia, Guardian of Thraben'); }, chk: (g, os, s0, x) => [G.hasKw(g, x.c, 'double strike') && x.land.tapped, 'ds ' + G.hasKw(g, x.c, 'double strike')] },
+  'Swarmyard': { neutral: 'regenerate target Insect, Rat, Spider or Squirrel: not modelled' },
+  'The World Tree': { pre: (g, os, x) => { x.gods = ['Purphoros, God of the Forge', 'Heliod, God of the Sun'].map(n => { const c = G.buildDeck([find(n)], []).unique[0]; const i = { iid: g.nextIid++, card: c }; g.library.splice(3, 0, i); return i; }); }, chk: (g, os, s0, x) => [!g.battlefield.includes(x.land) && x.gods.every(i => g.battlefield.some(p => p.iid === i.iid)) && !x.gods.some(i => g.library.includes(i)), nm(g)] },
+  'Vitu-Ghazi, the City-Tree': tokSpec(/Saproling/, 1, { extra: (g, t) => G.powerOf(g, t[0]) === 1 && G.toughnessOf(g, t[0]) === 1 }),
   'Arcane Lighthouse': { neutral: 'opponents\' creatures lose hexproof and shroud: not modelled' },
   "Witch's Clinic": { neutral: 'a commander gains lifelink: not modelled' },
 };
@@ -196,7 +220,7 @@ const mark = (n, m, v) => { (matrix[n] = matrix[n] || {})[m] = v; };
 function runOne(n, mode, seed) {
   const sp = S[n]; const { g, os } = scene(mode, seed); const x = {}; const qs = [];
   mana(g); for (const o of os) mana(o);
-  if (sp.hand) { x.land = inst(g, n); g.hand.push(x.land); } else { x.land = put(g, n, { trig: sp.trig }); }
+  if (sp.hand) { x.land = inst(g, n); g.hand.push(x.land); } else if (sp.gy) { x.land = inst(g, n); g.graveyard.push(x.land); } else { x.land = put(g, n, { trig: sp.trig }); }
   if (!(sp.opp && !os.length)) { if (sp.pre) sp.pre(g, os, x); if (sp.post) sp.post(g, os, x); }
   const seated = mode === 'seat' || mode === 'practice' || mode === 'pod';
   const menu = G.abilityMenu(g, x.land), idx = sp.re ? menu.findIndex(m => sp.re.test(m.label)) : menu.findIndex(m => m.ok) >= 0 ? menu.findIndex(m => m.ok) : 0;
@@ -232,7 +256,7 @@ for (const n of ["Mishra's Factory", 'Mutavault', 'Inkmoth Nexus', 'Creeping Tar
   check('Response menu: Rishadan Port is offered in response; Ba Sing Se (sorcery speed) is not', !!r && names.includes('Rishadan Port') && !names.includes('Ba Sing Se'), r ? names.join() : 'responseAbilities not exported'); }
 
 // ---- Pod: a land that targets what an opponent controls is offered every opponent's permanents, not only the nearest one
-for (const n of ['Strip Mine', 'Wasteland', 'Ghost Quarter', 'Rishadan Port', 'Otawara, Soaring City']) {
+for (const n of ['Strip Mine', 'Wasteland', 'Ghost Quarter', 'Rishadan Port', 'Otawara, Soaring City', 'Demolition Field', 'Encroaching Wastes', 'Memorial to War']) {
   const { g, os } = scene('pod', 31); mana(g); os.forEach(mana); os.forEach(o => { put(o, 'Command Beacon'); put(o, 'Serra Angel'); });
   const land = S[n].hand ? (() => { const i = inst(g, n); g.hand.push(i); return i; })() : put(g, n);
   const m = G.abilityMenu(g, land), idx = m.findIndex(e => e.ok); let opts = null;
@@ -245,11 +269,11 @@ for (const n of ['Strip Mine', 'Wasteland', 'Ghost Quarter', 'Rishadan Port', 'O
 for (const n of LANDS) {
   const sp = S[n]; if (!sp || sp.combat || sp.mana || sp.neutral) continue;
   const dev = () => { const P = G.newPod([deck, deck], [O, O], 21, ['Alex', 'Sam'], 0, [0, 1]); P.games.forEach(g => { G.keepOpening(g, []); D.seat(g); }); D.turn.begin(P.games[0]); P.games.forEach(clear); const g = P.games[0], o = P.games[1]; mana(g); mana(o); const x = {};
-    if (sp.hand) { x.land = inst(g, n); g.hand.push(x.land); } else x.land = put(g, n, { trig: sp.trig }); if (sp.pre) sp.pre(g, [o], x); if (sp.post) sp.post(g, [o], x); return { P, x }; };
+    if (sp.hand) { x.land = inst(g, n); g.hand.push(x.land); } else if (sp.gy) { x.land = inst(g, n); g.graveyard.push(x.land); } else x.land = put(g, n, { trig: sp.trig }); if (sp.pre) sp.pre(g, [o], x); if (sp.post) sp.post(g, [o], x); return { P, x }; };
   try {
     const A = dev(), B = dev(); const m = G.abilityMenu(A.P.games[0], A.x.land), idx = sp.re ? m.findIndex(e => sp.re.test(e.label)) : m.findIndex(e => e.ok);
     if (idx < 0) { check(label(n, 'remote') + ': usable', false, JSON.stringify(m)); mark(n, 'remote', 'FAIL'); continue; }
-    const iid = A.x.land.iid, run = gs => { const g = gs[0]; const p = g.battlefield.find(q => q.iid === iid) || g.hand.find(q => q.iid === iid); return G.useAbility(g, p, idx); };
+    const iid = A.x.land.iid, run = gs => { const g = gs[0]; const p = g.battlefield.find(q => q.iid === iid) || g.hand.find(q => q.iid === iid) || g.graveyard.find(q => q.iid === iid); return G.useAbility(g, p, idx); };
     const sent = [], asked = [];
     D.resolveSync(A.P.games, 0, run, q => { asked.push(q.seat + ':' + q.kind); const p = q.def && q.def.length ? q.def[0] : 'auto'; sent.push(p); return p; });
     D.resolveSync(B.P.games, 0, run, () => sent.shift());
@@ -335,6 +359,21 @@ const ent = (g, p, re) => { const m = G.abilityMenu(g, p); const i = m.findIndex
   const h1 = [g].concat(os).map(x => x.hand.length); G.applyEffects(g, G.parseEffects('Each player draws a card.').fx, null, [], null);
   check('#341-7 ...a table-wide "each player draws a card" still draws for every seat', [g].concat(os).every((x, k) => x.hand.length === h1[k] + 1), [g].concat(os).map((x, k) => x.hand.length - h1[k]).join()); }
 
+// ---- PRE-W2 (2026-12-06): the rules of the wave-2 lands that one scene does not show
+{ const { g } = scene('seat', 71); mana(g); const hg = put(g, 'Heap Gate'), m = G.abilityMenu(g, hg).find(e => /Treasure/.test(e.label));          // {T} and "tap an untapped Gate": two different permanents
+  check('Heap Gate alone: the Treasure ability is not usable (it cannot tap itself for both costs)', !!m && !m.ok, JSON.stringify(m));
+  const g2 = put(g, 'Talon Gates of Madara'); g2.tapped = true; const m2 = G.abilityMenu(g, hg).find(e => /Treasure/.test(e.label));
+  check('Heap Gate with only a tapped second Gate: not usable', !!m2 && !m2.ok, JSON.stringify(m2)); }
+for (const mode of ['practice', 'auto', 'seat', 'pod']) {          // Maze's End: ten Gates with different names win the game; the library's Gate with a new name is fetched first
+  const { g } = scene(mode, 73); mana(g); const me = put(g, "Maze's End");
+  const nine = ['Heap Gate', 'Talon Gates of Madara']; for (const n of nine) libHas(g, [n]); if (mode === 'seat' || mode === 'pod') g.ask = () => undefined;
+  const i = G.abilityMenu(g, me).findIndex(e => e.ok); G.useAbility(g, me, i); g.ask = null;
+  const gates = g.battlefield.filter(p => /Gate/.test(p.card.type_line || '')).map(p => p.card.name);
+  check(`Maze's End [${mode}]: fetches a Gate (two Gates in the library), is back in hand, no early win`, gates.length === 1 && g.hand.some(x => x.card.name === "Maze's End") && !g.won && !g.over, gates.join() + ' won ' + g.won); }
+for (const mode of ['practice', 'seat']) {          // Perilous Landscape: cycling from the hand ({U}{R}{W}: discard it, draw a card)
+  const { g } = scene(mode, 75); mana(g); const pl = inst(g, 'Perilous Landscape'); g.hand.push(pl); if (mode === 'seat') g.ask = () => undefined;
+  const m = G.abilityMenu(g, pl), i = m.findIndex(e => /Cycling/.test(e.label) && e.ok), h0 = g.hand.length; if (i >= 0) G.useAbility(g, pl, i); g.ask = null;
+  check(`Perilous Landscape [${mode}]: cycling from the hand discards it and draws a card`, i >= 0 && g.graveyard.includes(pl) && g.hand.length === h0, JSON.stringify(m)); }
 // ---- neutral lines (PRE-DECKS): the ability reads 'neutral' (understood, no game effect modelled), is not in the menu, and does not crash a game (Goldfish above)
 for (const n of LANDS) { const sp = S[n]; if (!sp || !sp.neutral) continue; const c = by(n), lines = (c.a.coverage || []).filter(v => !/^\{T\}: Add/.test(v.text));
   const { g } = scene('practice', 91); mana(g); const p = put(g, n), m = G.abilityMenu(g, p);

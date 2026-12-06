@@ -3579,7 +3579,7 @@
             if ((m48 = line.match(/^((?:\{[^}]+\})+): target creature token can't be blocked this turn\.?$/i))) { C48(m48[1], false, { tgt: { side: 'own', what: 'creature token' } }, [{ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['unblockable'], tokenOnly: true }]); (a.unblockAbs = a.unblockAbs || []).push({ cost: parseCost(m48[1]), token: true }); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // CT51: Deekah (a person's menu; the autopilot keeps its own unblockAbs)
             if ((m48 = line.match(/^((?:\{[^}]+\})+), \{t\}: target creature with power 2 or less can't be blocked this turn\.?$/i))) { C48(m48[1], true, { tgt: { side: 'own', what: 'creature pow2' } }, [{ type: 'pumpOne', self: false, p: 0, t: 0, keywords: ['unblockable'], maxPow: 2 }]); rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // CT51: Hazoret, Godseeker
             if ((m48 = line.match(/^((?:\{[^}]+\})+): ~ can't be blocked this turn except by creatures with haste\.?$/i))) { C48(m48[1], false, { tgt: { side: 'own', what: 'creature', self: true } }, [{ type: 'pumpOne', self: true, p: 0, t: 0, keywords: [], onlyHaste: true }]); a.unblockAb = { cost: parseCost(m48[1]), self: true, haste: true }; rec.status = 'neutral'; rec.tag = 'opp'; rec.mirror = true; continue; }          // CT51: Gingerbrute (a.unblockAb: the autopilot's own use)
-            if ((m48 = line.match(/^((?:\{[^}]+\})+), \{t\}, tap an untapped (creature|gate) you control: create a (food|treasure) token\.?$/i))) { const tk = m48[3].toLowerCase() === 'food' ? 'Food' : 'Treasure'; C48(m48[1], true, { tapN: 1, tapWhat: m48[2].toLowerCase() }, [{ type: 'tapCost', n: 1, what: m48[2].toLowerCase() }, { type: 'token', n: 1, tapped: false, creature: false, name: tk, artifact: true }], m48[2].toLowerCase() === 'creature' ? { autoGate: 'shireFood' } : null); rec.status = 'ok'; continue; }          // ENG-LOCK5: The Shire, Heap Gate: the permanent tapped is part of the cost (the generic reading dropped it, so the token was free); a person chooses which one
+            if ((m48 = line.match(/^((?:\{[^}]+\})+), \{t\}, tap an untapped (creature|gate) you control: create a (food|treasure) token\.?$/i))) { const tk = m48[3].toLowerCase() === 'food' ? 'Food' : 'Treasure'; C48(m48[1], true, { tapN: 1, tapWhat: m48[2].toLowerCase(), notSelf: true }, [{ type: 'tapCost', n: 1, what: m48[2].toLowerCase(), notSelf: true }, { type: 'token', n: 1, tapped: false, creature: false, name: tk, artifact: true }], m48[2].toLowerCase() === 'creature' ? { autoGate: 'shireFood' } : null); rec.status = 'ok'; continue; }          // ENG-LOCK5: The Shire, Heap Gate: the permanent tapped is part of the cost (the generic reading dropped it, so the token was free); a person chooses which one
             if (/^\{g\}, \{t\}, tap two untapped creatures you control: reveal a card from your hand or the top card of your library\. if you reveal a creature card this way, put it onto the battlefield\. activate only during your turn\.?$/i.test(line)) { C48('{G}', true, { tapN: 2, tapWhat: 'creature', notSelf: true }, [{ type: 'tapCost', n: 2, what: 'creature', notSelf: true }, { type: 'eladamriReveal' }], { only: [{ k: 'turn' }] }); a.eladamri = parseCost('{G}'); rec.status = 'ok'; continue; }          // ENG-LOCK5: Eladamri, Korvecdal (BUNDLE307: a.eladamri kept so the autopilot still activates it)
             if (/^\{t\}, tap x untapped artifacts you control: look at the top x cards of your library\. put one of those cards into your hand and the rest into your graveyard\.?$/i.test(line)) { C48('', true, { tapN: 'X', tapWhat: 'artifact', notSelf: true }, [{ type: 'tapCost', n: 'X', what: 'artifact', notSelf: true, xText: 'Tap X untapped artifacts you control: look at the top X cards of your library' }, { type: 'lookTake', look: 'XTAP', take: 1, toYard: true }]); rec.status = 'ok'; continue; }          // ENG-LOCK5: Glacian, Powerstone Engineer
             if ((m48 = line.match(/^((?:\{[^}]+\})+), \{t\}, tap x untapped artifacts you control: target creature gets \+x\/\+0 until end of turn\. activate only as a sorcery\.?$/i))) { C48(m48[1], true, { tapN: 'X', tapWhat: 'artifact', notSelf: true, tgt: { side: 'any', what: 'creature' } }, [{ type: 'tapCost', n: 'X', what: 'artifact', notSelf: true, xText: 'Tap X untapped artifacts you control: target creature gets +X/+0 until end of turn' }, { type: 'pumpOne', self: false, p: 'X', count: { zone: 'xvalue' }, t: 0, keywords: [] }], { only: [{ k: 'sorcery' }] }); rec.status = 'ok'; continue; }          // ENG-LOCK5: Secluded Starforge
@@ -7145,6 +7145,7 @@
       if (a.fetch) {                                                                                       // a fetch land really cracks: sacrifice it and fetch a land (see crackFetch)
         const fl = text.match(/(?:^|\n)\{T\}(?:, Pay (\d+) life)?, Sacrifice ~: Search your library for an? ([^.]*?) card[^.]*onto the battlefield( tapped)?/i);
         if (fl) a.fetchSpec = { types: /basic land/i.test(fl[2]) ? 'basic' : Object.keys(BASIC_TYPES).filter(t => new RegExp('\\b' + t + '\\b').test(fl[2])), tapped: !!fl[3], life: fl[1] ? +fl[1] : 0, untapAt: (text.match(/then if you control (four|\d+) or more lands, untap that land/i) || [])[1] ? ({ four: 4 })[text.match(/then if you control (four|\d+) or more lands, untap that land/i)[1].toLowerCase()] || +text.match(/then if you control (four|\d+) or more lands, untap that land/i)[1] : 0 };          // LAND-1: Fabled Passage
+        if (fl && /(?:^|\n)\{T\}: Add \{C\}\.?(?:\n|$)/i.test(text)) a.fetchOwnMana = { colors: new Set(['C']), amount: 1 };          // PRE-W2-LANDS: Perilous Landscape also taps for {C}: until it is sacrificed it is a mana source
       }
       a.produce = noMana ? null : { colors, amount };
       if (a.signet && a.isLand && a.produce) a.produce = { colors: new Set(a.signet), amount: 1 };          // GAPS8: Darkwater Catacombs & co ({1},{T}: Add {U}{B}): no mana alone (no separate {T}: Add {C}); with another source its mana pays the {1} and is replaced by the pair, one of each colour (manaUnits / canPay, FIX329-A), so two lands never make three mana
@@ -10689,7 +10690,7 @@
     o = o || {};
     if ((g.ask || inst.card.tribeBase) && !g.dry) chooseTribeOnEnter(g, inst);          // Metallic Mimic, Cavern of Souls: a person names the creature type
     const a = inst.card.a;
-    const perm = { iid: inst.iid, inst, card: inst.card, tapped: false, sick: false, produce: (a.fetchSpec || a.coffers || a.nykthos) ? null : a.produce, sacMana: a.sacMana && !a.veinCC, asLand: a.isLand || !!a.landToo, enteredTurn: g.turn, counters: 0, loyalty: Math.floor(a.loyalty * (a.isPlaneswalker ? counterMult(g) : 1) / (a.isPlaneswalker && !g.dry && g.opp && othersHave(g, 'vorinHalf') ? 2 : 1)), token: !!inst.card.isToken || !!o.token };          // o.token: a token copy of a card
+    const perm = { iid: inst.iid, inst, card: inst.card, tapped: false, sick: false, produce: (a.fetchSpec || a.coffers || a.nykthos) ? (a.fetchOwnMana || null) : a.produce, sacMana: a.sacMana && !a.veinCC, asLand: a.isLand || !!a.landToo, enteredTurn: g.turn, counters: 0, loyalty: Math.floor(a.loyalty * (a.isPlaneswalker ? counterMult(g) : 1) / (a.isPlaneswalker && !g.dry && g.opp && othersHave(g, 'vorinHalf') ? 2 : 1)), token: !!inst.card.isToken || !!o.token };          // o.token: a token copy of a card
     if (a.tendo) perm.charge = 1;
     if (a.emperor) { const act = activePlayer(g); perm.enterKey = act !== g ? turnKey(act) : (g.inWindow || g.inResponse || g.inRespond) && g.opp ? turnKey(g.opp) : null; }          // Codex on #358: in a pod the turn's owner, not the focused opponent          // TEACH-356: entered on another player's turn (flash): her loyalty abilities work at instant speed during that turn only
     if (o.asMdfcLand) { perm.asLand = true; perm.produce = { colors: a.mdfcProduce, amount: 1 }; perm.tapped = a.mdfcTapped; perm.mdfc = true; }
@@ -15568,7 +15569,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
           if (!dc) { dc = Object.assign({}, sc, { uid: key }); dc.a = Object.assign({}, sc.a); dc.a.triggers = (sc.a.triggers || []).filter(x => !x.fx.some(y => y.type === 'resonance')).concat(mine); g.deck.tokenCache[key] = dc; }
           if (!p.resonSave) p.resonSave = { produce: p.produce, asLand: p.asLand, sacMana: p.sacMana, loyalty: p.loyalty };          // what it was before it copied (restored at its controller's next turn)
           p.origCard = p.origCard || p.card; p.copyOf = sc.name; p.copyTs = nextTs(g); p.card = dc; p.resonUntil = true; p.sick = isCreaturePerm(p) && p.enteredTurn >= g.turn;
-          const da = dc.a; p.asLand = !!da.isLand; p.produce = da.isLand && !(da.fetchSpec || da.coffers || da.nykthos) ? da.produce : null; p.sacMana = da.isLand ? da.sacMana : p.resonSave.sacMana; if (!da.isPlaneswalker) p.loyalty = p.resonSave.loyalty;
+          const da = dc.a; p.asLand = !!da.isLand; p.produce = da.isLand && !(da.fetchSpec || da.coffers || da.nykthos) ? da.produce : da.isLand && da.fetchOwnMana || null; p.sacMana = da.isLand ? da.sacMana : p.resonSave.sacMana; if (!da.isPlaneswalker) p.loyalty = p.resonSave.loyalty;
           else p.loyalty = 0;          // a planeswalker copy has no loyalty counters (the Resonance is not entered as one): it goes to the graveyard as a state-based action
           know(g, p.card); touch(g);
           ev.push({ type: 'note', text: `${p.origCard.name} becomes a copy of ${sc.name} until your next turn (it keeps its own ability)`, source: p });
@@ -26158,6 +26159,34 @@ g.actSeq = (g.actSeq || 0) + 1;
     }
     touch(g);
   }
+  // PRE-W2-LANDS: Maze's End and The World Tree in a person's menu (the autopilot's use stays where it was: useAbilities)
+  function pw2LandMenu(g, p, a, add, tapWhy, tapPay, resolveAs) {
+    if (a.mazesEnd) {          // {3}, {T}, return this land to its owner's hand: search for a Gate card, put it onto the battlefield; ten Gates with different names win
+      const c = actCost(g, p, a.mazesEnd), gates = () => g.library.filter(i => i.card.a.isLand && /\bGate\b/.test(i.card.type_line || ''));
+      add("Return this land to its owner's hand: search your library for a Gate card, put it onto the battlefield", `${costText(c)}, {T}, return it to hand`, tapWhy(c), ev => {
+        if (!tapPay(c, `${costText(c)}, {T}, Return ${p.card.name} to its owner's hand: Search your library for a Gate card, put it onto the battlefield, then shuffle.`, ev)) return;
+        leavePerm(g, p, ev, 'hand'); flushLeaves(g, ev);
+        resolveAs(ev, 'Search your library for a Gate card, put it onto the battlefield, then shuffle.', e => {
+          const names = new Set(g.battlefield.filter(q => /\bGate\b/.test(q.card.type_line || '')).map(q => q.card.name)), gs = gates(); let gt = gs.find(i => !names.has(i.card.name)) || gs[0] || null;
+          if (gs.length > 1 && g.ask && !g.dry) gt = decide(g, { kind: 'search', options: gs.slice(), def: gt, optional: true, f: { filters: ['Gate'], dest: 'battlefield' }, source: p }) || null;
+          if (gt && g.library.includes(gt)) { g.library.splice(g.library.indexOf(gt), 1); enterWithTriggers(g, gt, {}, e); names.add(gt.card.name); e.push({ type: 'note', text: `${p.card.name}: ${gt.card.name} (${names.size} Gates)`, source: p }); }
+          shuffle(g.library, g.rnd); if (names.size >= 10) applyEffects(g, [{ type: 'win' }], p, e, null);
+        });
+      });
+    }
+    if (a.worldTreeGods) {          // {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, sacrifice this land: any number of God cards from your library onto the battlefield
+      const c = actCost(g, p, a.worldTreeGods), gods = () => g.library.filter(i => /\bGod\b/.test(i.card.type_line || '') && !i.card.a.isLand);
+      add('Sacrifice this land: search your library for any number of God cards, put them onto the battlefield', `${costText(c)}, {T}, sacrifice it`, tapWhy(c), ev => {
+        if (!tapPay(c, `${costText(c)}, {T}, Sacrifice ${p.card.name}: Search your library for any number of God cards, put them onto the battlefield, then shuffle.`, ev)) return;
+        sacPerm(g, p, ev); flushLeaves(g, ev);
+        resolveAs(ev, 'Search your library for any number of God cards, put them onto the battlefield, then shuffle.', e => {
+          let gs = gods(); if (gs.length && g.ask && !g.dry) gs = decide(g, { kind: 'search', options: gs.slice(), def: gs.slice(), multi: true, pick: gs.length, upTo: true, f: { filters: ['God'], dest: 'battlefield' }, source: p }) || [];
+          for (const i of gs) { const k = g.library.indexOf(i); if (k < 0) continue; g.library.splice(k, 1); enterWithTriggers(g, i, {}, e); }
+          shuffle(g.library, g.rnd); if (gs.length) e.push({ type: 'note', text: `${p.card.name}: ${gs.map(i => i.card.name).join(', ')} onto the battlefield`, source: p });
+        });
+      });
+    }
+  }
   function abilityList(g, p) {
     const out = [], a = p.card.a, onBf = g.battlefield.includes(p), inYard = !onBf && g.graveyard.includes(p);
     let blocked = null;
@@ -26369,6 +26398,7 @@ g.actSeq = (g.actSeq || 0) + 1;
           resolveAs(ev, 'Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.', e => applyEffects(g, a.glaciers.fx, p, e, null)); });
       }
       if (a.maze || a.korHaven) add(a.maze ? 'Untap target attacking creature; prevent all combat damage to and by it' : 'Prevent all combat damage dealt by target attacking creature', a.maze ? '{T}' : `${costText(a.korHaven.cost)}, {T}`, blocked || (p.tapped ? 'it is tapped' : null) || (g.opp ? 'used when creatures attack you: you are asked after blockers are declared' : 'needs an opponent: used when creatures attack you'), () => {});          // a combat ability: the defender is asked in combat (afterBlocks, d.ask); listed here so it is not missing from the menu
+      if (a.mazesEnd || a.worldTreeGods) pw2LandMenu(g, p, a, add, tapWhy, tapPay, resolveAs);          // PRE-W2-LANDS
     }
     if (a.silenceSac && onBf) {          // CT53: Ranger-Captain of Eos {sacrifice it}: a person's menu (the autopilot's use is silenceFirst, before a big spell): your opponents can't cast noncreature spells this turn
       add('Sacrifice: your opponents can\'t cast noncreature spells this turn', '', blocked || null, ev => {
