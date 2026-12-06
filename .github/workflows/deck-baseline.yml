@@ -41,6 +41,7 @@ env:
   LIVE: claude/visual-goldfish-calculator-1ztks5
 jobs:
   plan:
+    if: github.event_name == 'workflow_dispatch'          # belt and braces: nothing here may ever run from another event
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
