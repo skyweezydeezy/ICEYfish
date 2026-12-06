@@ -1,0 +1,65 @@
+{
+  "key": "74",
+  "entry": {
+    "file": "zimone-infinite-analyst.txt",
+    "name": "Zimone, Infinite Analyst (Zimone, Infinite Analyst)",
+    "stated": 3,
+    "verified": 3,
+    "commander": true,
+    "goldfish": {
+      "games": 20000,
+      "errors": 0,
+      "medianKill": 8,
+      "by2": 0,
+      "by3": 0,
+      "by4": 0,
+      "by5": 0.3,
+      "by6": 6.9,
+      "by7": 43.6,
+      "by8": 81.1,
+      "byT": 96.9,
+      "earliestKill": 5,
+      "killHist": [
+        0,
+        0,
+        0,
+        0,
+        0.25,
+        6.6,
+        36.755,
+        37.505,
+        12.585,
+        3.22,
+        3.085
+      ],
+      "cmdrMedian": 3,
+      "mana4": 4.06,
+      "winBy": {
+        "damage": 80.3,
+        "commander": 16.6
+      },
+      "topLine": null
+    },
+    "field": null,
+    "rules": {
+      "gameChangers": [
+        "Cyclonic Rift",
+        "Rhystic Study",
+        "Seedborn Muse"
+      ],
+      "massLandDenial": [],
+      "extraTurns": [],
+      "twoCardInfinite": 0,
+      "cheapTwoCard": [],
+      "floor": 3,
+      "why": [
+        "3 Game Changers (B1-B2 allow none)"
+      ]
+    },
+    "speedBracket": 3,
+    "speedRule": 2,
+    "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
+    "version": 401,
+    "date": "2026-12-06"
+  }
+}
