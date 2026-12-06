@@ -8,6 +8,8 @@
 // --write-timings [file] saves this run's seconds per file (default tests/timings.json, merged with what is there; CI shards write their own file).
 // --list prints the files this run would take, in order, with their recorded seconds, and exits.
 // --merge-timings DIR merges every timings*.json found in DIR (downloaded CI artifacts) into tests/timings.json and exits.
+// --changed [--base=<ref>] runs only the files the diff from base (default: the live branch; the merge-base is used) affects: changed test files, files that name a card whose parse / fx / data line changed,
+//   files that name a changed tool, and a small smoke set. It prints the list with the reason for each. Works with --list, --jobs and --shard i/N. (tools/lib/changed-tests.js)
 // An engine file over 60 s prints a SLOW warning (and a GitHub annotation): split it, or cut games that do not change what it proves.
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -17,6 +19,8 @@ const ji = args.indexOf('--jobs');
 const cores = (os.availableParallelism ? os.availableParallelism() : os.cpus().length) || 1;
 const jobs = Math.max(1, ji >= 0 ? parseInt(args[ji + 1], 10) || 1 : (ui ? Math.min(3, cores) : cores));
 const valueFlags = ['--jobs', '--shard', '--merge-timings'];
+const bi = args.findIndex(a => a === '--base' || a.startsWith('--base='));
+if (bi >= 0 && args[bi] === '--base') valueFlags.push('--base');
 const skip = new Set();
 args.forEach((a, i) => { if (valueFlags.includes(a)) skip.add(i + 1); });
 const wi = args.indexOf('--write-timings');
@@ -44,6 +48,15 @@ if (mi >= 0) {
 }
 const dir = path.join(__dirname, ui ? 'ui' : 'engine');
 let files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && (!only.length || only.some(o => f.includes(o)))).sort();
+let changedNote = () => {};
+if (args.includes('--changed')) {
+  let sel;
+  try { sel = require('../tools/lib/changed-tests.js').select({ root: path.join(__dirname, '..'), base: bi >= 0 ? (args[bi] === '--base' ? args[bi + 1] : args[bi].slice(7)) : undefined, dir: kind }); }
+  catch (e) { console.log('--changed: ' + e.message); process.exit(2); }
+  const keep = new Set(sel.files);
+  files = files.filter(f => keep.has(f));
+  changedNote = () => { console.log(`--changed from ${sel.base} (merge-base ${sel.mergeBase.slice(0, 9)}, ${sel.changed.length} changed path(s)): ${files.length} file(s) in this run`); for (const f of files) console.log('  ' + f.padEnd(34) + sel.reasons[f].join('; ')); };
+}
 // Recorded seconds per file; a file with no record counts as the average (so a new file is neither first nor last).
 const recorded = readJson(defaultTimings)[kind] || {};
 const known = files.filter(f => recorded[f] > 0).map(f => recorded[f]);
@@ -64,6 +77,7 @@ if (si >= 0) {
   shardNote = `shard ${m[1]}/${n}: ${files.length} files, about ${Math.round(load[idx])}s of work (shards: ${load.map(x => Math.round(x)).join(', ')} s)`;
   console.log(shardNote);
 }
+changedNote();
 let server = null;
 if (ui) server = spawn('python3', ['-m', 'http.server', '8800', '--bind', '127.0.0.1'], { cwd: path.join(__dirname, '..', 'goldfish', 'static'), stdio: 'ignore' });
 const started = Date.now();
