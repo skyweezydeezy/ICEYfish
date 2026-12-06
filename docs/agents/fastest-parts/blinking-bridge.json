@@ -1,0 +1,24 @@
+{
+ "key": "blinking-bridge.txt",
+ "entry": {
+  "opp": "second-draw.txt",
+  "seed": 3879,
+  "first": 1,
+  "turn": 5,
+  "round": 5,
+  "interaction": {
+   "blocks": 0,
+   "counters": 0,
+   "removal": 0,
+   "total": 0
+  },
+  "rarity": {
+   "goldfish": 20000,
+   "atOrBelow": 5,
+   "oneIn": 4000
+  },
+  "v": 401,
+  "stage1": 20000,
+  "stage2": 400
+ }
+}
