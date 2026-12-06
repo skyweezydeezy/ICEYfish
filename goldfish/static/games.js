@@ -13,7 +13,7 @@
   if (!G || !A) return;
   const { esc } = A;
   const $ = s => document.querySelector(s);
-  const RUNGS = 10, LIVES = 2, SIZES = [8, 16, 32, 64];
+  const RUNGS = 25, LIVES = 2, SIZES = [8, 16, 32, 64];
   // The Duel the ratings were played with (tools/lib/fastest.js DUEL_OPTS): a simulated match between two built-in decks uses exactly these rules.
   const DUEL_OPTS = { turns: 25, minLands: 2, maxLands: 5, freeMulligan: true, minHandSize: 5, oppLife: 40, startLife: 40, prioritizeCommander: true, idealLandRatio: 0.42, noMaxHand: false, turnTimer: false, bookCombos: [] };
   const store = {
@@ -79,31 +79,56 @@
   const seatSel = cls => `<label class="mg-seat">Your seat <select class="${cls}"><option value="human">I play my deck</option><option value="auto">Autopilot plays my deck</option></select></label>`;
 
   // ---- Ladder ----------------------------------------------------------------------------------------------------------------------------
-  // The ten rungs are spread evenly over the ratings: the first is the lowest-rated deck, the last the highest (the King of the Hill).
-  function rungsOf(list) {
-    const n = list.length, k = Math.min(RUNGS, n), out = [];
-    for (let i = 0; i < k; i++) out.push(list[k === 1 ? n - 1 : Math.round(i * (n - 1) / (k - 1))]);
-    return out;
+  // Up to 25 rungs: rung 1 is always the lowest-rated deck, the last the highest (the King of the Hill). The 23 between are drawn from bands spread over the ratings, so
+  // difficulty rises overall but not in strict order: each pick may come from a neighbouring band, and favours variety (a different colour identity and Commander
+  // Bracket from the two rungs before it). With 25 decks or fewer, every deck is a rung. rand: for the tests.
+  function rungsOf(list, rand) {
+    rand = rand || Math.random; const n = list.length;
+    if (n <= RUNGS) return list.slice();
+    const out = [list[0]], used = new Set([0, n - 1]), mids = RUNGS - 2, span = (n - 2) / mids, pad = Math.max(1, Math.ceil(span / 2));
+    for (let k = 0; k < mids; k++) {
+      const lo = 1 + Math.floor(k * span), hi = Math.max(lo, Math.ceil(1 + (k + 1) * span) - 1), mid = (lo + hi) / 2;
+      let best = -1, bestScore = Infinity;
+      for (let i = Math.max(1, lo - pad); i <= Math.min(n - 2, hi + pad); i++) {
+        if (used.has(i)) continue;
+        const d = list[i];
+        let sim = 0; out.slice(-2).forEach((q, j) => { if (q.colors && q.colors === d.colors) sim += j ? 2 : 3; if (q.bracket && q.bracket === d.bracket) sim += 1; });
+        const score = sim + Math.abs(i - mid) / span + rand() * 1.5;
+        if (score < bestScore) { bestScore = score; best = i; }
+      }
+      if (best < 0) for (let i = 1; i <= n - 2; i++) if (!used.has(i)) { best = i; break; }
+      used.add(best); out.push(list[best]);
+    }
+    out.push(list[n - 1]); return out;
   }
+  // Runs belong to the commander (the key is the sorted commander names, so edits to the rest of the deck keep the run): one run per commander, kept together.
+  const ladders = () => { let t = store.get('isf_ladder'); if (t && Array.isArray(t.rungs)) t = { byCmdr: { [t.deck || '']: t } }; return t && t.byCmdr ? t : { byCmdr: {} }; };          // an old single saved run moves under its own commander
+  const getRun = key => ladders().byCmdr[key] || null;
+  function putRun(key, L) { const t = ladders(); if (L) t.byCmdr[key] = L; else delete t.byCmdr[key]; store.set('isf_ladder', Object.keys(t.byCmdr).length ? t : null); }
+  let allRungs = false;          // the long list of rungs is folded to the current one and its neighbours until you ask
+  const rungFold = (n, near) => { const far = i => !near.includes(i) && i !== n - 1; return { far, btn: n > 4 ? `<button type="button" class="ghost mg-l-all" aria-expanded="${allRungs}">${allRungs ? 'Fold the list' : 'Show all ' + n + ' rungs'}</button>` : '', hide: i => !allRungs && n > 4 && far(i) }; };
   async function renderLadder() {
     const el = $('#mg-ladder'); if (!el) return;
     if (!haveDeck()) return needDeck(el);
     const list = await rated(), me = myDeckName();
-    let L = store.get('isf_ladder');
-    if (!L || L.deck !== myCommanders() || !Array.isArray(L.rungs)) L = null;
-    const best = (store.get('isf_ladder_best') || {})[myCommanders()] || 0;
+    const key = myCommanders();
+    let L = getRun(key);
+    if (!L || !Array.isArray(L.rungs)) L = null;
+    const best = (store.get('isf_ladder_best') || {})[key] || 0;
     if (!L) {
+      const pre = rungsOf(list), F = rungFold(pre.length, [0, 1]);
       el.innerHTML = `<div class="mg-body">
         <div class="pz-head"><h2>Ladder</h2></div>
-        <p class="hint">Climb ${RUNGS} built-in decks, from the lowest-rated to the highest: the King of the Hill. Win a game to move up a rung. A game with no winner is played again. Two lost games end the run.</p>
+        <p class="hint">Climb ${pre.length} built-in decks, from the lowest-rated to the highest: the King of the Hill. The rungs between are a mix of decks, easy to hard overall. Win a game to move up a rung. A game with no winner is played again. Two lost games end the run. Each commander keeps its own run: switch decks and come back, and it is where you left it; changes to the rest of the deck do not touch it.</p>
         <div class="pz-score"><span>Your deck <b>${esc(me)}</b></span><span>Best run <b>${best ? 'rung ' + best : '—'}</b></span></div>
-        <ol class="mg-rungs">${rungsOf(list).map((b, i) => `<li class="mg-rung"><span class="mg-no">${i + 1}</span><span class="mg-nm">${esc(short(b.name))}</span>${brChip(b)}${ratingChip(b)}</li>`).join('')}</ol>
+        <ol class="mg-rungs">${pre.map((b, i) => `<li class="mg-rung"${F.hide(i) ? ' hidden' : ''}><span class="mg-no">${i + 1}</span><span class="mg-nm">${esc(short(b.name))}</span>${brChip(b)}${ratingChip(b)}</li>`).join('')}</ol>${F.btn}
         <div class="row wrap">${seatSel('mg-l-seat')}<button type="button" class="primary mg-l-start">Start the climb</button></div></div>`;
-      el.querySelector('.mg-l-start').onclick = () => { store.set('isf_ladder', { id: runId(), deck: myCommanders(), rungs: rungsOf(list).map(b => b.file), at: 0, lives: LIVES, log: [], seat: el.querySelector('.mg-l-seat').value }); renderLadder(); };
+      const all0 = el.querySelector('.mg-l-all'); if (all0) all0.onclick = () => { allRungs = !allRungs; renderLadder(); };
+      el.querySelector('.mg-l-start').onclick = () => { putRun(key, { id: runId(), deck: key, rungs: pre.map(b => b.file), at: 0, lives: LIVES, log: [], seat: el.querySelector('.mg-l-seat').value }); renderLadder(); };          // the rungs previewed are the run's rungs, fixed from now on
       return;
     }
     const byFile = new Map(list.map(b => [b.file, b])), rungs = L.rungs.map(f => byFile.get(f) || { file: f, name: f, rating: '—', record: { wins: 0, losses: 0, draws: 0, games: 0 } });
-    const over = L.lives <= 0, king = L.at >= rungs.length;
+    const over = L.lives <= 0, king = L.at >= rungs.length, F = rungFold(rungs.length, [L.at - 1, L.at, L.at + 1]);
     const lives = '<span class="mg-lives" title="Lost games left">' + '♥'.repeat(Math.max(0, L.lives)) + '<span class="mg-lost">' + '♡'.repeat(LIVES - Math.max(0, L.lives)) + '</span></span>';
     const status = king ? `<div class="pz-banner win mg-banner"><b>👑 King of the Hill!</b> You beat all ${rungs.length} rungs with ${esc(me)}.</div>`
       : over ? `<div class="pz-banner lose mg-banner"><b>Run over on rung ${L.at + 1}.</b> ${esc(short(rungs[L.at].name))} stopped the climb.</div>` : '';
@@ -113,27 +138,28 @@
       ${status}
       <ol class="mg-rungs">${rungs.map((b, i) => { const res = L.log.filter(x => x.rung === i).map(x => x.r === 'win' ? '<span class="mg-w" title="Won">W</span>' : x.r === 'loss' ? '<span class="mg-l" title="Lost">L</span>' : '<span class="mg-d" title="No winner">D</span>').join('');
         const cls = i < L.at ? ' done' : i === L.at && !over && !king ? ' now' : '';
-        return `<li class="mg-rung${cls}"><span class="mg-no">${i < L.at ? '✓' : i + 1}</span><span class="mg-nm">${esc(short(b.name))}</span>${res}${brChip(b)}${ratingChip(b)}</li>`; }).join('')}</ol>
+        return `<li class="mg-rung${cls}"${F.hide(i) ? ' hidden' : ''}><span class="mg-no">${i < L.at ? '✓' : i + 1}</span><span class="mg-nm">${esc(short(b.name))}</span>${res}${brChip(b)}${ratingChip(b)}</li>`; }).join('')}</ol>${F.btn}
       ${over || king ? '' : `<div class="row wrap">${seatSel('mg-l-seat')}<button type="button" class="primary mg-l-play">Play rung ${L.at + 1}: ${esc(short(rungs[L.at].name))}</button></div>`}
       ${L.note ? `<p class="hint">${esc(L.note)}</p>` : ''}</div>`;
-    el.querySelector('.mg-l-new').onclick = () => { store.set('isf_ladder', null); renderLadder(); };
+    el.querySelector('.mg-l-new').onclick = () => { putRun(key, null); renderLadder(); };          // only this commander's run
+    const all1 = el.querySelector('.mg-l-all'); if (all1) all1.onclick = () => { allRungs = !allRungs; renderLadder(); };
     const seat = el.querySelector('.mg-l-seat'); if (seat) seat.value = L.seat || 'human';
     const play = el.querySelector('.mg-l-play');
     if (play) play.onclick = () => {
-      L.seat = seat.value; store.set('isf_ladder', L);
+      L.seat = seat.value; putRun(key, L);
       const rung = L.at, file = L.rungs[rung], id = L.id;
-      playMine(file, L.seat, 'Back to the Ladder', r => ladderResult(id, rung, file, r)).catch(e => { L.note = 'Could not start: ' + (e.message || e); store.set('isf_ladder', L); renderLadder(); });
+      playMine(file, L.seat, 'Back to the Ladder', r => ladderResult(key, id, rung, file, r)).catch(e => { L.note = 'Could not start: ' + (e.message || e); putRun(key, L); renderLadder(); });
     };
   }
-  function ladderResult(id, rung, file, r) {
-    const L = store.get('isf_ladder'); if (!L || L.id !== id || L.at !== rung || L.rungs[rung] !== file || L.lives <= 0) return;
+  function ladderResult(key, id, rung, file, r) {
+    const L = getRun(key); if (!L || L.id !== id || L.at !== rung || L.rungs[rung] !== file || L.lives <= 0) return;
     L.log.push({ rung, r }); L.note = '';
     if (r === 'win') L.at++;
     else if (r === 'loss') L.lives--;
     else L.note = 'No winner: that rung is played again.';
     const bestAll = store.get('isf_ladder_best') || {}, reached = L.at >= L.rungs.length ? L.rungs.length : L.at;
     if (reached > (bestAll[L.deck] || 0)) { bestAll[L.deck] = reached; store.set('isf_ladder_best', bestAll); }
-    store.set('isf_ladder', L);
+    putRun(key, L);
     renderLadder().catch(() => {});
   }
 
@@ -142,7 +168,8 @@
   function seedOrder(n) { let o = [1]; while (o.length < n) { const m = o.length * 2 + 1; o = o.flatMap(s => [s, m - s]); } return o; }
   const roundName = (size, r) => { const left = size >> r; return left === 2 ? 'Final' : left === 4 ? 'Semifinals' : left === 8 ? 'Quarterfinals' : 'Round of ' + left; };
   const need = bo => Math.floor(bo / 2) + 1;
-  function newCup(list, size, bestOf, field, seat) {
+  function newCup(list, size, bestOf, field, seat, format) {
+    const dbl = format === 'double'; if (dbl) bestOf = 1;
     const pool = list.slice();
     let chosen;
     if (field === 'top') chosen = pool.slice(-(size - 1));
@@ -153,14 +180,50 @@
       .sort((a, b) => b.rating - a.rating || (a.you ? -1 : 1));
     const order = seedOrder(size), first = [];
     for (let i = 0; i < size; i += 2) first.push({ a: order[i] - 1, b: order[i + 1] - 1, wa: 0, wb: 0, games: [], winner: null });
-    return { id: runId(), deck: myCommanders(), size, bestOf, field, seat, entrants, rounds: [first], round: 0 };
+    const T = { id: runId(), deck: myCommanders(), size, bestOf, field, seat, entrants, rounds: [first], round: 0, format: dbl ? 'double' : 'single' };
+    if (dbl) T.kinds = ['W'];          // what each stage is: W winners round, LP losers round pairing the survivors, LD losers round meeting the ones dropped from the winners bracket, GF grand final, GF2 its reset
+    return T;
   }
   const youIdx = T => T.entrants.findIndex(e => e.you);
   const myMatch = T => (T.rounds[T.round] || []).find(m => m.winner == null && (m.a === youIdx(T) || m.b === youIdx(T)));
-  const alive = T => T.rounds.every(r => r.every(m => m.winner == null || (m.a !== youIdx(T) && m.b !== youIdx(T)) || m.winner === youIdx(T)));
-  const champion = T => { const last = T.rounds[T.rounds.length - 1]; return last && last.length === 1 && last[0].winner != null ? last[0].winner : null; };
+  const isDouble = T => T.format === 'double' && Array.isArray(T.kinds);          // an old saved tournament has no format: single elimination
+  const lives = T => isDouble(T) ? 2 : 1;          // matches you may lose before you are out
+  const outStage = T => { const y = youIdx(T); let n = 0; for (let i = 0; i < T.rounds.length; i++) for (const m of T.rounds[i]) if ((m.a === y || m.b === y) && m.winner != null && m.winner !== y && ++n >= lives(T)) return i; return -1; };
+  const alive = T => outStage(T) < 0;
+  const champion = T => {
+    const last = T.rounds[T.rounds.length - 1]; if (!last || last.length !== 1 || last[0].winner == null) return null;
+    if (!isDouble(T)) return last[0].winner;
+    const k = T.kinds[T.kinds.length - 1];
+    return k === 'GF2' || (k === 'GF' && last[0].winner === last[0].a) ? last[0].winner : null;          // the losers-bracket deck winning the grand final plays one more (the reset)
+  };
+  // double elimination: the plan of stages for a bracket of 2^k decks (one bracket round per stage)
+  function cupPlan(size) { const k = Math.round(Math.log2(size)), p = ['W', 'LP']; for (let r = 2; r <= k; r++) { p.push('W', 'LD'); if (r < k) p.push('LP'); } p.push('GF'); return p; }
+  function stageName(T, i) {
+    if (!isDouble(T)) return roundName(T.size, i);
+    const k = T.kinds[i]; if (k === 'GF') return 'Grand final'; if (k === 'GF2') return 'Grand final reset';
+    const w = k === 'W', n = T.kinds.slice(0, i + 1).filter(x => (x === 'W') === w && x !== 'GF' && x !== 'GF2').length, tot = Math.round(Math.log2(T.size)) * (w ? 1 : 2) - (w ? 0 : 2);
+    return (w ? 'Winners ' : 'Losers ') + (n === tot ? 'final' : 'round ' + n);
+  }
+  function nextDouble(T) {
+    const r = T.rounds[T.round], K = T.kinds; if (r.some(m => m.winner == null)) return false;
+    const last = K[K.length - 1]; if (last === 'GF2') return false;
+    const mk = (a, b) => ({ a, b, wa: 0, wb: 0, games: [], winner: null }), pairs = l => { const o = []; for (let i = 0; i + 1 < l.length; i += 2) o.push(mk(l[i], l[i + 1])); return o; };
+    let nk, nx;
+    if (last === 'GF') { const m = r[0]; if (m.winner === m.a) return false; nk = 'GF2'; nx = [mk(m.a, m.b)]; }
+    else {
+      nk = cupPlan(T.size)[K.length];
+      const win = i => T.rounds[i].map(m => m.winner), lose = i => T.rounds[i].map(m => m.winner === m.a ? m.b : m.a);
+      const lw = K.lastIndexOf('W'), ll = Math.max(K.lastIndexOf('LP'), K.lastIndexOf('LD'));
+      if (nk === 'W') nx = pairs(win(lw));
+      else if (nk === 'LP') nx = pairs(ll < 0 ? lose(lw) : win(ll));
+      else if (nk === 'LD') { const lb = win(ll), dr = lose(lw).reverse(); nx = lb.map((x, i) => mk(x, dr[i])); }          // reversed, so a deck does not meet again the one it just played
+      else nx = [mk(win(lw)[0], win(ll)[0])];
+    }
+    T.rounds.push(nx); K.push(nk); T.round++; return true;
+  }
   function score(T, m, w) { if (w === m.a) m.wa++; else if (w === m.b) m.wb++; m.games.push(w == null ? 'd' : w === m.a ? 'a' : 'b'); const k = need(T.bestOf); if (m.wa >= k) m.winner = m.a; else if (m.wb >= k) m.winner = m.b; }
   function nextRound(T) {          // every match of the round is decided: pair the winners
+    if (isDouble(T)) return nextDouble(T);
     const r = T.rounds[T.round]; if (r.some(m => m.winner == null) || r.length === 1) return false;
     const nx = []; for (let i = 0; i < r.length; i += 2) nx.push({ a: r[i].winner, b: r[i + 1].winner, wa: 0, wb: 0, games: [], winner: null });
     T.rounds.push(nx); T.round++; return true;
@@ -175,7 +238,7 @@
     for (const m of todo) {
       const A1 = T.entrants[m.a], B1 = T.entrants[m.b];
       if (!current(T)) return false;
-      say(`${roundName(T.size, T.round)}: ${A1.name} vs ${B1.name} (${++n} of ${todo.length})…`);
+      say(`${stageName(T, T.round)}: ${A1.name} vs ${B1.name} (${++n} of ${todo.length})…`);
       let draws = 0;
       while (m.winner == null) {
         const w = await simGame(A1.file, B1.file, rnd(), m.games.length % 2);
@@ -215,25 +278,26 @@
       const max = SIZES.filter(s => s - 1 <= list.length);
       el.innerHTML = `<div class="mg-body">
         <div class="pz-head"><h2>Tournament</h2></div>
-        <p class="hint">A single-elimination bracket, seeded by rating. Every match is best of three: lose two games and you are out. The matches between built-in decks are played by the engine, with the same Duel rules the ratings come from.</p>
+        <p class="hint">Seeded by rating. Single elimination: every match is best of three, lose one match and you are out. Double elimination: a winners bracket and a losers bracket, each match a single game, and a deck is out after losing two matches; the winners-bracket champion meets the losers-bracket champion in the grand final, and if the losers-bracket deck wins it they play once more (the reset). The matches between built-in decks are played by the engine, with the same Duel rules the ratings come from.</p>
         <div class="row wrap"><label>Decks <select class="mg-c-size">${max.map(s => `<option value="${s}"${s === 16 ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
+          <label>Format <select class="mg-c-fmt"><option value="single">Single elimination, best of three</option><option value="double">Double elimination, single games</option></select></label>
           <label>Field <select class="mg-c-field"><option value="random">Random built-in decks</option><option value="top">The highest-rated decks</option></select></label>
           ${seatSel('mg-c-seat')}<button type="button" class="primary mg-c-start">Draw the bracket</button></div></div>`;
-      el.querySelector('.mg-c-start').onclick = () => { store.set('isf_cup', newCup(list, +el.querySelector('.mg-c-size').value, 3, el.querySelector('.mg-c-field').value, el.querySelector('.mg-c-seat').value)); renderCup(); };
+      el.querySelector('.mg-c-start').onclick = () => { store.set('isf_cup', newCup(list, +el.querySelector('.mg-c-size').value, 3, el.querySelector('.mg-c-field').value, el.querySelector('.mg-c-seat').value, el.querySelector('.mg-c-fmt').value)); renderCup(); };
       return;
     }
     const y = youIdx(T), mine = myMatch(T), ch = champion(T), out = !alive(T);
     const pending = T.rounds[T.round].some(m => m.winner == null && m !== mine);
     const head = ch != null ? (ch === y ? `<div class="pz-banner win mg-banner"><b>🏆 Champion!</b> ${esc(nameOf(T, y))} won the ${T.size}-deck tournament.</div>` : `<div class="pz-banner ${out ? 'lose' : 'win'} mg-banner"><b>${esc(nameOf(T, ch))} won the tournament.</b></div>`)
-      : out ? `<div class="pz-banner lose mg-banner"><b>You are out in the ${roundName(T.size, T.rounds.findIndex(r => r.some(m => (m.a === y || m.b === y) && m.winner != null && m.winner !== y)))}.</b> The bracket can play on to its champion.</div>` : '';
+      : out ? `<div class="pz-banner lose mg-banner"><b>You are out in the ${stageName(T, outStage(T))}.</b> The bracket can play on to its champion.</div>` : '';
     const opp = mine ? (mine.a === y ? mine.b : mine.a) : null, gameNo = mine ? mine.games.length + 1 : 0;
-    const act = ch != null ? '' : mine ? (pending ? `<button type="button" class="primary mg-c-sim">Play the other matches of the ${roundName(T.size, T.round)}</button>` : `${seatSel('mg-c-seat')}<button type="button" class="primary mg-c-play">Play game ${gameNo} vs ${esc(nameOf(T, opp))} (${mine.a === y ? mine.wa : mine.wb}–${mine.a === y ? mine.wb : mine.wa})</button>`)
+    const act = ch != null ? '' : mine ? (pending ? `<button type="button" class="primary mg-c-sim">Play the other matches of the ${stageName(T, T.round)}</button>` : `${seatSel('mg-c-seat')}<button type="button" class="primary mg-c-play">Play game ${gameNo} vs ${esc(nameOf(T, opp))} (${mine.a === y ? mine.wa : mine.wb}–${mine.a === y ? mine.wb : mine.wa})</button>`)
       : `<button type="button" class="primary mg-c-sim">${out ? 'Play the bracket to the end' : 'Play the other matches'}</button>`;
     el.innerHTML = `<div class="mg-body">
       <div class="pz-head"><h2>Tournament</h2><button type="button" class="ghost mg-c-new">${ch != null || out ? 'New tournament' : 'Give up'}</button></div>
-      <div class="pz-score" role="status"><span>Your deck <b>${esc(nameOf(T, y))}</b>, seed ${y + 1} of ${T.size}</span><span>${esc(ch != null ? 'Finished' : roundName(T.size, T.round))}</span><span>Best of ${T.bestOf}</span></div>
+      <div class="pz-score" role="status"><span>Your deck <b>${esc(nameOf(T, y))}</b>, seed ${y + 1} of ${T.size}</span><span>${esc(ch != null ? 'Finished' : stageName(T, T.round))}</span><span>${isDouble(T) ? 'Double elimination' : 'Best of ' + T.bestOf}</span></div>
       ${head}<div class="row wrap mg-act">${act}</div><p class="hint mg-say" role="status"></p>
-      <div class="mg-bracket">${T.rounds.map((r, i) => `<details class="mg-round"${i === T.rounds.length - 1 || r.some(m => m.a === y || m.b === y) && i === T.round ? ' open' : ''}><summary><b>${roundName(T.size, i)}</b><span class="pz-n">${r.filter(m => m.winner != null).length}/${r.length}</span></summary><div class="mg-matches">${r.map(m => matchHtml(T, m)).join('')}</div></details>`).join('')}</div></div>`;
+      <div class="mg-bracket">${T.rounds.map((r, i) => `<details class="mg-round"${i === T.rounds.length - 1 || r.some(m => m.a === y || m.b === y) && i === T.round ? ' open' : ''}><summary><b>${stageName(T, i)}</b><span class="pz-n">${r.filter(m => m.winner != null).length}/${r.length}</span></summary><div class="mg-matches">${r.map(m => matchHtml(T, m)).join('')}</div></details>`).join('')}</div></div>`;
     const say = t => { const s = el.querySelector('.mg-say'); if (s) s.textContent = t; };
     el.querySelector('.mg-c-new').onclick = () => { store.set('isf_cup', null); renderCup(); };
     const seat = el.querySelector('.mg-c-seat'); if (seat) seat.value = T.seat || 'human';
@@ -263,6 +327,6 @@
     renderCup().catch(() => {});
   }
 
-  window.ISFGames = { pick, rated, seedOrder, rungsOf, newCup, nextRound, score, champion, myMatch, simGame, ratings };          // for the tests
+  window.ISFGames = { pick, rated, seedOrder, rungsOf, ladders, getRun, putRun, newCup, nextRound, score, champion, myMatch, alive, stageName, simGame, ratings };          // for the tests
   if (document.body.dataset.view === 'puzzle') pick(shown());
 })();
