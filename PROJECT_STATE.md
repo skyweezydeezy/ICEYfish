@@ -996,3 +996,4 @@ PR #368 merged a2d45db9, deploy success, "Version 329" 9bc4f568. SPLIT-B (claude
   Not started: startup cache (measure first, later); automatic timings refresh (optional, owner not asked).
 - PRE-W2-INT phase 2 uses deck-baseline.yml (first real use) instead of helper sessions.
 - [V] Owner 2026-12-06 ~14:10Z: "Merge the precons." = go for the precons wave 2 PR: MAIN ships it with tools/ship.sh as soon as PRE-W2-INT opens it and "engine" is green (no further ask).
+- [V] v415 #489 TOOL-QUEUE: tools/engine/precon-queue.js (queue refreshed: 0 ready now; wave-3 top 15 = 92 cards, starts Reap the Tides) + tools/engine/timing-brief.js (docs/agents/TIMING-BRIEF.md, 45 cards, 4 fix classes).
