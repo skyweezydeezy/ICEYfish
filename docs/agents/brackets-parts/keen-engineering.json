@@ -1,0 +1,59 @@
+{
+ "file": "keen-engineering.txt",
+ "entry": {
+  "file": "keen-engineering.txt",
+  "name": "Keen Engineering (Sai, Master Thopterist)",
+  "stated": 2,
+  "verified": 3,
+  "commander": true,
+  "goldfish": {
+   "games": 20000,
+   "errors": 0,
+   "medianKill": 8,
+   "by2": 0,
+   "by3": 0,
+   "by4": 0,
+   "by5": 0.5,
+   "by6": 5.7,
+   "by7": 32.3,
+   "by8": 72.5,
+   "byT": 98.5,
+   "earliestKill": 5,
+   "killHist": [
+    0,
+    0,
+    0,
+    0,
+    0.485,
+    5.22,
+    26.56,
+    40.23,
+    21.555,
+    4.475,
+    1.475
+   ],
+   "cmdrMedian": 3,
+   "mana4": 4.8,
+   "winBy": {
+    "damage": 98.3,
+    "commander": 0.2
+   },
+   "topLine": null
+  },
+  "field": null,
+  "rules": {
+   "gameChangers": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "twoCardInfinite": 0,
+   "cheapTwoCard": [],
+   "floor": 1,
+   "why": []
+  },
+  "speedBracket": 3,
+  "speedRule": 2,
+  "reason": "speed says B3 (median kill T8); card rules say at least B1",
+  "version": 407,
+  "date": "2026-12-06"
+ }
+}
