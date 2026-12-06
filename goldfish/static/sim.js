@@ -3014,6 +3014,20 @@
         { const af = line.match(/^(spells|creature and planeswalker spells|artifact creature spells) you cast have affinity for artifacts\.?$/i); if (af) { a.statics.reducers.push({ filter: 'affinityAll', spell: { spells: 'any', 'creature and planeswalker spells': 'creaturePw', 'artifact creature spells': 'artCreature' }[af[1].toLowerCase()], n: 1 }); rec.status = 'ok'; continue; } }          // Sami, Tezzeret, Mycosynth Golem
         if (/^(?:delirium — )?~ costs \{2\} less to cast as long as there are four or more card types among cards in your graveyard\.?$/i.test(line)) { a.condReduce = { n: 2, cond: 'delirium' }; rec.status = 'ok'; continue; }          // Drag to the Roots
         if (/^at the beginning of your upkeep, if you control four or more demons with different names, you win the game\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'win', cond: { kind: 'controlDistinct', what: 'demon', min: 4 } }]); continue; }          // Liliana's Contract
+        // ---- PRE-W2C (precon wave 2, part C) parse lines: Biovisionary, Glimmer Lens, Go-Shintai of Life's Origin, Goldwardens' Gambit, Happily Ever After, Harmonious Archon, Heroic Reinforcements, Kynaios and Tiro of Meletis, Mayael's Aria, Neyali, Trace of Abundance
+        if (/^at the beginning of the end step, if you control four or more creatures named ~, you win the game\.?$/i.test(line)) { TR(['end'], [{ type: 'win', cond: { kind: 'pre2cNamed', n: 4 } }], { each: true }); continue; }          // PRE-W2C Biovisionary (every end step, yours or not)
+        if (a.isEquipment && /^for mirrodin!(?: \(.*\))?$/i.test(line)) { a.triggers.push({ kinds: ['etb'], fx: [{ type: 'pre2cMirrodin' }], text: raw }); rec.status = 'ok'; continue; }          // PRE-W2C Glimmer Lens (For Mirrodin!: a 2/2 red Rebel token, then attach this to it)
+        if (/^whenever equipped creature and at least one other creature attack, draw a card\.?$/i.test(line)) { TR(['equippedAttack'], [{ type: 'draw', n: 1 }], { withOther: true }); continue; }          // PRE-W2C Glimmer Lens (the attack check counts the whole attack)
+        if (/^\{w\}\{u\}\{b\}\{r\}\{g\}, \{t\}: return target enchantment card from your graveyard to the battlefield\.?$/i.test(line)) { a.activated.push({ cost: parseCost('{W}{U}{B}{R}{G}'), tap: true, fx: [{ type: 'yardBack', what: 'enchantment', dest: 'battlefield' }], text: raw }); rec.status = 'ok'; continue; }          // PRE-W2C Go-Shintai of Life's Origin
+        if (a.isInstantSorcery && /^create five 2\/2 red rebel creature tokens\. they gain haste until end of turn\. for each of those tokens, you may attach an equipment you control to it\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2cGambit' }); rec.status = 'ok'; continue; }          // PRE-W2C Goldwardens' Gambit
+        if (/^when (?:~|this enchantment) enters, each player gains 5 life and draws a card\.?$/i.test(line)) { TR(['etb'], [{ type: 'pre2cEachGainDraw' }]); continue; }          // PRE-W2C Happily Ever After (every seat of a duel or a pod: the old reading gave only the caster a card and nobody life)
+        if (/^at the beginning of your upkeep, if there are five colors among permanents you control, there are six or more card types among permanents you control and\/or cards in your graveyard, and your life total is greater than or equal to your starting life total, you win the game\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'win', cond: { kind: 'pre2cHappy' } }]); continue; }          // PRE-W2C Happily Ever After
+        if (/^non-archon creatures have base power and toughness 3\/3\.?$/i.test(line)) { a.statics.archonBase = true; rec.status = 'ok'; continue; }          // PRE-W2C Harmonious Archon (layer 7b: archonBase)
+        if (a.isInstantSorcery && /^create two 1\/1 white soldier creature tokens\. until end of turn, creatures you control get \+1\/\+1 and gain haste\.?$/i.test(line)) { a.spellFx.push({ type: 'pre2cHeroic' }); rec.status = 'ok'; continue; }          // PRE-W2C Heroic Reinforcements (only the creatures there as it resolves, the new Soldiers included)
+        if (/^at the beginning of your end step, draw a card\. each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card\.?$/i.test(line)) { TR(['end'], [{ type: 'pre2cKynaios' }]); continue; }          // PRE-W2C Kynaios and Tiro of Meletis
+        if (/^at the beginning of your upkeep, put a \+1\/\+1 counter on each creature you control if you control a creature with power 5 or greater\. then you gain 10 life if you control a creature with power 10 or greater\. then you win the game if you control a creature with power 20 or greater\.?$/i.test(line)) { TR(['upkeep'], [{ type: 'pre2cAria' }]); continue; }          // PRE-W2C Mayael's Aria
+        if (/^attacking tokens you control have double strike\.?$/i.test(line)) { a.statics.neyaliDS = true; rec.status = 'ok'; continue; }          // PRE-W2C Neyali, Suns' Vanguard (kwWalk); the exile-and-play trigger is the older 'neyali' fx
+        if (a.isAura && /^enchanted land has shroud\.?(?: \(.*\))?$/i.test(line)) { a.landShroud = true; rec.status = 'ok'; continue; }          // PRE-W2C Trace of Abundance (kwWalk)
         if (/^whenever a kraken, leviathan, octopus, or serpent you control deals combat damage to a player, create a 9\/9 blue kraken creature token\.?$/i.test(line)) { a.triggers.push({ kinds: ['combatDamage'], who: 'a kraken|leviathan|octopus|serpent you control', fx: [{ type: 'token', n: 1, tapped: false, creature: true, p: 9, t: 9, colors: ['U'], subtypes: ['Kraken'], keywords: [], artifact: false, name: 'Kraken' }], text: raw }); rec.status = 'ok'; continue; }          // Spawning Kraken (TEACH-454: each creature that connects makes its own 9/9: the per-creature branch of the combatDamage loop)
         if (/^when ~ is put into a graveyard from the battlefield, for each hatchling counter on it, create a 1\/1 black insect creature token with flying\.?$/i.test(line)) { TR(['dies'], [{ type: 'token', n: 'SRCCOUNTERS', tapped: false, creature: true, p: 1, t: 1, colors: ['B'], subtypes: ['Insect'], keywords: ['flying'], artifact: false, name: 'Insect' }], { who: '~', keepRamp: true }); continue; }          // Eumidian Hatchery (a land: keepRamp lets a noncreature's "put into a graveyard" trigger fire)
         if (/^whenever equipped creature dies, you may reveal cards from the top of your library until you reveal a creature card that shares a creature type with it\. put that card into your hand and the rest on the bottom of your library in a random order\.?$/i.test(line)) { TR(['dies'], [{ type: 'revealCreature' }], { who: 'equipped creature' }, 'partial'); continue; }          // Heirloom Blade (any creature card)
@@ -7573,6 +7587,7 @@
     if (info.graaz && graazOn(g, p)) n += (k === 'p' ? 5 : 3) - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // Graaz: base 5/3
     if (info.porcelain && g.battlefield.includes(p)) { const c = g.battlefield.filter(isCreaturePerm).length; n += c - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0)); }          // Porcelain Gallery
     if (humilityBase(g, p)) n += 1 - (p.animated ? p.animated[k] : k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // Humility: base power and toughness 1/1 (T-146 part C; the layer 7b record is in baseSets)
+    if (archonBase(g, p)) n += 3 - (p.animated ? p.animated[k] : k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // PRE-W2C Harmonious Archon: base 3/3
     if (p.baseTimed && isCreaturePerm(p)) n += p.baseTimed[k] - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // T-139 part 3: Will Kenrith's +2: base power and toughness 0/3
     if (p.r2004Base && isCreaturePerm(p)) n += p.r2004Base[k] - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // R20-04 Seven of Nine, Unassimilated: base 7/9
     if (p.baseTurn && p.baseTurn.turn === turnSeq(g) && isCreaturePerm(p)) n += p.baseTurn[k] - (k === 'p' ? (p.card.a.power || 0) : (p.card.a.toughness || 0));          // Teach commanders slice 3: base power and toughness until end of turn (Lord of the Nazgul, Minsc)
@@ -7588,7 +7603,7 @@
     for (const la of info.lifeAnthems) if (g.life >= (g.opts.startLife || 40) + la.over) n += k === 'p' ? la.p : la.t;
     for (const l of info.lieutenants) if (g.battlefield.some(q => q.card.commander)) n += l.src === p ? (k === 'p' ? l.lt.sp : l.lt.st) : (k === 'p' ? l.lt.op : l.lt.ot);
     if (g.gauntletSeen || (g.opp && g.opp.gauntletSeen)) for (const q of bothSides(g)) if (q.card.a.gauntletAnthem && q.gauntletColor && colorsOf(g, p.card).includes(q.gauntletColor)) n += 1;          // Gauntlet of Power
-    if (info.porcelain || info.graaz || p.baseTimed || p.r2004Base || p.baseTurn || g.baseEot || info.worldOoze || (tableHas(g, 'statics.humility') && humilityBase(g, p))) n += setDeltaLegacy(g, p, k, info);
+    if (info.porcelain || info.graaz || p.baseTimed || p.r2004Base || p.baseTurn || g.baseEot || info.worldOoze || (tableHas(g, 'statics.humility') && humilityBase(g, p)) || archonBase(g, p)) n += setDeltaLegacy(g, p, k, info);
     if (p.token && tableHas(g, 'koll') && isCreaturePerm(p) && g.battlefield.some(q => q.attachedTo === p.iid && q !== p)) n += g.battlefield.filter(q => q.card.a.koll && !q.phased).length;          // Koll, the Forgemaster: creature tokens you control that are enchanted or equipped get +1/+1
     if (info.inspiringLeader && p.token && g.battlefield.some(q => q.card.commander && isCreaturePerm(q))) n += info.inspiringLeader * 2;          // Inspiring Leader
     if (info.tenLands && g.battlefield.filter(q => q.asLand).length >= 10) n += k === 'p' ? info.tenLands.p : info.tenLands.t;          // Fecund Greenshell
@@ -7673,12 +7688,15 @@
   // T-146 stage 1: layer 7 (CR 613.4). 7a characteristic-defining abilities, 7b effects that set base power and/or toughness (the one with the latest timestamp wins, 613.7),
   // 7c modifications (anthems, counters, pumps: additive, so timestamps do not matter), 7d switching. The old formulas stay for every board where no effect sets a base:
   // setActive() says when one might (Biomass Mutation, March of the World Ooze, Porcelain Gallery, Will Kenrith's +2, Tree of Perdition's swap).
-  function setActive(g, p) { return !!(p.baseTimed || p.r2004Base || (p.baseTurn && p.baseTurn.turn === turnSeq(g)) || p.setT != null || (g.baseEot && g.baseEot.turn === g.turn) || bfInfo(g).porcelain || bfInfo(g).worldOoze || (bfInfo(g).graaz && graazOn(g, p)) || (tableHas(g, 'statics.humility') && !!humilityBase(g, p)) || (tableHas(g, 'attachBase') && g.battlefield.some(q => q.attachedTo === p.iid && q.card.a.attachBase))); }          // CT48: Octopus Umbra
+  function setActive(g, p) { return !!(p.baseTimed || p.r2004Base || (p.baseTurn && p.baseTurn.turn === turnSeq(g)) || p.setT != null || (g.baseEot && g.baseEot.turn === g.turn) || bfInfo(g).porcelain || bfInfo(g).worldOoze || (bfInfo(g).graaz && graazOn(g, p)) || (tableHas(g, 'statics.humility') && !!humilityBase(g, p)) || !!archonBase(g, p) || (tableHas(g, 'attachBase') && g.battlefield.some(q => q.attachedTo === p.iid && q.card.a.attachBase))); }          // CT48: Octopus Umbra
   // every effect that sets the base size of p right now: { ts, src, text, pv, tv } (pv / tv null = that stat is not set)
+  // PRE-W2C Harmonious Archon: non-Archon creatures (every seat's) have base power and toughness 3/3 (layer 7b); with Humility out the Archon has no abilities, so nothing happens
+  function archonBase(g, p) { if (!tableHas(g, 'statics.archonBase') || !isCreaturePerm(p) || (tableHas(g, 'statics.humility') && humilityTs(g) >= 0) || hasSubtype(p.card, ['archon'])) return null; let s = null; for (const q of allSides(g)) if (q.card.a.statics.archonBase && !q.phased && (!s || (q.ts || 0) >= (s.ts || 0))) s = q; return s ? { ts: s.ts || 0, src: s, text: 'base power and toughness 3/3 (Harmonious Archon)', pv: 3, tv: 3 } : null; }
   function baseSets(g, p) {
     const out = [], info = bfInfo(g), mine = g.battlefield.includes(p), cr = isCreaturePerm(p);
     const src = f => g.battlefield.find(f) || null;
     { const hb = humilityBase(g, p); if (hb) out.push(hb); }          // Humility (T-146 part C)
+    { const ab = archonBase(g, p); if (ab) out.push(ab); }          // PRE-W2C Harmonious Archon
     if (info.porcelain && mine && cr) { const n = g.battlefield.filter(isCreaturePerm).length, s = src(q => q.card.a.porcelain && q.unlocked); out.push({ ts: s ? s.ts || 0 : 0, src: s, text: 'base power and toughness each equal to the number of creatures you control', pv: n, tv: n }); }
     if (p.baseTurn && p.baseTurn.turn === turnSeq(g) && cr) out.push({ ts: p.baseTurn.ts || 0, src: null, text: 'base power and toughness ' + p.baseTurn.p + '/' + p.baseTurn.t + ' until end of turn', pv: p.baseTurn.p, tv: p.baseTurn.t });          // Teach commanders slice 3
     if (p.baseTimed && cr) out.push({ ts: p.baseTimed.ts || 0, src: p.baseTimed.src || null, text: 'base power and toughness ' + p.baseTimed.p + '/' + p.baseTimed.t + ' until your next turn', pv: p.baseTimed.p, tv: p.baseTimed.t });
@@ -7812,6 +7830,8 @@
     if ((k === 'first strike' || k === 'vigilance' || k === 'lifelink') && bfInfo(g).greymonds && isCreaturePerm(p) && matchesFilter(p.card, 'human') && bfInfo(g).greymonds.some(q => q.greyChosen && q.greyChosen.includes(k))) { if (B(col ? fts(g, q => q.card.a.greymond) : 0)) return true; }          // Greymond, Avacyn's Stalwart
     if (k === 'lifelink' && bfInfo(g).sorinLife && g.activeTurn !== false && (isCreaturePerm(p) || p.card.a.isPlaneswalker) && g.battlefield.includes(p)) { if (B(col ? fts(g, q => q.card.a.statics.sorinLife) : 0)) return true; }          // Sorin, Vengeful Bloodlord: during your turn, your creatures and planeswalkers
     if ((k === 'double strike' || k === 'haste') && g.activeTurn !== false && tableHas(g, 'statics.smithKw') && isCreaturePerm(p) && g.battlefield.includes(p) && g.battlefield.some(q => q.card.a.statics.smithKw) && g.battlefield.some(e => e.card.a.isEquipment && e.attachedTo === p.iid)) { if (B(col ? fts(g, q => q.card.a.statics.smithKw) : 0)) return true; }          // R8-09b: Blacksmith's Talent level 3, during your turn
+    if (k === 'double strike' && p.token && p.attacking && isCreaturePerm(p) && tableHas(g, 'statics.neyaliDS') && g.battlefield.includes(p) && g.battlefield.some(q => q.card.a.statics.neyaliDS && !q.phased)) { if (B(col ? fts(g, q => q.card.a.statics.neyaliDS) : 0)) return true; }          // PRE-W2C Neyali, Suns' Vanguard: attacking tokens you control
+    if (k === 'shroud' && p.asLand && tableHas(g, 'landShroud') && g.battlefield.some(q => q.card.a.landShroud && q.attachedTo === p.iid && !q.phased)) { if (B(col ? fts(g, q => q.card.a.landShroud && q.attachedTo === p.iid) : 0)) return true; }          // PRE-W2C Trace of Abundance: enchanted land has shroud
     if (k === 'vigilance' && bfInfo(g).lieutVig && isCreaturePerm(p) && g.battlefield.includes(p) && bfInfo(g).lieutVig.some(q => !q.phased) && g.battlefield.some(q => q.card.commander)) { if (B(col ? fts(g, q => q.card.a.statics.lieutVig) : 0)) return true; }          // PRE-W1B Angelic Field Marshal: creatures you control have vigilance while you control your commander
     if (k === 'vigilance' && bfInfo(g).ingaEsika && isCreaturePerm(p) && g.battlefield.includes(p)) { if (B(col ? fts(g, q => q.card.a.statics.ingaEsika) : 0)) return true; }          // Inga and Esika
     if (k === 'swampwalk' && !p.card.a.zombieWalk && isCreaturePerm(p) && g.battlefield.includes(p) && matchesFilter(p.card, 'zombie') && (tableHas(g, 'zombieWalk') && g.battlefield.some(q => q.card.a.zombieWalk))) { if (B(col ? fts(g, q => q.card.a.zombieWalk) : 0)) return true; }          // Zombie Master
@@ -8388,7 +8408,7 @@
   function removePerm(g, p) {
     const i = g.battlefield.indexOf(p);
     if (i >= 0) {
-      g.battlefield.splice(i, 1); touch(g); if (p.card.a.statics.humility) for (const o of otherPlayers(g)) touch(o);
+      g.battlefield.splice(i, 1); touch(g); if (p.card.a.statics.humility || p.card.a.statics.archonBase) for (const o of otherPlayers(g)) touch(o);
       if (p.token) (g.pendingLeaves = g.pendingLeaves || []).push(p);   // "whenever a token leaves the battlefield" fires at the next checkpoint
     }
     if (p.card.a.reanimLeaves && p.attachedTo != null && !g.dry) { const host = g.battlefield.find(q => q.iid === p.attachedTo); if (host) (g.attachQueue = g.attachQueue || []).push({ q: host, why: `${p.card.name} left the battlefield` }); }          // Animate Dead, Necromancy: that creature's controller sacrifices it
@@ -9237,6 +9257,8 @@
       case 'smokeWorth': { if (!g.opp || !source) return false; const n = ((source.other && source.other.soot) || 0) + 1; return g.battlefield.filter(q => q.token).length >= n || otherPlayers(g).every(o => o.battlefield.length + n <= g.battlefield.length); }          // Smokestack
       case 'selfCounters': return !!(source && ((source.other || {})[c.counter] || 0) >= c.min);
       case 'controlDistinct': return new Set(g.battlefield.filter(q => matchesFilter(q.card, c.what)).map(q => q.card.name)).size >= c.min;          // Liliana's Contract: Demons with different names
+      case 'pre2cNamed': return !!source && g.battlefield.filter(q => q.card.name === source.card.name && isCreaturePerm(q) && !q.phased).length >= c.n;          // PRE-W2C Biovisionary: four or more creatures with its name
+      case 'pre2cHappy': return pre2cHappy(g);          // PRE-W2C Happily Ever After
       case 'gyAtLeast': return g.graveyard.length >= c.n;          // threshold (Kiora, the Rising Tide)
       case 'commander': return g.battlefield.some(q => q.card.commander);          // rules batch 56: lieutenant (Skyhunter Strike Force)
       case 'never': return false;
@@ -10090,7 +10112,7 @@
     else if (a.isLand) perm.tapped = o.tapped ? true : landEntersTapped(g, a, inst);          // put onto the battlefield tapped: a shock land pays no life
     if (a.ctrLand && a.ctrEnter) perm.other = { [a.ctrLand]: a.ctrEnter };          // Hickory Woodlot: two depletion counters          // put onto the battlefield tapped: a shock land pays no life
     else { perm.sick = a.isCreature; if (a.etbTapped) perm.tapped = true; }
-    if (a.statics.humility) { touch(g); for (const o of otherPlayers(g)) touch(o); }          // T-146 layer 6: every table's anthem list depends on it
+    if (a.statics.humility || a.statics.archonBase) { touch(g); for (const o of otherPlayers(g)) touch(o); }          // T-146 layer 6: every table's anthem list depends on it
     perm.ts = nextTs(g);          // T-146: CR 613.7 timestamp, shared by the whole match so two players' effects can be ordered
     perm.enteredSeq = turnSeq(g);          // the shared turn sequence (a match's turns, not only this player's): Neriv's "entered this turn"
     if (o.addType) { perm.card = Object.assign({}, inst.card, { type_line: /—/.test(inst.card.type_line || '') ? inst.card.type_line + ' ' + o.addType : (inst.card.type_line || '') + ' — ' + o.addType }); perm.cv = { over: perm.card, base: inst.card }; };          // Sorin, Vengeful Bloodlord: a Vampire in addition to its other types
@@ -10338,7 +10360,8 @@
       if (g.ask) { const pool = otherPlayers(g).flatMap(o => o.battlefield.filter(q => isCreaturePerm(q) && targetable(o, q) && !q.card.commander)); const sp0 = perm.inst && perm.inst.stealPick; if (perm.inst) perm.inst.stealPick = null; const pk = sp0 === 'none' ? null : sp0 && pool.includes(sp0) ? sp0 : pool.length ? decide(g, { kind: 'target', what: 'steal', options: pool.slice(), def: pool.includes(tg) ? tg : pool[0], optional: true, source: perm }) : null; tg = pk && pool.includes(pk) ? pk : null;          // R14-05: a person chose the creature as the Aura was cast (Cancel backs out)
       stH = tg ? otherPlayers(g).find(o => o.battlefield.includes(tg)) : null; }
       if (tg) { stealPerm(g, tg, [], false, stH || undefined); perm.attachedTo = tg.iid; tg.treacheryBy = perm.iid; if (tg.ctl) tg.ctl = tg.ctl.map((e, i) => i === tg.ctl.length - 1 ? Object.assign({}, e, { src: perm.iid }) : e); touch(g); } }          // Treachery: you control the enchanted creature
-    else if (a.enchantLand) { const lands = g.battlefield.filter(q => q.asLand && q.produce).sort((x, y) => (y.produce.amount - x.produce.amount) || ((landIs(g, y, 'Forest') ? 1 : 0) - (landIs(g, x, 'Forest') ? 1 : 0))); if (lands[0]) { perm.attachedTo = lands[0].iid; touch(g); } }          // Wild Growth, Utopia Sprawl
+    else if (a.enchantLand) { const lands = g.battlefield.filter(q => q.asLand && q.produce).sort((x, y) => (y.produce.amount - x.produce.amount) || ((landIs(g, y, 'Forest') ? 1 : 0) - (landIs(g, x, 'Forest') ? 1 : 0))); if (a.landShroud && g.ask && !g.dry && lands.length > 1) { const pk = decide(g, { kind: 'target', what: 'enchantLand', options: lands.slice(), def: lands[0], source: perm }); if (pk && lands.includes(pk)) lands.unshift(lands.splice(lands.indexOf(pk), 1)[0]); }          // PRE-W2C Trace of Abundance: a person picks the land it enchants (the autopilot's default is the first)
+      if (lands[0]) { perm.attachedTo = lands[0].iid; touch(g); } }          // Wild Growth, Utopia Sprawl
     else if (a.isAura && (a.attachBonus || a.enchantCreature)) {
       let target = null;
       if (a.triggers.some(t => t.kinds.includes('enchDamage'))) target = g.battlefield.find(q => isCreaturePerm(q) && q.card.a.triggers.some(t => t.fx.some(f => f.type === 'damage' || f.type === 'drain')));       // Curiosity goes on the creature that pings
@@ -18687,6 +18710,72 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
   function fxc_win(g, fx, f, n, source, ev, subject) { // case 'win'
           if (f.unlessOppLegend && g.opp && g.opp.battlefield.some(q => q.card.a.isLegendary && (isCreaturePerm(q) || q.card.a.isPlaneswalker))) return; if (g.match) { g.winSrc = source && source.card ? source.card.name : 'a card'; setWinner(g, ev, 'effect'); } else if (g.killTurn == null) { g.damage = Math.max(g.damage, g.opts.oppLife); g.killTurn = g.turn; if (!g.winBy) g.winBy = { kind: 'effect', text: source && source.card ? source.card.name : 'a card' }; ev.push({ type: 'note', text: `${source ? source.card.name : 'A card'}: you win the game`, source }); ev.push({ type: 'kill', cmdr: false }); } return;
   }
+  // ---- PRE-W2C (precon wave 2, part C) helpers: Goldwardens' Gambit, Heroic Reinforcements, Kynaios and Tiro of Meletis, Mayael's Aria; Happily Ever After's check; Harmonious Archon's layer 7b (archonBase, further up)
+  const PRE2C_TYPES = ['Artifact', 'Battle', 'Creature', 'Enchantment', 'Instant', 'Kindred', 'Land', 'Planeswalker', 'Sorcery'];
+  function pre2cHappy(g) {          // five colors among permanents you control; six or more card types among permanents you control and/or cards in your graveyard; life at least the starting life total
+    const cols = new Set(), types = new Set();
+    for (const q of g.battlefield) { if (q.phased) continue; for (const c of colorsOf(g, q.card)) cols.add(c); const tl = permTypeLine(g, q) || q.card.type_line || ''; for (const t of PRE2C_TYPES) if (new RegExp('\\b' + t + '\\b', 'i').test(tl)) types.add(t); }
+    for (const i of g.graveyard) { const tl = i.card.type_line || ''; for (const t of PRE2C_TYPES) if (new RegExp('\\b' + t + '\\b').test(tl)) types.add(t); }
+    return cols.size >= 5 && types.size >= 6 && g.life >= (g.opts.startLife || g.opts.oppLife || 40);
+  }
+  function fxc_pre2cGambit(g, fx, f, n, source, ev, subject) { // case 'pre2cGambit'
+          {          // PRE-W2C Goldwardens' Gambit: five 2/2 red Rebels with haste until end of turn; for each token you may attach an Equipment you control (a seated person picks it or declines; the autopilot attaches one that is not on a creature yet)
+          const e0 = ev.length;
+          createTokens(g, { name: 'Rebel', p: 2, t: 2, creature: true, colors: ['R'], subtypes: ['Rebel'], keywords: [], artifact: false }, 5, ev, source);
+          const toks = ev.slice(e0).filter(e => e.type === 'token' && e.perm && g.battlefield.includes(e.perm)).map(e => e.perm);
+          for (const t of toks) { t.sick = false; t.eotKw = new Set([...(t.eotKw || []), 'haste']); } touch(g);
+          const eqs = g.battlefield.filter(q => q.card.a.isEquipment && !q.phased), loose = q => !g.battlefield.some(c => c.iid === q.attachedTo && isCreaturePerm(c)), used = new Set();
+          for (const t of toks) {
+            const opts = eqs.filter(q => !used.has(q) && g.battlefield.includes(q)); if (!opts.length || !g.battlefield.includes(t)) break;
+            let pick = opts.find(loose) || null;
+            if (g.ask && !g.dry) pick = decide(g, { kind: 'target', what: 'gambitEquip', options: opts, def: pick, optional: true, source }) || null;
+            if (!pick || !opts.includes(pick)) continue;
+            used.add(pick); pick.attachedTo = t.iid; ev.push({ type: 'equip', perm: pick, target: t }); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}${pick.card.name} is attached to a Rebel token`, source });
+          }
+          touch(g); return; }
+  }
+  function fxc_pre2cMirrodin(g, fx, f, n, source, ev, subject) { // case 'pre2cMirrodin'
+          {          // PRE-W2C For Mirrodin! (CR 702.163): create a 2/2 red Rebel creature token, then attach this Equipment to it
+          createTokens(g, { name: 'Rebel', p: 2, t: 2, creature: true, colors: ['R'], subtypes: ['Rebel'], keywords: [], artifact: false }, 1, ev, source);
+          const tok = g._lastTok; if (tok && source && g.battlefield.includes(source) && g.battlefield.includes(tok)) { source.attachedTo = tok.iid; touch(g); ev.push({ type: 'equip', perm: source, target: tok }); }
+          return; }
+  }
+  function fxc_pre2cEachGainDraw(g, fx, f, n, source, ev, subject) { // case 'pre2cEachGainDraw'
+          {          // PRE-W2C Happily Ever After: each player gains 5 life and draws a card (you first, then the others in turn order)
+          for (const who of [g].concat(otherPlayers(g)).filter(x => !x.dead)) { gainLife(who, 5, ev, source); if (who.library.length) draw(who, 1, ev); }
+          return; }
+  }
+  const pre2cTokDefs = (g, attackers) => Math.max(1, new Set(attackers.filter(p => p.token && p.attackPw == null && p.attackBt == null).map(p => { const d = atkDef(g, p); return d ? d.pid : -1; })).size);          // PRE-W2C Neyali: "whenever one or more tokens you control attack a player" triggers once for each player they attack
+  function fxc_pre2cHeroic(g, fx, f, n, source, ev, subject) { // case 'pre2cHeroic'
+          {          // PRE-W2C Heroic Reinforcements: two 1/1 Soldiers, then the creatures you control at that moment (the Soldiers too) get +1/+1 and haste until end of turn (CR 611.2c: later creatures do not)
+          createTokens(g, { name: 'Soldier', p: 1, t: 1, creature: true, colors: ['W'], subtypes: ['Soldier'], keywords: [], artifact: false }, 2, ev, source);
+          const qs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased);
+          for (const q of qs) { q.eotP = (q.eotP || 0) + 1; q.eotT = (q.eotT || 0) + 1; grantKw(g, q, ['haste']); q.sick = false; }
+          touch(g); ev.push({ type: 'pump', perms: qs, p: 1, t: 1, keywords: ['haste'], source }); ev.push({ type: 'note', text: `${qs.length} creature${qs.length === 1 ? '' : 's'} you control get +1/+1 and gain haste until end of turn`, source }); return; }
+  }
+  function fxc_pre2cKynaios(g, fx, f, n, source, ev, subject) { // case 'pre2cKynaios'
+          {          // PRE-W2C Kynaios and Tiro of Meletis: you draw; then each player (you first) may put a land card from their hand onto the battlefield; each opponent who didn't draws a card
+          if (g.library.length) draw(g, 1, ev);
+          const seats = [g].concat(otherPlayers(g)).filter(x => !x.dead);
+          for (const who of seats) {
+            const lands = who.hand.filter(i => i.card.a.isLand); let put = false;
+            if (lands.length && who.battlefield.length < 250) {
+              let pick = lands[0];
+              if (who.ask && !who.dry) { pick = decide(who, { kind: 'target', what: 'kynaiosLand', options: lands.slice(), def: lands[0], optional: true, source }) || null; if (pick && !lands.includes(pick)) pick = lands[0]; }
+              if (pick) { who.hand.splice(who.hand.indexOf(pick), 1); const np = enterWithTriggers(who, pick, {}, ev); ev.push({ type: 'rampLand', inst: pick, perm: np, source }); put = true; ev.push({ type: 'note', text: `${who === g ? 'You' : plName(g, who)} put ${pick.card.name} onto the battlefield`, source }); }
+            }
+            if (who !== g && !put && who.library.length) { draw(who, 1, ev); ev.push({ type: 'note', text: `${plName(g, who)} did not put a land onto the battlefield and draws a card`, source }); }
+          }
+          return; }
+  }
+  function fxc_pre2cAria(g, fx, f, n, source, ev, subject) { // case 'pre2cAria'
+          {          // PRE-W2C Mayael's Aria: in order, each checked as that step happens: power 5 -> a +1/+1 counter on each creature you control; power 10 -> gain 10 life; power 20 -> you win
+          const top = () => g.battlefield.reduce((m, q) => isCreaturePerm(q) && !q.phased ? Math.max(m, powerOf(g, q)) : m, -Infinity);
+          if (top() >= 5) { const qs = g.battlefield.filter(q => isCreaturePerm(q) && !q.phased); for (const q of qs) addCounters(g, q, '+1/+1', 1, ev, source); touch(g); ev.push({ type: 'note', text: `${source ? source.card.name + ': ' : ''}a +1/+1 counter on each of ${qs.length} creature${qs.length === 1 ? '' : 's'}`, source }); }
+          if (top() >= 10) gainLife(g, 10, ev, source);
+          if (top() >= 20) applyEffects(g, [{ type: 'win' }], source, ev, null);
+          return; }
+  }
   function fxc_deluge(g, fx, f, n, source, ev, subject) { // case 'deluge'
           {                                                                                      // Toxic Deluge: all creatures get -X/-X (the X life was paid on casting)
           const X = g.delugeX || 0;
@@ -20417,6 +20506,7 @@ function applyEffectsRaw(g, fx, source, ev, subject) {
     ["domeCopy", fxc_domeCopy],
     ["striveCopy", fxc_striveCopy],
     ["blightLand", fxc_blightLand],
+    ["pre2cMirrodin", fxc_pre2cMirrodin], ["pre2cEachGainDraw", fxc_pre2cEachGainDraw], ["pre2cGambit", fxc_pre2cGambit], ["pre2cHeroic", fxc_pre2cHeroic], ["pre2cKynaios", fxc_pre2cKynaios], ["pre2cAria", fxc_pre2cAria],          // PRE-W2C
     ["courtCopy", fxc_courtCopy],
     ["counterPendingSpell", fxc_counterPendingSpell],
     ["exileSpellPlot", fxc_exileSpellPlot],
@@ -28569,9 +28659,9 @@ g.actSeq = (g.actSeq || 0) + 1;
         if (t.firstCombat && ph !== 0) continue;          // Karlach: only in the first combat phase of the turn
         if (t.minAttackers && attackers.length < t.minAttackers) continue;
         if (t.nonOnly && !attackers.some(p => !matchesFilter(p.card, t.nonOnly))) continue;          // Anim Pakal: one or more NON-Gnome creatures
-        if (t.tokenAtk && !attackers.some(p => p.token)) continue;          // rules batch 82: Neyali, Suns' Vanguard (one or more tokens attack)
+        if (t.tokenAtk && !attackers.some(p => p.token && p.attackPw == null && p.attackBt == null)) continue;          // rules batch 82: Neyali, Suns' Vanguard (one or more tokens attack a PLAYER: PRE-W2C: not only a planeswalker or a battle)
         if (t.minTotalPower && attackers.reduce((sum, p) => sum + Math.max(0, powerOf(g, p)), 0) < t.minTotalPower) continue;          // rules batch 78: Ugin's Mastery (total power of the attackers)
-        for (let k = 0; k < atkM; k++) { if (t.once) { if ((!t.filter || attackers.some(p => matchesFilter(p.card, t.filter))) && (!t.modified || attackers.some(p => isModified(g, p)))) fire(g, t, q, ev, null); } else attackers.forEach(p => { if (!(t.notSelf && p === q) && (!t.modified || isModified(g, p)) && (!t.filter || matchesFilter(p.card, t.filter)) && !(t.notFilter && matchesFilter(p.card, t.notFilter)) && (!t.cmdr || p.card.commander) && !(t.maxPow != null && powerOf(g, p) > t.maxPow) && !(t.counterAtk && !(p.counters > 0))) fire(g, t, q, ev, p); }); }          // General Kreat: once, when one or more Goblins attack
+        for (let k = 0; k < atkM * (t.tokenAtk ? pre2cTokDefs(g, attackers) : 1); k++) { if (t.once) { if ((!t.filter || attackers.some(p => matchesFilter(p.card, t.filter))) && (!t.modified || attackers.some(p => isModified(g, p)))) fire(g, t, q, ev, null); } else attackers.forEach(p => { if (!(t.notSelf && p === q) && (!t.modified || isModified(g, p)) && (!t.filter || matchesFilter(p.card, t.filter)) && !(t.notFilter && matchesFilter(p.card, t.notFilter)) && (!t.cmdr || p.card.commander) && !(t.maxPow != null && powerOf(g, p) > t.maxPow) && !(t.counterAtk && !(p.counters > 0))) fire(g, t, q, ev, p); }); }          // General Kreat: once, when one or more Goblins attack
       }
       settle(g, ev);          // attack triggers resolve before blockers and damage (tokens they make attacking join below)
       if (g._extraAtk && g._extraAtk.length) for (const r of g._extraAtk.splice(0)) if (g.battlefield.includes(r)) attackers.push(r);          // Kari Zev's Ragavan enters attacking
@@ -28587,7 +28677,7 @@ g.actSeq = (g.actSeq || 0) + 1;
       }
       { const me = (tableHas(g, 'mirrorEntity') ? g.battlefield.find(q => q.card.a.mirrorEntity) : undefined); if (me && attackers.length >= 2) { const X = allUnits(g).length; const gain = attackers.reduce((t, x) => t + Math.max(0, X - powerOf(g, x)), 0); if (X >= 3 && gain >= X && pay(g, { generic: X, pips: [], x: 0 }) != null) { g.battlefield.forEach(x => { if (isCreaturePerm(x)) { x.eotP = (x.eotP || 0) + X - powerOf(g, x); x.eotT = (x.eotT || 0) + X - toughnessOf(g, x); } }); ev.push({ type: 'note', text: `Mirror Entity: creatures are ${X}/${X}`, source: me }); } } }
       { const sh = (tableHas(g, 'dsGive') ? g.battlefield.find(q => q.card.a.dsGive && !q.tapped) : undefined); if (sh && attackers.length) { const t = attackers.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; if (powerOf(g, t) >= 3 && !hasKw(g, t, 'double strike') && canPay(sh.card.a.dsGive.cost, allUnits(g).filter(u => u.src !== sh))) { sh.tapped = true; pay(g, sh.card.a.dsGive.cost); grantKw(g, t, ['double strike']); ev.push({ type: 'note', text: `${sh.card.name}: ${t.card.name} gains double strike`, source: sh }); } } }          // Sunhome
-      for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('equippedAttack')) { const eq = attackers.find(x => x.iid === q.attachedTo); if (eq && !(t.alone && attackers.length !== 1)) { if (t.fx.some(f => f.atkTarget)) eq.atkSnap = { pw: eq.attackPw, bt: eq.attackBt, def: atkDef(g, eq) }; fire(g, t, q, ev, eq); } }          // R7-01: Mage Slayer remembers whom it attacks (the trigger resolves after combat is declared)          // Sword of the Animist
+      for (const q of g.battlefield.slice()) for (const t of q.card.a.triggers) if (t.kinds.includes('equippedAttack')) { const eq = attackers.find(x => x.iid === q.attachedTo); if (eq && !(t.alone && attackers.length !== 1) && !(t.withOther && attackers.length < 2)) { if (t.fx.some(f => f.atkTarget)) eq.atkSnap = { pw: eq.attackPw, bt: eq.attackBt, def: atkDef(g, eq) }; fire(g, t, q, ev, eq); } }          // R7-01: Mage Slayer remembers whom it attacks (the trigger resolves after combat is declared)          // Sword of the Animist
       { const wr = (tableHas(g, 'wolfRun') ? g.battlefield.find(q => q.card.a.wolfRun && !q.tapped) : undefined); if (wr && attackers.length) { const units = allUnits(g).length; const X = units - 3; if (X >= 2 && canPay({ generic: X, pips: [['R'], ['G']], x: 0 }, allUnits(g).filter(u => u.src !== wr))) { wr.tapped = true; pay(g, { generic: X, pips: [['R'], ['G']], x: 0 }); const t = attackers.slice().sort((x, y) => powerOf(g, y) - powerOf(g, x))[0]; t.eotP = (t.eotP || 0) + X; grantKw(g, t, ['trample']); ev.push({ type: 'note', text: `Kessig Wolf Run: ${t.card.name} gets +${X}/+0 and trample`, source: wr }); } } }
       for (const q of (tableHas(g, 'teamPump') ? g.battlefield.slice() : NONE)) { const tp = q.card.a.teamPump; if (!tp) continue; const tg = attackers.filter(x => !tp.filter || matchesFilter(x.card, tp.filter)); if (tg.length >= 2 && !(tp.tap && q.tapped)) for (let k = 0; k < (tp.tap ? 1 : 6) && canPay(tp.cost, allUnits(g).filter(u => u.src !== q || !tp.tap)); k++) { if (tp.tap) q.tapped = true; pay(g, tp.cost); tg.forEach(x => { x.eotP = (x.eotP || 0) + tp.p; x.eotT = (x.eotT || 0) + tp.t; if (tp.kws && tp.kws.length) grantKw(g, x, [...tp.kws]); }); } }          // Purphoros: pump the team with spare mana
       if (!g.opp) for (const q of g.battlefield.slice()) { const ap = q.card.a.auraPump; const t = ap && q.attachedTo != null && attackers.find(x => x.iid === q.attachedTo); if (!t) continue;          // Pemmin's Aura: +1/-1 down to toughness 1
@@ -31374,7 +31464,7 @@ g.actSeq = (g.actSeq || 0) + 1;
     g.battlefield.splice(g.battlefield.indexOf(q), 1); for (const a of attH) a.h.battlefield.splice(a.h.battlefield.indexOf(a.x), 1);
     if (opt.link) (opt.link.phaseLinked = opt.link.phaseLinked || []).push({ perm: q, owner: g, with: att, withH: attH });
     else { g.phased = (g.phased || []).concat([q], att); for (const a of attH) if (a.h !== g) { a.x.phasedHome = a.h; touch(a.h); } }          // indirect phasing: it comes back WITH its host, to the player who controls it
-    touch(g); if (q.card.a.statics.humility) for (const o of otherPlayers(g)) touch(o);
+    touch(g); if (q.card.a.statics.humility || q.card.a.statics.archonBase) for (const o of otherPlayers(g)) touch(o);
     if (ev && !opt.quiet) ev.push({ type: 'note', text: opt.text || `${q.card.name} phases out${att.length ? ' with ' + att.map(x => x.card.name).join(', ') : ''} until ${opt.link ? opt.link.card.name + ' leaves' : opt.until || 'your next turn'}`, source });
     return all;
   }
