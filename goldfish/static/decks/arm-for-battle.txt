@@ -1,5 +1,6 @@
 // Arm for Battle (Wyleth, Soul of Steel)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v414, 20,000 games): median kill T9, 0% by T5, 7.3% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: CMR (2020-11-20), list from MTGJSON ArmForBattle_CMR
 // COMMANDER
 1 Wyleth, Soul of Steel

@@ -1,5 +1,6 @@
 // Jeskai Striker (Shiko and Narset, Unified)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v414, 20,000 games): median kill T8, 0.1% by T5, 19.4% by T7; fastest T5: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: TDC (2025-04-11), list from MTGJSON JeskaiStriker_TDC
 // COMMANDER
 1 Shiko and Narset, Unified

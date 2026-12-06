@@ -1,5 +1,6 @@
 // Dance of the Elements (Ashling, the Limitless)
-// Bracket 2
+// Bracket 3
+// Checked by ICEYfish (v414, 20,000 games): median kill T8, 1% by T5, 28.2% by T7; fastest T4: 0% by T2, 0% by T3, 0% by T4; 0 Game Changers; was B2 -> B3: card rules B1, speed B3; the rules rule out B2
 // Official precon: ECC (2026-01-23), list from MTGJSON DanceOfTheElements_ECC
 // COMMANDER
 1 Ashling, the Limitless
