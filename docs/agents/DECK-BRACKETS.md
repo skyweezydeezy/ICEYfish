@@ -154,7 +154,7 @@ GC = Game Changers. % by T4…T10 are the shares of goldfish games won by that t
 | Winota (Winota, Joiner of Forces) | – | **Bnull → B4** | T7 | 0.3 | 6.3 | 33.3 | 69.8 | 89.1 | 98.1 | T4 | 4.05 | – | 6 | speed B3; cards ≥ B4: 6 Game Changers (B3 allows 3); mass land denial: Magus of the Moon; 1 cheap two-card infinite combo (e.g. Breath of Fury + Loyal Apprentice, 6 mana) |
 | Angels: They're Just Like Us but Cooler and with Wings (Gisela, the Broken Blade // Brisela, Voice of Nightmares) | B2 | **B2 → B3** | T8 | 0.2 | 2.5 | 14.3 | 42.1 | 75.6 | 95.9 | T4 | 4.24 | – | 0 | speed B3; cards ≥ B1 |
 | Blinking Bridge (Esika, God of the Tree // The Prismatic Bridge) | B3 | B3 | T9 | 0 | 0 | 0.9 | 15.5 | 48.7 | 84.5 | T4 | 4.53 | – | 3 | speed B3; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
-| Blood Bank (Edgar Markov) | B4 | **B4 → B3** | T7 | 0.7 | 6.2 | 25.3 | 63.7 | 87.8 | 98.5 | T6 | 4.22 | – | 3 | speed B3; cards ≥ B3: 3 Game Changers (B1-B2 allow none); 12 two-card infinite combos (all over 6 mana) |
+| Blood Bank (Edgar Markov) | B4 | **B4 → B3** | T7 | 1.3 | 13.2 | 46.3 | 79.9 | 94.1 | 99.3 | T6 | 4.26 | – | 3 | speed B3; cards ≥ B3: 3 Game Changers (B1-B2 allow none); 12 two-card infinite combos (all over 6 mana) |
 | Bridge to the Inevitable Abyss (Esika, God of the Tree) | B3 | B3 | T10 | 0 | 0 | 0.4 | 6.1 | 24.4 | 66.3 | T7 | 5.01 | – | 3 | speed B2; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
 | Calling All Angels (Giada, Font of Hope) | B2 | **B2 → B3** | T7 | 0 | 0.3 | 9.4 | 58.6 | 86.6 | 97.5 | T2 | 4.35 | – | 0 | speed B3; cards ≥ B1 |
 | Compound Interest (Atraxa, Praetors' Voice) | B3 | B3 | T8 | 0 | 0.4 | 8.1 | 36.9 | 72.4 | 96.8 | T4 | 4.6 | – | 3 | speed B3; cards ≥ B3: 3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana) |
@@ -188,7 +188,7 @@ GC = Game Changers. % by T4…T10 are the shares of goldfish games won by that t
 | Red Rum Raiders (Admiral Beckett Brass) | B3 | B3 | T7 | 0 | 1.3 | 24.4 | 77.1 | 95.6 | 99.7 | T4 | 4.43 | – | 3 | speed B3; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
 | Riders of Rohan (Éowyn, Shieldmaiden) | B2 | **B2 → B3** | T7 | 0.8 | 6.9 | 41.7 | 76.6 | 89.6 | 98 | T5 | 4.28 | – | 0 | speed B3; cards ≥ B1 |
 | Second Breakfast (Frodo, Adventurous Hobbit + Sam, Loyal Attendant) | B4 | **B4 → B3** | T8 | 0.1 | 1.8 | 11.8 | 36.9 | 70 | 97.3 | T3 | 4.6 | – | 3 | speed B3; cards ≥ B3: 3 Game Changers (B1-B2 allow none); 6 two-card infinite combos (all over 6 mana) |
-| Second Draw (Alandra) | B3 | B3 | T8 | 0.1 | 1.3 | 9.2 | 32.1 | 64 | 95.4 | T4 | 4.55 | 46.7 | 3 | speed B2; cards ≥ B3: 3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana) |
+| Second Draw (Alandra) | B3 | B3 | T8 | 0.1 | 1.4 | 9.2 | 31.8 | 63.6 | 95.2 | T4 | 4.54 | – | 3 | speed B3; cards ≥ B3: 3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana) |
 | Soul Brokers (Teysa Karlov) | B3 | B3 | T9 | 0 | 0 | 0.8 | 8.8 | 37.4 | 88 | T4 | 4.24 | 42.3 | 3 | speed B1; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |
 | Spectrum of Extinction (Esika, God of the Tree // The Prismatic Bridge) | B3 | B3 | T8 | 0 | 0.1 | 1.4 | 20.4 | 61 | 91.7 | T5 | 5.11 | – | 3 | speed B3; cards ≥ B3: 3 Game Changers (B1-B2 allow none); 1 extra-turn card; 1 two-card infinite combo (all over 6 mana) |
 | Tap Water (Kumena, Tyrant of Orazca) | B3 | B3 | T8 | 0 | 0.1 | 3.9 | 31.2 | 71.2 | 97.8 | T3 | 4.61 | – | 3 | speed B2; cards ≥ B3: 3 Game Changers (B1-B2 allow none) |

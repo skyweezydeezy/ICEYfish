@@ -274,38 +274,38 @@
     "medianKill": 7,
     "by2": 0,
     "by3": 0.1,
-    "by4": 0.7,
-    "by5": 6.2,
-    "by6": 25.3,
-    "by7": 63.7,
-    "by8": 87.8,
-    "byT": 98.5,
+    "by4": 1.3,
+    "by5": 13.2,
+    "by6": 46.3,
+    "by7": 79.9,
+    "by8": 94.1,
+    "byT": 99.3,
     "earliestKill": 3,
     "killHist": [
      0,
      0,
-     0.075,
-     0.665,
-     5.475,
-     19.13,
-     38.345,
-     24.11,
-     8.23,
-     2.43,
-     1.54
+     0.085,
+     1.205,
+     11.865,
+     33.165,
+     33.57,
+     14.18,
+     4.13,
+     1.105,
+     0.695
     ],
     "cmdrMedian": 6,
-    "mana4": 4.22,
+    "mana4": 4.26,
     "winBy": {
-     "damage": 64.1,
-     "combo": 31.4,
-     "commander": 2.9
+     "damage": 70.1,
+     "combo": 28.3,
+     "commander": 1
     },
     "topLine": {
      "kind": "combo",
      "text": "Enduring Tenacity + Bloodthirsty Conqueror: each drain gains life, each life gained drains",
-     "share": 0.0592,
-     "avgTurn": 6.8108108108108105
+     "share": 0.0492,
+     "avgTurn": 6.5528455284552845
     }
    },
    "field": null,
@@ -326,9 +326,10 @@
     ]
    },
    "speedBracket": 3,
+   "speedRule": 2,
    "reason": "speed says B3 (median kill T7); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 12 two-card infinite combos (all over 6 mana))",
-   "version": 229,
-   "date": "2026-11-28"
+   "version": 412,
+   "date": "2026-12-06"
   },
   {
    "file": "bridge-to-the-inevitable-abyss.txt",
@@ -1313,8 +1314,8 @@
     "topLine": {
      "kind": "combo",
      "text": "Gravecrawler is sacrificed to Warren Soultrader and comes back, over and over: Cruel Celebrant drains for every death",
-     "share": 0.01,
-     "avgTurn": 7.76
+     "share": 0.0092,
+     "avgTurn": 7.521739130434782
     }
    },
    "field": null,
@@ -1336,7 +1337,7 @@
    "speedBracket": 3,
    "speedRule": 2,
    "reason": "speed says B3 (median kill T9); card rules say at least B3 (3 Game Changers (B1-B2 allow none))",
-   "version": 401,
+   "version": 412,
    "date": "2026-12-06"
   },
   {
@@ -4575,29 +4576,37 @@
     "games": 20000,
     "errors": 0,
     "medianKill": 8,
+    "by2": 0,
+    "by3": 0,
     "by4": 0.1,
-    "by5": 1.3,
+    "by5": 1.4,
     "by6": 9.2,
-    "by7": 32.1,
-    "by8": 64,
-    "byT": 95.4,
+    "by7": 31.8,
+    "by8": 63.6,
+    "byT": 95.2,
+    "earliestKill": 4,
+    "killHist": [
+     0,
+     0,
+     0,
+     0.075,
+     1.28,
+     7.82,
+     22.65,
+     31.8,
+     22.36,
+     9.215,
+     4.8
+    ],
     "cmdrMedian": 4,
-    "mana4": 4.55,
+    "mana4": 4.54,
     "winBy": {
-     "damage": 91.6,
-     "commander": 3.8
+     "damage": 91.1,
+     "commander": 4.1
     },
     "topLine": null
    },
-   "field": {
-    "games": 20008,
-    "wins": 9333,
-    "losses": 10602,
-    "none": 52,
-    "errors": 21,
-    "winRate": 46.7,
-    "opponents": "41 other Commander decks"
-   },
+   "field": null,
    "rules": {
     "gameChangers": [
      "Consecrated Sphinx",
@@ -4614,8 +4623,11 @@
      "1 two-card infinite combo (all over 6 mana)"
     ]
    },
-   "speedBracket": 2,
-   "reason": "speed says B2 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))"
+   "speedBracket": 3,
+   "speedRule": 2,
+   "reason": "speed says B3 (median kill T8); card rules say at least B3 (3 Game Changers (B1-B2 allow none); 1 two-card infinite combo (all over 6 mana))",
+   "version": 412,
+   "date": "2026-12-06"
   },
   {
    "file": "second-helpings.txt",
@@ -7337,6 +7349,19 @@
    "seed": 20261123,
    "seconds": 126,
    "jobs": 4
+  },
+  {
+   "only": [
+    "blood-bank.txt",
+    "death-tax.txt",
+    "second-draw.txt"
+   ],
+   "version": 412,
+   "date": "2026-12-06",
+   "gamesPerDeck": 20000,
+   "seed": 20261123,
+   "parts": 2,
+   "seconds": 454
   }
  ]
 }
